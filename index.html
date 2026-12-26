@@ -463,6 +463,7 @@
     line-height: 1.55; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,.12);
     font-variant-numeric: tabular-nums; }
   #recordsPanel .recRow b { color: #fff; font-size: 15px; }
+  #recordsCharge .recRow { display: flex; justify-content: space-between; gap: 12px; }
   #recordsPanel .statsTable { font-size: 14px; }
   #recordsPanel .statsTable th { font-size: 13px; }
   #settingsPanel .segLabel { margin: 12px 0 6px; font-size: 14px; }
@@ -765,7 +766,7 @@
   <button class="mainCard" id="btnStart" type="button"><span class="mcName" id="btnStartLabel">本編</span><small>1回外したら終了・自己ベスト <span class="homeBest">0</span>本</small></button>
   <div class="modeGrid">
     <button class="modeCard" id="btnTargetMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg><span class="mdName">的あて</span><small>10本・最大30点</small></button>
-    <button class="modeCard" id="btnChargeMenu" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg><span class="mdName">チャージ</span><small>10本・最大30点</small></button>
+    <button class="modeCard" id="btnChargeMenu" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg><span class="mdName">チャージ</span><small>最大40点・後半お祭り</small></button>
     <button class="modeCard" id="btnPracticeMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-3 4 3 4H5"/></svg><span class="mdName">練習</span><small>位置を選んで蹴る</small></button>
     <button class="modeCard" id="btnGolfMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 21V3"/><path d="M6 3h11l-3.5 4L17 11H6"/><ellipse cx="16" cy="19.5" rx="4.5" ry="1.8"/></svg><span class="mdName">ゴルフ</span><small>10コース×6ホール</small></button>
   </div>
@@ -925,6 +926,7 @@
         <div class="bestCard"><span class="bcLabel">的あて</span><span class="bcVal" id="recBestTarget">0<small>点</small></span></div>
         <div class="bestCard"><span class="bcLabel">チャージ</span><span class="bcVal" id="recBestCharge">0<small>点</small></span></div>
       </div>
+      <div id="recordsCharge"></div>
       <h2>配置ごとの成功率</h2>
       <table class="statsTable">
         <thead><tr><th>配置</th><th>本編 成功/試行</th><th>練習 成功/試行</th></tr></thead>
@@ -1313,13 +1315,12 @@ var TARGET_KICKS = [
   { type: 'ground', x: 16,  z: 35, wx: 9.2,  wz: -4.2, rings: [0.85, 2.0, 3.6], rain: 0.8, night: 1, cloud: 1 },
   { type: 'ring',   x: -16, z: 24, wx: 7.4,  wz: 0,     cy: 4.6, r: 1.15, rain: 0.8, cloud: 1 }
 ];
-// チャージ: 本編と分離した10本スコア制（成功2点・かすめ成功3点、最大30点）。
-// 状態遷移は「構え→助走→キック→結果」。構えでは接触点・ティー前後・風読みができ、
-// 守備はゴールライン後方で静止する。指を置く（または助走開始ボタン）で
-// キッカーの助走と守備のチャージが同時開始し、以後キャンセル不可。
-// 助走は踏み込みまで1.2秒。踏み込み前は威力・カーブ上限が低く指ブレ影響が大きく、
-// 踏み込み付近で最大、過ぎると守備が近づいてブロックされやすくなる。
-// 踏み込みから0.5秒過ぎても蹴らなければ失敗。配置距離は14〜24m、順序は固定。
+// チャージ: 本編と分離した10本スコア制（成功2点・かすめ成功3点、
+// 踏み込み±0.08秒で+1点、3本連続で次だけ基礎点2倍、最大40点）。
+// 1〜7本目は守備3型の読み合い＋軽い個性、8〜10本目はプール50種から
+// 抽選する後半お祭り。配置・守備・抽選・位相は開始時のシードで確定。
+// 状態遷移は「構え→助走→キック→結果」。指を置くと助走と守備の
+// チャージが同時開始し、以後キャンセル不可。助走は踏み込みまで1.2秒。
 var CHARGE_RUNUP_DUR = 1.2;    // 助走開始から踏み込みまで（秒）
 var CHARGE_GRACE = 0.5;        // 踏み込み後に蹴れる猶予（秒）
 var CHARGE_GRAZE_CLEAR = 0.45; // かすめ成功とみなす守備の指先までの距離（m）
@@ -1339,11 +1340,16 @@ var CHARGE_KICKS = [
 // reachR = w/2 + ボール半径、到達高reachY = 身長h + ジャンプjump で見た目と一致させる。
 // 速い=到達が速いが到達高が低く横幅が狭い、でかい=遅いが到達高が高く横幅が広い。
 var CHARGE_TYPES = {
-  normal: { label: '通常',   vmax: 11.6, tau: 0.50, reachR: 0.59, reachY: 2.60, w: 0.95, h: 1.80, jump: 0.80 },
-  fast:   { label: '速い',   vmax: 14.2, tau: 0.34, reachR: 0.50, reachY: 2.15, w: 0.78, h: 1.50, jump: 0.65 },
-  big:    { label: 'でかい', vmax: 9.2,  tau: 0.72, reachR: 0.79, reachY: 3.15, w: 1.35, h: 2.35, jump: 0.80 }
+  normal: { label: '直進',   vmax: 12.8, tau: 0.45, reachR: 0.59, reachY: 2.60, w: 0.95, h: 1.80, jump: 0.80 },
+  fast:   { label: '横寄り', vmax: 13.4, tau: 0.38, reachR: 0.50, reachY: 2.15, w: 0.78, h: 1.50, jump: 0.65 },
+  big:    { label: '跳ぶ',   vmax: 12.0, tau: 0.58, reachR: 0.79, reachY: 3.28, w: 1.35, h: 2.35, jump: 0.80 }
 };
-function chargeCompFor(idx) { return CHARGE_KICKS[idx % CHARGE_KICKS.length].comp; }
+function chargeCompFor(idx) {
+  if (S.chargePlan && S.chargePlan.kicks[idx]) {
+    return S.chargePlan.kicks[idx].comp;
+  }
+  return CHARGE_KICKS[idx % CHARGE_KICKS.length].comp;
+}
 function chargeMainType(idx) { return chargeCompFor(idx)[1]; }
 function chargeCompLabel(idx) {
   var counts = {};
@@ -1417,9 +1423,1155 @@ function placementForRaw(kickNo, runNo) {
 }
 
 function chargePlacementFor(idx) {
+  if (S.chargePlan && S.chargePlan.kicks[idx]) {
+    var p = S.chargePlan.kicks[idx].place;
+    return { x: p.x, z: p.z, wx: p.wx, wz: p.wz || 0,
+             rain: p.rain || 0, night: p.night || 0,
+             cloud: p.cloud || 0, snow: p.snow || 0 };
+  }
   var k = CHARGE_KICKS[idx % CHARGE_KICKS.length];
   return { x: k.x, z: k.z, wx: k.wx, wz: k.wz || 0,
            rain: k.rain || 0, night: k.night || 0, cloud: k.cloud || 0 };
+}
+
+/* ================= チャージ後半お祭り =================
+   1モードのまま、1〜7本目は守備3型の読み合い＋軽い個性、
+   8〜10本目はプール50種（52エントリ）から抽選したお祭り。
+   配置・守備・抽選・位相は開始時のシード1つで10本分を確定し、
+   安全窓（成功できる代表入力40%以上＋高く安全／低くかすめ両経路）を
+   入力格子シミュレーションで保証してから始める。 */
+var CHARGE_PLANT_WINDOW = 0.08;   // 踏み込み±この秒数以内で成功すると+1点
+var CHARGE_SCORE_CAP = 40;
+var CHARGE_LIGHT_PROB = [0, 0, 0.2, 0.3, 0.4, 0.5, 0.6, 0, 0, 0];
+var CHARGE_DIST_BANDS = [[16, 19], [16, 19], [16, 19],
+  [19, 22], [19, 22], [19, 22], [19, 22],
+  [20, 24], [20, 24], [20, 24]];
+// 型は7つ: tall高い壁 / low低い壁 / lateral横移動 / sky空の横切り・弧 /
+// fall落下・出入り / wind風・物理変化 / info味方情報・報酬・柔らかい壁。
+// 各ギミックは設定データだけを持ち、動きは型＋variantで共通化する。
+// slots: light=軽い枠、late=8〜10本目、数字=その本数で出やすい／限定、
+// final=10本目だけ、ultra=10本目の激レア枠だけ。
+function festDef(no, id, name, fail, cat, arch, slots, weight, opt) {
+  var d = { no: no, id: id, name: name, fail: fail, cat: cat, arch: arch,
+            slots: slots, weight: weight };
+  if (opt) Object.keys(opt).forEach(function (k) { d[k] = opt[k]; });
+  return d;
+}
+var CHARGE_FEST_POOL = [
+  festDef(1, 'shoulder3', '3人肩車', '肩車', 'tall', 'tall', [9, 10], 6,
+    { group: 'shoulder', h: 5.0, w: 1.25, sprite: 'stack3' }),
+  festDef(2, 'shoulderCombo', '肩車', '肩車', 'tall', 'tall', [9, 10], 6,
+    { group: 'shoulder', h: 3.7, w: 1.25, sprite: 'stack2', variant: 'wobble' }),
+  festDef(3, 'throwHuman', '人投げ', '投げられた人', 'sky', 'sky', [9, 10], 6,
+    { r: 0.78, sprite: 'thrown', variant: 'arc' }),
+  festDef(4, 'cannon', '人間大砲', '大砲の人', 'sky', 'sky', ['late'], 3,
+    { r: 0.78, sprite: 'cannon', variant: 'arcHigh' }),
+  festDef(5, 'doubleJump', '二段ジャンプ', '二段ジャンプ', 'tall', 'tall',
+    ['late'], 10, { h: 3.45, w: 1.05, sprite: 'doubleJump', variant: 'jumpWall' }),
+  festDef(6, 'stretcher', '担架隊', '担架', 'lateral', 'lateral', [8, 9], 6,
+    { h: 1.55, w: 3.1, sprite: 'stretcher', variant: 'cross' }),
+  festDef(7, 'intruder', '観客乱入', '乱入者', 'lateral', 'lateral', ['late'], 3,
+    { h: 1.85, w: 1.0, sprite: 'intruder', variant: 'crossFast' }),
+  festDef(8, 'daruma', 'だるまさんがころんだ', '守備', 'rule', 'info',
+    ['late'], 6, { sprite: 'daruma', variant: 'daruma', collide: false }),
+  festDef(9, 'gulls', 'カモメの群れ', 'カモメ', 'sky', 'sky', [8, 'late'], 10,
+    { r: 1.55, sprite: 'gull', variant: 'flock' }),
+  festDef(10, 'dragonWind', 'ドラゴンの風', 'ドラゴン', 'wind', 'wind',
+    [10, 'late'], 6, { sprite: 'dragon', variant: 'wind', collide: false }),
+  festDef(11, 'dragonTail', 'ドラゴン尻尾', 'ドラゴンの尻尾', 'sky', 'sky',
+    [10], 6, { r: 1.15, sprite: 'dragon', variant: 'tail' }),
+  festDef(12, 'bat', 'コウモリ', 'コウモリ', 'fall', 'fall', ['late'], 6,
+    { r: 0.72, sprite: 'bat', weather: 'night' }),
+  festDef(13, 'catTee', '猫とボール', '猫', 'rule', 'info', ['late'], 6,
+    { sprite: 'cat', variant: 'catTee', collide: false }),
+  festDef(14, 'catGroom', '毛づくろい猫', '猫', 'sky', 'sky', ['late'], 6,
+    { r: 0.62, sprite: 'cat', variant: 'pounce' }),
+  festDef(15, 'dog', '犬', '犬', 'low', 'low', ['late'], 10,
+    { h: 1.3, w: 1.35, sprite: 'dog', variant: 'jumpLow' }),
+  festDef(16, 'sheep', '羊の群れ', '羊', 'lateral', 'lateral', [8, 'late'], 10,
+    { h: 1.18, w: 3.5, sprite: 'sheep2', variant: 'osc', soft: true }),
+  festDef(17, 'penguin', 'ペンギン腹滑り', 'ペンギン', 'lateral', 'lateral',
+    ['late'], 10, { h: 0.78, w: 1.7, sprite: 'penguin2', variant: 'oscFast' }),
+  festDef(18, 'cow', '寝そべる牛', '牛', 'low', 'low', ['late'], 10,
+    { h: 1.38, w: 2.65, sprite: 'cow2' }),
+  festDef(19, 'cowCat', '牛の背の猫', '牛', 'low', 'low', ['late'], 3,
+    { h: 1.38, w: 2.65, sprite: 'cow2', variant: 'cowCat' }),
+  festDef(20, 'skeletonHand', '骸骨の手', '骸骨の手', 'low', 'low', ['late'], 6,
+    { h: 1.55, w: 0.95, sprite: 'hand', variant: 'popLow' }),
+  festDef(21, 'kangarooHop', 'カンガルー', 'カンガルー', 'tall', 'tall',
+    ['late'], 10, { h: 2.75, w: 1.15, sprite: 'kangaroo', variant: 'hopWall' }),
+  festDef(22, 'pouch', '袋キャッチ', '袋', 'tall', 'tall', [9, 10], 6,
+    { group: 'pouch', h: 2.9, w: 1.2, sprite: 'kangaroo', variant: 'pouch' }),
+  festDef(23, 'pouchRabbit', '袋のウサギ', '袋', 'tall', 'tall', [9, 10], 3,
+    { group: 'pouch', h: 3.55, w: 1.2, sprite: 'pouchRabbit', variant: 'pouch' }),
+  festDef(24, 'rabbitHole', 'ウサギ穴', 'ウサギ', 'fall', 'fall', ['late'], 10,
+    { h: 1.75, w: 0.95, sprite: 'rabbit', variant: 'pop' }),
+  festDef(25, 'crab', 'カニ門番', 'カニ', 'lateral', 'lateral', [8, 'late'], 10,
+    { h: 1.35, w: 1.95, sprite: 'crab', variant: 'oscClaw' }),
+  festDef(26, 'bear', '熊', '熊', 'tall', 'tall', ['late'], 6,
+    { h: 3.15, w: 1.75, sprite: 'bear', variant: 'raise' }),
+  festDef(27, 'owl', 'フクロウ', 'フクロウ', 'info', 'info', ['light', 'late'],
+    10, { sprite: 'owl', variant: 'owl', collide: false }),
+  festDef(28, 'skeletonFall', '骸骨バラバラ', '骸骨', 'fall', 'fall',
+    [10, 'late'], 6, { r: 0.58, sprite: 'skeleton', variant: 'parts' }),
+  festDef(29, 'robotArm', 'ロボットアーム', 'ロボットのアーム', 'tall', 'tall',
+    ['late'], 6, { h: 3.7, w: 0.95, sprite: 'robot', variant: 'arm' }),
+  festDef(30, 'rabbitEar', 'ウサギ耳', 'ウサギの耳', 'tall', 'tall',
+    ['light', 'late'], 10,
+    { h: 2.15, w: 0.95, sprite: 'rabbit', variant: 'earHop' }),
+  festDef(31, 'turtle', 'カメ甲羅', 'カメ', 'low', 'low', ['late'], 3,
+    { h: 1.18, w: 1.75, sprite: 'turtle', variant: 'bounce' }),
+  festDef(32, 'fox', 'キツネ', 'キツネ', 'lateral', 'lateral', ['late'], 6,
+    { h: 1.85, w: 1.05, sprite: 'fox', variant: 'feint' }),
+  festDef(33, 'monkey', '猿の尾', '猿', 'tall', 'tall', ['late'], 6,
+    { r: 0.78, sprite: 'monkey', variant: 'swing' }),
+  festDef(34, 'slime', 'スライム', 'スライム', 'low', 'low', ['late'], 6,
+    { h: 1.35, w: 1.55, sprite: 'slime', variant: 'split' }),
+  festDef(35, 'golem', 'ゴーレム', 'ゴーレム', 'tall', 'tall', ['late'], 6,
+    { h: 2.95, w: 2.05, sprite: 'golem', variant: 'core' }),
+  festDef(36, 'guardSpear', '衛兵像の槍', '衛兵像の槍', 'tall', 'tall',
+    ['late'], 6, { h: 2.65, w: 1.05, sprite: 'guard', variant: 'spear' }),
+  festDef(37, 'snowman', '雪だるま', '雪だるま', 'tall', 'tall', ['late'], 6,
+    { h: 2.35, w: 1.45, sprite: 'snowman', variant: 'melt', weather: 'snow' }),
+  festDef(38, 'scarecrow', 'かかしカラス', 'カラス', 'info', 'info', ['late'],
+    6, { sprite: 'scarecrow', variant: 'crow', collide: false }),
+  festDef(39, 'capThrow', 'リクのキャップ', 'キャップ', 'sky', 'sky', ['late'],
+    6, { r: 0.48, sprite: 'cap', variant: 'arcSmall' }),
+  festDef(40, 'dango', 'お団子', 'お団子', 'reward', 'info', ['late'], 1,
+    { sprite: 'dango', variant: 'dango', collide: false, ultra: true }),
+  festDef(41, 'afro', 'ダイのアフロ', 'アフロ', 'soft', 'info',
+    ['light', 'late'], 10,
+    { h: 2.1, w: 1.3, sprite: 'dai', variant: 'softWall', soft: true }),
+  festDef(42, 'mohawk', 'カイのモヒカン', 'モヒカン', 'tall', 'tall',
+    ['light', 'late'], 10, { h: 2.18, w: 0.9, sprite: 'kai' }),
+  festDef(43, 'yuuHair', 'ユウの長髪', 'ユウ', 'info', 'info',
+    ['light', 'late'], 10, { sprite: 'yuu', variant: 'hair', collide: false }),
+  festDef(44, 'renLight', 'レンの避雷', 'レン', 'info', 'info',
+    ['light', 'late'], 6,
+    { sprite: 'ren', variant: 'lightning', collide: false, weather: 'thunder' }),
+  festDef(45, 'postEscape', '逃げるポスト', 'ポスト', 'physics', 'wind',
+    ['final'], 1, { sprite: 'post', variant: 'postEscape', collide: false,
+    ultra: true }),
+  festDef(46, 'windFace', '風の顔', '風', 'wind', 'wind', ['late'], 6,
+    { sprite: 'windFace', variant: 'wind', collide: false }),
+  festDef(47, 'gravity', '重力変化', '重力', 'physics', 'wind', ['late'], 3,
+    { sprite: 'moon', variant: 'gravity', collide: false }),
+  festDef(48, 'waveWind', '観客ウェーブ', 'ウェーブの風', 'wind', 'wind',
+    ['late'], 6, { sprite: 'wave', variant: 'wind', collide: false }),
+  festDef(49, 'trolley', 'トロッコ守備隊', 'トロッコ', 'vehicle', 'lateral',
+    ['late'], 6, { h: 3.35, w: 3.7, sprite: 'cart', variant: 'cross' }),
+  festDef(50, 'bus', 'バス', 'バス', 'vehicle', 'lateral', ['late'], 3,
+    { h: 2.95, w: 6.9, sprite: 'bus', variant: 'crossSlow' }),
+  festDef(51, 'tram', '路面電車', '路面電車', 'vehicle', 'wind', ['late'], 3,
+    { sprite: 'tram', variant: 'tram', collide: false }),
+  festDef(52, 'basket', 'ポストのバスケット', 'バスケット', 'reward', 'info',
+    ['late'], 1, { sprite: 'basket', variant: 'basket', collide: false,
+    ultra: true }),
+  festDef(58, 'dragonSkeleton', 'ドラゴンに乗る骸骨', 'ドラゴンの骸骨', 'sky',
+    'sky', ['ultra'], 1, { r: 1.75, sprite: 'dragonSkeleton',
+    variant: 'dragonRide', ultra: true })
+];
+var CHARGE_FEST_BY_ID = {};
+CHARGE_FEST_POOL.forEach(function (d) { CHARGE_FEST_BY_ID[d.id] = d; });
+// 独立ギミックは50種（肩車2件・袋2件はそれぞれ1種として数える）
+function festKindKey(id) {
+  var d = CHARGE_FEST_BY_ID[id];
+  return d && d.group ? d.group : id;
+}
+function festSeenCount(seen) {
+  var kinds = {};
+  (seen || []).forEach(function (id) {
+    if (CHARGE_FEST_BY_ID[id] && CHARGE_FEST_BY_ID[id].no <= 52) {
+      kinds[festKindKey(id)] = 1;
+    }
+  });
+  return Object.keys(kinds).length;
+}
+function festCollides(def) { return def.collide !== false; }
+function festIsMain(def) {
+  return festCollides(def) && !def.soft &&
+    ['tall', 'low', 'lateral', 'sky', 'fall'].indexOf(def.arch) >= 0;
+}
+function festWeatherOk(def, place) {
+  if (!def.weather) return true;
+  if (def.weather === 'night') return !!place.night;
+  if (def.weather === 'snow') return (place.snow || 0) >= 0.4;
+  if (def.weather === 'thunder') {
+    return (place.rain || 0) >= 0.65 && (place.cloud || 0) >= 0.85;
+  }
+  return true;
+}
+function festSlotOk(def, idx, role) {
+  var kick = idx + 1;
+  if (role === 'light') return def.slots.indexOf('light') >= 0;
+  if (role === 'ultra') return !!def.ultra && kick === 10;
+  if (def.slots.indexOf('ultra') >= 0) return false;
+  if (def.slots.indexOf('final') >= 0) return kick === 10;
+  if (def.slots.indexOf('late') >= 0) return kick >= 8;
+  return def.slots.indexOf(kick) >= 0;
+}
+function festWeight(def, idx, ctx) {
+  var w = def.weight, kick = idx + 1;
+  if (def.slots.indexOf(kick) >= 0 && def.slots.indexOf('late') >= 0) w *= 1.8;
+  if (ctx.prevStars.indexOf(def.id) >= 0) w *= 0.5;
+  // 同じ分類が2本続いたら次の本では重み半分（3本連続を避ける）
+  var hist = ctx.catHist;
+  if (idx >= 9 && hist.length >= 2 &&
+      hist[hist.length - 1][def.cat] && hist[hist.length - 2][def.cat]) {
+    w *= 0.5;
+  }
+  return w;
+}
+// 分類上限: 空・乗り物・味方情報・風物理・報酬・高い壁は1本に1個まで。
+// 判定を持つギミックは最大3個。
+var FEST_CAT_CAP = { sky: 1, vehicle: 1, info: 1, wind: 1, physics: 1,
+                     reward: 1, tall: 1 };
+function festDraw(rng, idx, role, ctx, chosen) {
+  var cands = CHARGE_FEST_POOL.filter(function (def) {
+    if (def.ultra && role !== 'ultra') return false;   // 激レアは10本目の専用枠だけ
+    if (!festSlotOk(def, idx, role)) return false;
+    if (ctx.used[def.id]) return false;
+    if (def.group && ctx.usedGroup[def.group]) return false;
+    if (!festWeatherOk(def, ctx.place)) return false;
+    if (role === 'main' && !festIsMain(def)) return false;
+    if (role === 'light' && festIsMain(def) &&
+        ['owl', 'rabbitEar', 'yuuHair', 'afro', 'mohawk', 'renLight']
+          .indexOf(def.id) < 0) return false;
+    var cats = {}, collideN = 0;
+    chosen.forEach(function (c) {
+      cats[c.def.cat] = (cats[c.def.cat] || 0) + 1;
+      if (festCollides(c.def)) collideN++;
+    });
+    if (FEST_CAT_CAP[def.cat] != null &&
+        (cats[def.cat] || 0) >= FEST_CAT_CAP[def.cat]) return false;
+    // 風・物理は合わせて1個まで
+    if ((def.cat === 'wind' || def.cat === 'physics') &&
+        ((cats.wind || 0) + (cats.physics || 0)) >= 1) return false;
+    if (festCollides(def) && collideN >= 3) return false;
+    return true;
+  });
+  if (!cands.length) return null;
+  var total = 0;
+  var weights = cands.map(function (def) {
+    var w = festWeight(def, idx, ctx);
+    total += w;
+    return w;
+  });
+  var r = rng() * total;
+  for (var i = 0; i < cands.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return cands[i];
+  }
+  return cands[cands.length - 1];
+}
+function festFrame(place, teeZ) {
+  var dx = -place.x, dz = -teeZ, L = Math.hypot(dx, dz) || 1;
+  dx /= L; dz /= L;
+  return { tee: { x: place.x, z: teeZ }, dir: { x: dx, z: dz },
+           right: { x: -dz, z: dx }, L: L };
+}
+function festWorld(frame, lat, s, y) {
+  return { x: frame.tee.x + frame.dir.x * s + frame.right.x * lat,
+           y: y || 0,
+           z: frame.tee.z + frame.dir.z * s + frame.right.z * lat };
+}
+function festLatS(frame, p) {
+  return { lat: p.x * frame.right.x + p.z * frame.right.z,
+           s: (p.x - frame.tee.x) * frame.dir.x +
+              (p.z - frame.tee.z) * frame.dir.z };
+}
+function festInstance(rng, def, role, place) {
+  var frame = festFrame(place, place.z);
+  var dir = rng() < 0.5 ? -1 : 1;
+  var inst = { id: def.id, def: def, role: role, dir: dir,
+    phase: rng() * 6.283, lat: 0, sFrac: 0.7, scale: 1,
+    period: 1.6 + rng() * 0.9, amp: 2.2 + rng() * 0.9,
+    start: 0.55 + rng() * 0.35, dur: 1.15 + rng() * 0.4 };
+  var mainLat = [-1.9, -1.25, -0.55, 0.45, 1.15, 1.85][
+    Math.floor(rng() * 6)] + (rng() - 0.5) * 0.5;
+  if (def.arch === 'tall' || def.arch === 'low') {
+    inst.lat = role === 'light' ? dir * (1.6 + rng() * 1.2) : mainLat;
+    inst.sFrac = 0.58 + rng() * 0.2;
+    if (def.id === 'monkey') { inst.sFrac = 0.97; inst.lat = dir * 0.6; }
+    if (def.id === 'guardSpear') inst.sFrac = 0.8;
+    if (def.id === 'shoulder3' || def.id === 'shoulderCombo') {
+      inst.sFrac = 0.7 + rng() * 0.08;
+      inst.stable = rng() < 0.55;
+      inst.bottom = inst.stable ? ['dai', 'taku', 'kai'][Math.floor(rng() * 3)]
+        : ['ren', 'yuu', 'riku'][Math.floor(rng() * 3)];
+      inst.top = inst.stable ? ['ren', 'yuu', 'riku'][Math.floor(rng() * 3)]
+        : ['dai', 'taku', 'kai'][Math.floor(rng() * 3)];
+      inst.mid = ['sora', 'shou', 'kai'][Math.floor(rng() * 3)];
+    }
+  } else if (def.arch === 'lateral') {
+    inst.lat = (rng() - 0.5) * 1.2;
+    inst.sFrac = 0.64 + rng() * 0.18;
+    inst.range = def.variant === 'crossSlow' ? 6.8
+      : def.variant === 'cross' ? 6.2 : 5.6;
+    inst.speed = def.variant === 'crossSlow' ? 3.1 + rng() * 0.5
+      : def.variant === 'crossFast' ? 4.6 + rng() * 0.7
+      : 3.7 + rng() * 0.6;
+    if (def.id === 'fox') inst.lat = -dir * (0.8 + rng() * 0.8);
+  } else if (def.arch === 'sky') {
+    inst.sFrac = 0.5 + rng() * 0.22;
+    inst.range = def.variant === 'flock' ? 9.5
+      : def.variant === 'dragonRide' ? 8.5 : 5.8;
+    inst.baseY = def.variant === 'flock' ? 4.1 + rng() * 0.7
+      : def.variant === 'tail' ? 4.35
+      : def.variant === 'dragonRide' ? 4.6 : 1.7;
+    inst.arcH = def.variant === 'arcHigh' ? 3.6
+      : def.variant === 'arcSmall' ? 1.7
+      : def.variant === 'pounce' ? 1.25 : 2.5;
+    if (def.variant === 'pounce') { inst.lat = dir * 2.6; inst.range = 2.6; }
+    if (def.variant === 'tail') inst.lat = 0;
+  } else if (def.arch === 'fall') {
+    inst.lat = mainLat;
+    inst.sFrac = 0.6 + rng() * 0.22;
+  } else {
+    // info / wind / reward
+    inst.lat = dir * (4.3 + rng() * 1.7);
+    inst.sFrac = 0.78 + rng() * 0.2;
+    if (def.id === 'owl') { inst.lat = dir * 3.4; inst.sFrac = 1.0; }
+    if (def.id === 'catTee') { inst.lat = dir * 1.5; inst.sFrac = 0.04; }
+    if (def.id === 'daruma') { inst.lat = dir * 5.2; inst.sFrac = 0.92; }
+    if (def.id === 'waveWind') { inst.lat = 0; inst.sFrac = 1.12; }
+    if (def.id === 'tram') { inst.lat = 0; inst.sFrac = 1.1; }
+    if (def.id === 'gravity') {
+      inst.lat = dir * 6.2; inst.sFrac = 0.95;
+      inst.gravMul = rng() < 0.5 ? 0.52 : 0.78;
+      inst.gravName = inst.gravMul < 0.65 ? '月の重力' : '火星の重力';
+    }
+    if (def.id === 'dango') {
+      inst.lat = dir * (1.3 + rng() * 0.7); inst.sFrac = 0.7 + rng() * 0.1;
+      inst.pointY = 2.5;
+    }
+    if (def.id === 'basket') { inst.side = dir; inst.lat = 0; inst.sFrac = 1; }
+    if (def.id === 'postEscape') {
+      inst.amp = 0.95 + rng() * 0.4;
+      inst.period = 2.7 + rng() * 0.8;
+      inst.lat = 0; inst.sFrac = 1;
+    }
+  }
+  if (def.variant === 'wind' || def.id === 'tram') {
+    // 風の変化は表示風に含める（嘘をつかない）。向きは絵の向きと一致
+    var mag = def.id === 'tram' ? 3.0 : 2.6 + rng() * 1.9;
+    inst.windDir = dir;
+    inst.windDelta = {
+      wx: frame.right.x * dir * mag + frame.dir.x * (rng() - 0.5) * 1.2,
+      wz: frame.right.z * dir * mag + frame.dir.z * (rng() - 0.5) * 1.2
+    };
+  }
+  return inst;
+}
+function festSmooth(x) {
+  x = Math.max(0, Math.min(1, x));
+  return x * x * (3 - 2 * x);
+}
+function festPulse(clock, period, phase) {
+  var u = ((clock / period + phase) % 1 + 1) % 1;
+  return Math.sin(u * Math.PI);
+}
+// ギミックの現在状態。clock は助走開始からの秒数（構えでは0で静止し、
+// 予告として開始位置・向き・影が見える）。obstacles は判定用の形。
+function festState(inst, clock, frame) {
+  var def = inst.def;
+  var s = inst.sFrac * frame.L;
+  var st = { lat: inst.lat, s: s, y: 0, h: def.h || 0, w: def.w || 0,
+             r: def.r || 0, obstacles: [], active: true };
+  function box(lat, ss, w, h, action, y0, depth) {
+    return { shape: 'box', lat: lat, s: ss, w: w, h: h, y0: y0 || 0,
+             depth: depth || 0.85, action: action || 'block',
+             id: def.id, name: def.fail };
+  }
+  function sphere(lat, ss, y, r, action) {
+    return { shape: 'sphere', lat: lat, s: ss, y: y, r: r,
+             action: action || 'block', id: def.id, name: def.fail };
+  }
+  var v = def.variant;
+  if (def.arch === 'tall' || def.arch === 'low') {
+    var h = (def.h || 1.8) * inst.scale;
+    if (v === 'wobble') {
+      st.lat += Math.sin(clock * 2.6 + inst.phase) *
+        (inst.stable ? 0.07 : 0.34) * Math.min(1, clock / 1.2);
+      if (!inst.stable && clock > 2.35) {
+        h = Math.max(2.1, h - (clock - 2.35) * 2.2);   // 倒れる予告のあと低下
+      }
+    } else if (v === 'jumpWall') {
+      h = 1.95 + 1.5 * Math.pow(festPulse(clock, 1.15, inst.phase / 6.283), 2);
+    } else if (v === 'hopWall') {
+      h = 1.65 + 1.15 * Math.abs(Math.sin(clock * 3.4 + inst.phase));
+      st.lat += Math.sin(clock * 1.7 + inst.phase) * 0.45;
+    } else if (v === 'earHop') {
+      h = 1.55 + 0.65 * Math.abs(Math.sin(clock * 3.0 + inst.phase));
+    } else if (v === 'arm') {
+      var cyc = ((clock / 2.3 + inst.phase / 6.283) % 1 + 1) % 1;
+      var ext = cyc < 0.45 ? festSmooth(cyc / 0.45)
+        : cyc < 0.62 ? 1 : 1 - festSmooth((cyc - 0.62) / 0.38);
+      h = 1.85 + 1.9 * ext;
+      st.charge = cyc < 0.45 ? cyc / 0.45 : 0;
+    } else if (v === 'melt') {
+      h = Math.max(1.2, h - clock * 0.34);
+    } else if (v === 'raise') {
+      h = 2.15 + 1.05 * festPulse(clock, 2.1, inst.phase / 6.283);
+    } else if (v === 'jumpLow') {
+      h = 0.95 + 0.55 * Math.pow(festPulse(clock, 1.05, inst.phase / 6.283), 2);
+    } else if (v === 'cowCat') {
+      var stand = festSmooth((clock - 1.05) / 0.45) *
+        (1 - festSmooth((clock - 2.5) / 0.5));
+      h = 1.38 + 0.62 * stand;
+      st.earUp = clock > 0.75 && clock < 1.5 ? 1 : 0;
+    } else if (v === 'popLow') {
+      h = 0.35 + 1.25 * Math.pow(festPulse(clock, 1.5, inst.phase / 6.283), 1.5);
+    }
+    st.h = h;
+    if (v === 'swing') {
+      st.lat = inst.lat + Math.sin(clock * 2.2 + inst.phase) * 1.85;
+      st.y = 2.35 + Math.cos(clock * 2.2 + inst.phase) * 0.28;
+      st.obstacles.push(sphere(st.lat, s, st.y, def.r));
+    } else if (v === 'pouch') {
+      st.obstacles.push(box(st.lat, s, def.w, h, 'block'));
+      st.catchBox = { lat: st.lat, s: s, w: 1.15, y0: 1.1, y1: 2.3,
+                      depth: 1.1, id: def.id, name: def.fail };
+    } else if (v === 'core') {
+      st.obstacles.push(box(st.lat, s, def.w, h, 'block'));
+      st.core = sphere(st.lat, s, 1.45, 0.58, 'core');
+    } else if (v === 'spear') {
+      st.obstacles.push(box(st.lat, s, def.w, h, 'block'));
+      var ang = clock * 2.4 + inst.phase;
+      st.spearLat = st.lat + Math.cos(ang) * 1.25;
+      st.spearY = 2.15 + Math.sin(ang) * 1.05;
+      st.obstacles.push(sphere(st.spearLat, s, st.spearY, 0.42));
+    } else if (v === 'bounce') {
+      st.obstacles.push(box(st.lat, s, def.w, h, 'bounce'));
+    } else if (v === 'split') {
+      st.obstacles.push(box(st.lat, s, def.w, h, 'split'));
+    } else {
+      st.obstacles.push(box(st.lat, s, def.w * inst.scale, h,
+        def.soft ? 'soft' : 'block'));
+    }
+  } else if (def.arch === 'lateral') {
+    if (v === 'cross' || v === 'crossFast' || v === 'crossSlow') {
+      st.lat = inst.lat - inst.dir * inst.range +
+        inst.dir * inst.speed * Math.max(0, clock);
+      st.lat = Math.max(-inst.range - 2, Math.min(inst.range + 2, st.lat));
+    } else if (v === 'feint') {
+      var feint = -inst.dir * 0.45 * festPulse(clock, 1.0, 0) *
+        (clock < 0.55 ? 1 : 0);
+      var shift = inst.dir * 1.55 * festSmooth((clock - 0.55) / 0.55);
+      st.lat = inst.lat + feint + shift;
+      st.lean = inst.dir;
+    } else {
+      var oscSpeed = v === 'oscFast' ? 2.5 : 1.9;
+      st.lat = inst.lat +
+        Math.sin(clock * oscSpeed + inst.phase) * inst.amp;
+      if (v === 'oscClaw') {
+        var claw = Math.sin(clock * oscSpeed + inst.phase) > 0 ? 1 : 0;
+        st.h = claw ? 2.05 : 1.3;
+        st.clawSide = claw ? 1 : -1;
+      }
+    }
+    st.obstacles.push(box(st.lat, s, def.w, st.h || def.h,
+      def.soft ? 'soft' : 'block', 0,
+      def.id === 'bus' ? 2.4 : def.id === 'trolley' ? 1.7 : 0.95));
+  } else if (def.arch === 'sky') {
+    if (v === 'flock' || v === 'dragonRide') {
+      var u1 = Math.max(0, Math.min(1, (clock - 0.15) / 2.5));
+      st.lat = -inst.dir * inst.range + inst.dir * inst.range * 2 * u1;
+      st.y = inst.baseY + Math.sin(clock * 2.1 + inst.phase) * 0.35;
+      st.obstacles.push(sphere(st.lat, s, st.y, def.r));
+    } else if (v === 'tail') {
+      st.lat = Math.sin(clock * 1.85 + inst.phase) * 2.6;
+      st.y = inst.baseY + Math.cos(clock * 1.85 + inst.phase) * 0.5;
+      st.obstacles.push(sphere(st.lat, s, st.y, def.r));
+    } else if (v === 'pounce') {
+      var u2 = ((clock / 1.9 + inst.phase / 6.283) % 1 + 1) % 1;
+      var hop = Math.sin(u2 * Math.PI);
+      st.lat = inst.lat - inst.dir * hop * 2.1;
+      st.y = 0.55 + hop * 1.5;
+      st.earUp = u2 > 0.82 || u2 < 0.12 ? 1 : 0;
+      st.obstacles.push(sphere(st.lat, s, st.y, def.r));
+    } else {
+      var u3 = (clock - inst.start) / inst.dur;
+      if (u3 <= 0) {
+        st.lat = -inst.dir * inst.range;
+        st.y = v === 'arcHigh' ? 1.5 : 1.35;
+        st.waiting = true;
+      } else if (u3 >= 1) {
+        st.lat = inst.dir * inst.range;
+        st.y = 0.8;
+        st.done = true;
+      } else {
+        st.lat = -inst.dir * inst.range + inst.dir * inst.range * 2 * u3;
+        st.y = inst.baseY + inst.arcH * 4 * u3 * (1 - u3);
+        st.spin = u3 * 6.283 * inst.dir;
+      }
+      if (!st.waiting && !st.done) {
+        st.obstacles.push(sphere(st.lat, s, st.y, def.r));
+      }
+    }
+  } else if (def.arch === 'fall') {
+    if (v === 'parts') {
+      st.parts = [-1.15, 0, 1.15].map(function (off, i) {
+        var cyc2 = ((clock / 1.7 + inst.phase / 6.283 + i * 0.22) % 1 + 1) % 1;
+        var drop = cyc2 < 0.42 ? festSmooth(cyc2 / 0.42)
+          : cyc2 < 0.62 ? 1 : 1 - festSmooth((cyc2 - 0.62) / 0.38);
+        return { lat: inst.lat + off, s: s,
+                 y: 4.6 - drop * 3.1, drop: drop };
+      });
+      st.parts.forEach(function (pt) {
+        st.obstacles.push(sphere(pt.lat, pt.s, pt.y, def.r));
+      });
+      st.lat = inst.lat; st.y = st.parts[1].y;
+    } else if (v === 'pop') {
+      st.h = 0.35 + 1.45 *
+        Math.pow(festPulse(clock, 1.45, inst.phase / 6.283), 1.4);
+      st.obstacles.push(box(st.lat, s, def.w, st.h, 'block'));
+    } else {
+      var cyc3 = ((clock / 1.9 + inst.phase / 6.283) % 1 + 1) % 1;
+      var drop2 = cyc3 < 0.4 ? festSmooth(cyc3 / 0.4)
+        : cyc3 < 0.6 ? 1 : 1 - festSmooth((cyc3 - 0.6) / 0.4);
+      st.y = 4.7 - drop2 * 2.9;
+      st.eyeGlow = cyc3 > 0.78 || cyc3 < 0.4 ? 1 : 0;
+      st.obstacles.push(sphere(st.lat, s, st.y, def.r));
+    }
+  } else {
+    // info / wind / reward: 判定なし（softWall と報酬点だけ別扱い）
+    if (v === 'softWall') {
+      st.obstacles.push(box(st.lat, s, def.w, def.h, 'soft'));
+    }
+    if (def.id === 'dragonWind') {
+      st.lat = inst.lat + Math.sin(clock * 0.9 + inst.phase) * 1.6;
+      st.y = 5.6 + Math.cos(clock * 1.3 + inst.phase) * 0.5;
+    }
+    if (def.id === 'tram') {
+      st.lat = -inst.dir * 13 + inst.dir * 6.4 * Math.max(0, clock);
+    }
+    if (def.id === 'catTee') {
+      var approach = festSmooth(clock / 1.38);
+      st.lat = inst.lat * (1 - approach) + inst.dir * 0.55 * approach;
+      st.s = 0.7 * (1 - approach) + 0.25 * approach;
+    }
+  }
+  return st;
+}
+function festPostCenterX(kick, clock) {
+  if (!kick || !kick.postEscape) return 0;
+  var p = kick.postEscape;
+  return p.dir * p.amp * Math.sin(clock * 6.283 / p.period + p.phase);
+}
+function festGustFactor(kick, clock) {
+  if (!kick || !kick.gust) return 0;
+  var d = (clock - 1.62) / 0.55;
+  return Math.exp(-d * d);
+}
+function chargeKickDerived(kick) {
+  kick.wind = { wx: kick.place.wx, wz: kick.place.wz };
+  kick.gravMul = 1;
+  kick.postEscape = null;
+  kick.daruma = false;
+  kick.catTee = null;
+  kick.gust = null;
+  kick.gimmicks.forEach(function (inst) {
+    if (inst.windDelta && inst.id !== 'tram') {
+      kick.wind.wx += inst.windDelta.wx;
+      kick.wind.wz += inst.windDelta.wz;
+    }
+    if (inst.id === 'tram') kick.gust = inst.windDelta;
+    if (inst.id === 'gravity') kick.gravMul = inst.gravMul;
+    if (inst.id === 'postEscape') kick.postEscape = inst;
+    if (inst.id === 'daruma') kick.daruma = true;
+    if (inst.id === 'catTee') kick.catTee = inst;
+  });
+  return kick;
+}
+function chargePlacementLottery(rng, idx) {
+  var band = CHARGE_DIST_BANDS[idx];
+  var dist = band[0] + rng() * (band[1] - band[0]);
+  var maxAng = (idx < 3 ? 17 : idx < 7 ? 31 : 37) * Math.PI / 180;
+  var ang = (rng() * 2 - 1) * maxAng;
+  var windMag = idx < 3 ? rng() * 3.6
+    : idx < 7 ? 1.5 + rng() * 6
+    : 2.5 + rng() * 8;
+  var place = {
+    x: Math.round(dist * Math.sin(ang) * 10) / 10,
+    z: Math.round(dist * Math.cos(ang) * 10) / 10,
+    wx: Math.round((rng() < 0.5 ? -1 : 1) * windMag * 10) / 10,
+    wz: Math.round((rng() * 2 - 1) * 1.6 * 10) / 10,
+    rain: 0, night: 0, cloud: Math.round(rng() * 8) / 10, snow: 0
+  };
+  var wr = rng();
+  if (idx >= 7 && wr < 0.13) {
+    place.snow = 0.75; place.cloud = 0.95; place.rain = 0;
+  } else if (wr < 0.34) {
+    place.rain = 0.45 + rng() * 0.45;
+    place.cloud = 0.85 + rng() * 0.15;
+  }
+  if (rng() < (idx >= 7 ? 0.27 : 0.18)) place.night = 1;
+  return place;
+}
+function chargeCompLottery(rng, idx) {
+  if (idx === 0) return ['normal', 'normal', 'normal'];
+  if (idx === 1) {
+    var c1 = ['normal', 'normal', 'normal'];
+    c1[Math.floor(rng() * 3)] = 'fast';
+    return c1;
+  }
+  if (idx === 2) {
+    var c2 = ['normal', 'normal', 'normal'];
+    c2[Math.floor(rng() * 3)] = 'big';
+    return c2;
+  }
+  var types = ['normal', 'fast', 'big'];
+  var comp = [0, 1, 2].map(function () {
+    var r = rng();
+    return r < 0.42 ? 'normal' : r < 0.72 ? 'fast' : 'big';
+  });
+  if (comp.every(function (t) { return t === 'normal'; })) {
+    comp[Math.floor(rng() * 3)] = rng() < 0.5 ? 'fast' : 'big';
+  }
+  if (comp.filter(function (t) { return t === 'big'; }).length > 2) {
+    comp[comp.indexOf('big')] = 'normal';
+  }
+  return comp;
+}
+function chargeDefParamsLottery(rng) {
+  return {
+    remain: 3 + rng() * 2,
+    // 主守備は軸から少し外し、左の隙間（安全）と軸上（かすめ）の
+    // 両経路が残る配置にする
+    latEnds: [-2.35 + (rng() - 0.5) * 0.5,
+              0.95 + (rng() - 0.5) * 0.45,
+              2.95 + (rng() - 0.5) * 0.5],
+    shiftDirs: [rng() < 0.5 ? -1 : 1, rng() < 0.5 ? -1 : 1,
+                rng() < 0.5 ? -1 : 1],
+    jumpPeaks: [0, 1, 2].map(function () {
+      return CHARGE_RUNUP_DUR + 0.28 + rng() * 0.55;
+    }),
+    delays: [0.05, 0, 0.1]
+  };
+}
+
+/* チャージ1本の決定的シミュレーション。守備・ギミック・風・重力・
+   逃げるポストまで含め、ブロック／かすめ／報酬／イベントを確定する。
+   飛行の見た目もこの結果（blockPlan・events）を再生するので、
+   同じシード・同じ入力では常に同じ結果になる。 */
+function chargeLaunchOffset(kick, elapsed) {
+  if (kick && kick.catTee && elapsed >= 1.38) {
+    return kick.catTee.dir * 0.3;
+  }
+  return 0;
+}
+function simChargeKick(kick, teeZ, contactY, aimRad, power01, curve01,
+                       elapsed, opts) {
+  opts = opts || {};
+  var place = kick.place;
+  var frame = festFrame(place, teeZ);
+  var env = envOf(place);
+  env.gravMul = kick.gravMul || 1;
+  var wind = { wx: kick.wind.wx, wz: kick.wind.wz };
+  var effWind = effectiveWind(place, teeZ, wind);
+  var gustEff = kick.gust
+    ? effectiveWind(place, teeZ, kick.gust) : null;
+  var quality = chargeQuality(elapsed);
+  power01 = Math.min(power01, quality.powerCap);
+  curve01 = Math.max(-quality.curveCap,
+    Math.min(quality.curveCap, curve01));
+  var lp = launchParams(place, teeZ, contactY, aimRad, power01, curve01, env,
+                        quality.vMul);
+  var off = chargeLaunchOffset(kick, elapsed);
+  if (off) {
+    lp.p.x += frame.right.x * off;
+    lp.p.z += frame.right.z * off;
+  }
+  var b = { p: lp.p, v: lp.v, omega: lp.omega };
+  var ctx = opts.ctx || null;
+  var paths = opts.noObstacles ? []
+    : ctx ? ctx.paths
+    : chargeDefenderPaths(place, teeZ, kick.idx, kick);
+  var dt = opts.dt || 1 / 480, t = 0;
+  var out = { block: null, minClear: Infinity, clearName: null,
+              goal: false, cross: null, events: [], rewards: [],
+              rewardPoints: 0, softHits: [], bounce: false,
+              childCatch: false, grazeDefIndex: -1, t: 0 };
+  var usedEvent = {};
+  var splitObstacles = [];
+  var splitAt = -1;
+  while (t < 4.5) {
+    var prev = { x: b.p.x, y: b.p.y, z: b.p.z };
+    var clock = elapsed + t;
+    var wNow = effWind;
+    if (gustEff) {
+      var gf = ctx ? ctx.samples[Math.max(0, Math.min(
+        ctx.samples.length - 1,
+        Math.round((elapsed + t - ctx.startClock) / ctx.dt)))].gust
+        : festGustFactor(kick, clock);
+      wNow = { wx: effWind.wx + gustEff.wx * gf,
+               wz: effWind.wz + gustEff.wz * gf };
+    }
+    stepBall(b, dt, wNow, env);
+    t += dt;
+    clock = elapsed + t;
+    var ls = festLatS(frame, b.p);
+    if (!opts.noObstacles) {
+      var sample = ctx ? ctx.samples[Math.max(0, Math.min(
+        ctx.samples.length - 1,
+        Math.round((elapsed + t - ctx.startClock) / ctx.dt)))] : null;
+      // 守備
+      for (var i = 0; i < paths.length; i++) {
+        var dp = sample ? sample.defPos[i]
+          : chargeDefenderPos(paths[i], clock);
+        var reachY = sample ? sample.reach[i]
+          : chargeDefenderReachY(paths[i], clock);
+        var d = Math.hypot(b.p.x - dp.x, b.p.z - dp.z);
+        var clear = Math.hypot(Math.max(0, d - paths[i].reachR),
+                               Math.max(0, b.p.y - reachY));
+        if (clear < out.minClear) {
+          out.minClear = clear;
+          out.clearName = CHARGE_TYPES[paths[i].type].label + '守備';
+          out.grazeDefIndex = i;
+        }
+        if (b.p.y <= reachY && d <= paths[i].reachR) {
+          out.block = { t: t, x: b.p.x, y: b.p.y, z: b.p.z,
+            defIndex: i, height: b.p.y, reachY: reachY,
+            defType: paths[i].type, kind: 'block',
+            name: CHARGE_TYPES[paths[i].type].label + '守備',
+            lat: ls.lat, s: ls.s };
+          out.minClear = 0;
+          out.t = t;
+          return out;
+        }
+      }
+      // ギミック障害物
+      var obstacles, catchBoxes, cores;
+      if (sample) {
+        obstacles = sample.obstacles;
+        catchBoxes = sample.catchBoxes;
+        cores = sample.cores;
+        sample.rewards.forEach(function (rw) {
+          if (usedEvent['reward:' + rw.id]) return;
+          if (Math.hypot(b.p.x - rw.x, b.p.y - rw.y, b.p.z - rw.z) <= rw.r) {
+            usedEvent['reward:' + rw.id] = 1;
+            out.rewards.push({ id: rw.id, name: rw.name,
+                               points: rw.points, t: t });
+            out.rewardPoints += rw.points;
+          }
+        });
+      } else {
+        obstacles = [];
+        catchBoxes = [];
+        cores = [];
+        kick.gimmicks.forEach(function (inst) {
+          var st = festState(inst, clock, frame);
+          st.obstacles.forEach(function (o) { obstacles.push(o); });
+          if (st.catchBox) catchBoxes.push(st.catchBox);
+          if (st.core) cores.push(st.core);
+          if (!usedEvent['reward:' + inst.id]) {
+            var rp = null, rr = 0, pts = 0;
+            if (inst.id === 'basket') {
+              var pcx = festPostCenterX(kick, clock);
+              rp = { x: pcx + inst.side * (POST_X + 0.62), y: 4.35, z: 0 };
+              rr = 0.55; pts = 3;
+            } else if (inst.id === 'dango') {
+              rp = festWorld(frame, inst.lat, inst.sFrac * frame.L,
+                             inst.pointY);
+              rr = 0.45; pts = 1;
+            }
+            if (rp && Math.hypot(b.p.x - rp.x, b.p.y - rp.y,
+                                 b.p.z - rp.z) <= rr) {
+              usedEvent['reward:' + inst.id] = 1;
+              out.rewards.push({ id: inst.id, name: inst.def.name,
+                                 points: pts, t: t });
+              out.rewardPoints += pts;
+            }
+          }
+        });
+      }
+      if (splitAt >= 0 && t - splitAt > 0.25) {
+        obstacles = obstacles.concat(splitObstacles);
+      }
+      // 袋キャッチ（本体ブロックより先に判定）
+      for (var ci = 0; ci < catchBoxes.length; ci++) {
+        var cb = catchBoxes[ci];
+        if (Math.abs(ls.lat - cb.lat) <= cb.w / 2 + BALL_R &&
+            Math.abs(ls.s - cb.s) <= cb.depth / 2 + BALL_R &&
+            b.p.y >= cb.y0 && b.p.y <= cb.y1) {
+          out.block = { t: t, x: b.p.x, y: b.p.y, z: b.p.z,
+            defIndex: -1, height: b.p.y, reachY: cb.y1, defType: null,
+            kind: 'catch', name: cb.name, gimmickId: cb.id,
+            lat: ls.lat, s: ls.s };
+          out.minClear = 0;
+          out.t = t;
+          return out;
+        }
+      }
+      // ゴーレム核（当たると崩れて道が開く）
+      var coreHit = false;
+      for (var gi = 0; gi < cores.length; gi++) {
+        var core = cores[gi];
+        if (usedEvent['core:' + core.id]) continue;
+        var cw = festWorld(frame, core.lat, core.s, core.y);
+        if (Math.hypot(b.p.x - cw.x, b.p.y - cw.y, b.p.z - cw.z) <=
+            core.r + BALL_R) {
+          usedEvent['core:' + core.id] = 1;
+          b.v.x *= 0.86; b.v.y *= 0.86; b.v.z *= 0.86;
+          out.events.push({ t: t, kind: 'core', id: core.id,
+            name: 'ゴーレムの核',
+            vAfter: { x: b.v.x, y: b.v.y, z: b.v.z } });
+          coreHit = true;
+        }
+      }
+      for (var oi = 0; oi < obstacles.length; oi++) {
+        var o = obstacles[oi];
+        if (o.action === 'core') continue;
+        if (o.id === 'golem' && usedEvent['core:golem']) continue;
+        var hit = false, oClear = Infinity;
+        if (o.shape === 'sphere') {
+          var ow = festWorld(frame, o.lat, o.s, o.y);
+          var od = Math.hypot(b.p.x - ow.x, b.p.y - ow.y, b.p.z - ow.z);
+          oClear = od - o.r;
+          hit = od <= o.r + BALL_R;
+        } else {
+          var dLat = Math.abs(ls.lat - o.lat);
+          var dS = Math.abs(ls.s - o.s);
+          oClear = Math.hypot(
+            Math.max(0, dLat - o.w / 2),
+            Math.max(0, dS - o.depth / 2),
+            Math.max(0, b.p.y - o.h, (o.y0 || 0) - b.p.y));
+          hit = dLat <= o.w / 2 + BALL_R &&
+                dS <= o.depth / 2 + BALL_R &&
+                b.p.y <= o.h && b.p.y >= (o.y0 || 0) - BALL_R;
+        }
+        if (o.action === 'block' && oClear < out.minClear) {
+          out.minClear = oClear;
+          out.clearName = o.name;
+          out.grazeDefIndex = -1;
+        }
+        if (!hit) continue;
+        if (o.action === 'soft') {
+          if (!usedEvent['soft:' + o.id]) {
+            usedEvent['soft:' + o.id] = 1;
+            b.v.x *= 0.8; b.v.y *= 0.8; b.v.z *= 0.8;
+            out.softHits.push(o.name);
+            out.events.push({ t: t, kind: 'soft', id: o.id,
+              name: o.name,
+              vAfter: { x: b.v.x, y: b.v.y, z: b.v.z } });
+          }
+        } else if (o.action === 'bounce') {
+          if (!usedEvent['bounce:' + o.id]) {
+            usedEvent['bounce:' + o.id] = 1;
+            var sp = Math.hypot(b.v.x, b.v.y, b.v.z) * 0.78;
+            var tx = festPostCenterX(kick, clock) - b.p.x;
+            var tz = -b.p.z;
+            var tl = Math.hypot(tx, tz) || 1;
+            b.v.x = tx / tl * sp * 0.82;
+            b.v.z = tz / tl * sp * 0.82;
+            b.v.y = Math.max(3.2, sp * 0.42);
+            out.bounce = true;
+            out.events.push({ t: t, kind: 'bounce', id: o.id,
+              name: '甲羅バウンド',
+              vAfter: { x: b.v.x, y: b.v.y, z: b.v.z } });
+          }
+        } else if (o.action === 'split') {
+          if (!usedEvent['split:' + o.id]) {
+            usedEvent['split:' + o.id] = 1;
+            b.v.x *= 0.84; b.v.y *= 0.84; b.v.z *= 0.84;
+            splitAt = t;
+            splitObstacles = [-0.9, 0.9].map(function (off2) {
+              return { shape: 'box', lat: o.lat + off2, s: o.s,
+                       w: 0.85, h: 0.85, y0: 0, depth: 0.8,
+                       action: 'block', id: 'slimeSmall',
+                       name: '小さいスライム' };
+            });
+            out.events.push({ t: t, kind: 'split', id: o.id,
+              name: 'スライム分裂',
+              vAfter: { x: b.v.x, y: b.v.y, z: b.v.z },
+              splitLat: o.lat, splitS: o.s });
+          }
+        } else {
+          out.block = { t: t, x: b.p.x, y: b.p.y, z: b.p.z,
+            defIndex: -1, height: b.p.y,
+            reachY: o.shape === 'sphere' ? o.y + o.r : o.h,
+            defType: null, kind: 'block', name: o.name,
+            gimmickId: o.id, lat: ls.lat, s: ls.s };
+          out.minClear = 0;
+          out.t = t;
+          return out;
+        }
+      }
+    }
+    if (prev.z > 0 && b.p.z <= 0) {
+      var f = prev.z / (prev.z - b.p.z);
+      var cx = prev.x + (b.p.x - prev.x) * f;
+      var cy = prev.y + (b.p.y - prev.y) * f;
+      var centerX = festPostCenterX(kick, clock);
+      out.cross = { x: cx, y: cy, t: t, centerX: centerX };
+      out.goal = Math.abs(cx - centerX) < POST_X && cy > BAR_Y;
+      out.t = t;
+      return out;
+    }
+    if (b.p.y < BALL_R && b.v.y < 0) {
+      out.t = t;
+      out.landZ = b.p.z;
+      return out;
+    }
+  }
+  out.t = t;
+  return out;
+}
+// 旧API互換: 守備だけの判定を返す形に寄せる
+function simChargeDefense(place, teeZ, contactY, aimRad, power01, curve01,
+                          wind, env, elapsed, idx) {
+  var kick = (S.chargePlan && S.charge && idx === S.chargeIdx)
+    ? S.chargePlan.kicks[idx]
+    : { idx: idx, place: place, comp: chargeCompFor(idx),
+        defParams: null, gimmicks: [],
+        wind: wind, gravMul: 1, postEscape: null, daruma: false,
+        catTee: null, gust: null };
+  var r = simChargeKick(kick, teeZ, contactY, aimRad, power01, curve01,
+                        elapsed);
+  r.defType = r.block ? r.block.defType : null;
+  r.ballY = r.block ? r.block.height : 0;
+  r.reachY = r.block ? r.block.reachY : 0;
+  return r;
+}
+/* 安全窓: 代表入力格子（接触点×威力×曲がり×方向）で成功率を測る。
+   方向は風・曲がりを補正した中心狙いを基準に振る（腕のある入力の窓）。
+   成功40%以上、高く安全（かすめでない成功）と低くかすめ
+   （かすめ成功）がどちらも最低1つあることを保証する。 */
+function chargeSafetyContext(kick) {
+  var teeZ = kick.place.z;
+  var frame = festFrame(kick.place, teeZ);
+  var paths = chargeDefenderPaths(kick.place, teeZ, kick.idx, kick);
+  var dt = 1 / 120, samples = [];
+  var startClock = 0.9;
+  for (var i = 0; i <= 460; i++) {
+    var clock = startClock + i * dt;
+    var obstacles = [], catchBoxes = [], cores = [], rewards = [];
+    kick.gimmicks.forEach(function (inst) {
+      var st = festState(inst, clock, frame);
+      st.obstacles.forEach(function (o) { obstacles.push(o); });
+      if (st.catchBox) catchBoxes.push(st.catchBox);
+      if (st.core) cores.push(st.core);
+      if (inst.id === 'basket') {
+        rewards.push({ id: inst.id, name: inst.def.name, points: 3,
+          x: festPostCenterX(kick, clock) + inst.side * (POST_X + 0.62),
+          y: 4.35, z: 0, r: 0.55 });
+      } else if (inst.id === 'dango') {
+        var wp = festWorld(frame, inst.lat, inst.sFrac * frame.L,
+                           inst.pointY);
+        rewards.push({ id: inst.id, name: inst.def.name, points: 1,
+          x: wp.x, y: wp.y, z: wp.z, r: 0.45 });
+      }
+    });
+    samples.push({
+      defPos: paths.map(function (p) {
+        return chargeDefenderPos(p, clock);
+      }),
+      reach: paths.map(function (p) {
+        return chargeDefenderReachY(p, clock);
+      }),
+      obstacles: obstacles, catchBoxes: catchBoxes, cores: cores,
+      rewards: rewards, gust: festGustFactor(kick, clock)
+    });
+  }
+  return { paths: paths, samples: samples, startClock: startClock,
+           dt: dt };
+}
+function chargeProbeCross(kick, teeZ, contactY, aimRad, power01, curve01, elapsed) {
+  var env = envOf(kick.place);
+  env.gravMul = kick.gravMul || 1;
+  var effWind = effectiveWind(kick.place, teeZ, kick.wind);
+  var gustEff = kick.gust
+    ? effectiveWind(kick.place, teeZ, kick.gust) : null;
+  var quality = chargeQuality(elapsed);
+  power01 = Math.min(power01, quality.powerCap);
+  curve01 = Math.max(-quality.curveCap,
+    Math.min(quality.curveCap, curve01));
+  var lp = launchParams(kick.place, teeZ, contactY, aimRad, power01,
+    curve01, env, quality.vMul);
+  var b = { p: lp.p, v: lp.v, omega: lp.omega };
+  var dt = 1 / 120, t = 0;
+  while (t < 4) {
+    var prevZ = b.p.z, prevX = b.p.x;
+    var wNow = effWind;
+    if (gustEff) {
+      var gf = festGustFactor(kick, elapsed + t);
+      wNow = { wx: effWind.wx + gustEff.wx * gf,
+               wz: effWind.wz + gustEff.wz * gf };
+    }
+    stepBall(b, dt, wNow, env);
+    t += dt;
+    if (prevZ > 0 && b.p.z <= 0) {
+      var f = prevZ / (prevZ - b.p.z);
+      return { x: prevX + (b.p.x - prevX) * f,
+               centerX: festPostCenterX(kick, elapsed + t) };
+    }
+    if (b.p.y < BALL_R && b.v.y < 0) return null;
+  }
+  return null;
+}
+function chargeSafety(kick) {
+  var teeZ = kick.place.z;
+  var ctx = chargeSafetyContext(kick);
+  var contacts = [-0.7, -0.25, 0.25, 0.6];
+  var powers = [0.55, 0.72, 0.89];
+  var curves = [-0.5, 0, 0.5];
+  var aimOffs = [-0.06, 0, 0.06];
+  var elapsedList = [0.95, CHARGE_RUNUP_DUR];
+  var jobs = [];
+  elapsedList.forEach(function (elapsed) {
+  contacts.forEach(function (contactY) {
+    powers.forEach(function (power01) {
+      curves.forEach(function (curve01) {
+        var lo = -0.14, hi = 0.14, baseAim = 0;
+        for (var it = 0; it < 5; it++) {
+          var mid = (lo + hi) / 2;
+          var probe = chargeProbeCross(kick, teeZ, contactY, mid,
+            power01, curve01, elapsed);
+          baseAim = mid;
+          if (!probe) break;
+          if (probe.x - probe.centerX > 0) hi = mid;
+          else lo = mid;
+        }
+        aimOffs.forEach(function (off) {
+          jobs.push({ contactY: contactY, power01: power01,
+                      curve01: curve01, elapsed: elapsed,
+                      aim: Math.max(-0.09, Math.min(0.09, baseAim + off)) });
+        });
+      });
+    });
+  });
+  });
+  // 代表性を保ったまま早期終了できるよう決定的に混ぜる
+  jobs.sort(function (a, b) {
+    var ka = Math.sin(a.contactY * 37 + a.power01 * 91 +
+                      a.curve01 * 53 + a.aim * 719);
+    var kb = Math.sin(b.contactY * 37 + b.power01 * 91 +
+                      b.curve01 * 53 + b.aim * 719);
+    return ka - kb;
+  });
+  var total = jobs.length, success = 0, safeRoute = 0, grazeRoute = 0;
+  var evaluated = 0;
+  for (var ji = 0; ji < jobs.length; ji++) {
+    var job = jobs[ji];
+    var r = simChargeKick(kick, teeZ, job.contactY, job.aim,
+      job.power01, job.curve01, job.elapsed,
+      { dt: 1 / 240, ctx: ctx });
+    evaluated++;
+    if (r.goal) {
+      success++;
+      if (r.minClear <= CHARGE_GRAZE_CLEAR) grazeRoute++;
+      else safeRoute++;
+    }
+    var remaining = total - evaluated;
+    if (success / total >= 0.4 && safeRoute > 0 && grazeRoute > 0) break;
+    if ((success + remaining) / total < 0.4) break;
+  }
+  return { rate: success / total, success: success, total: total,
+           evaluated: evaluated, safeRoute: safeRoute,
+           grazeRoute: grazeRoute,
+           ok: success / total >= 0.4 && safeRoute > 0 && grazeRoute > 0 };
+}
+function makeChargePlan(seed, prevStars) {
+  var rng = mulberry(seed >>> 0);
+  var ctx = { used: {}, usedGroup: {}, catHist: [],
+              prevStars: prevStars || [], place: null };
+  var kicks = [];
+  var stars = [];
+  for (var idx = 0; idx < 10; idx++) {
+    var kick = null;
+    var safety = null;
+    var attempts = 0;
+    // 配置・守備・抽選を確定し、安全窓を通るまで脇役から引き直す
+    for (var attempt = 0; attempt < 20; attempt++) {
+      attempts = attempt + 1;
+      var place = chargePlacementLottery(rng, idx);
+      ctx.place = place;
+      var chosen = [];
+      var roles = [];
+      if (idx >= 2 && idx <= 6 && rng() < CHARGE_LIGHT_PROB[idx]) {
+        roles = ['light'];
+      } else if (idx === 7) {
+        roles = ['main', 'side'];
+      } else if (idx === 8) {
+        roles = rng() < 0.5 ? ['main', 'side', 'side'] : ['main', 'side'];
+      } else if (idx === 9) {
+        roles = ['main', 'side', 'side'];
+        if (rng() < 0.15) roles[2] = 'ultra';
+      }
+      var localUsed = {};
+      roles.forEach(function (role) {
+        var def = festDraw(rng, idx, role,
+          { used: Object.assign({}, ctx.used, localUsed),
+            usedGroup: Object.assign({}, ctx.usedGroup,
+              chosen.reduce(function (acc, c) {
+                if (c.def.group) acc[c.def.group] = 1;
+                return acc;
+              }, {})),
+            catHist: ctx.catHist, prevStars: ctx.prevStars,
+            place: place },
+          chosen);
+        if (def) {
+          localUsed[def.id] = 1;
+          chosen.push(festInstance(rng, def, role, place));
+        }
+      });
+      kick = chargeKickDerived({
+        idx: idx, place: place,
+        comp: chargeCompLottery(rng, idx),
+        defParams: chargeDefParamsLottery(rng),
+        gimmicks: chosen
+      });
+      safety = chargeSafety(kick);
+      if (safety.ok) break;
+      if (attempt >= 7) {
+        // 脇役を落として再判定（主役は残す）
+        while (kick.gimmicks.length > 1 && !safety.ok) {
+          var dropAt = -1;
+          for (var di = kick.gimmicks.length - 1; di >= 0; di--) {
+            if (kick.gimmicks[di].role !== 'main') { dropAt = di; break; }
+          }
+          if (dropAt < 0) break;
+          kick.gimmicks.splice(dropAt, 1);
+          chargeKickDerived(kick);
+          safety = chargeSafety(kick);
+        }
+        if (safety.ok) break;
+        // それでも駄目なら主役を少し小さく／横へ逃がす（identityは残す）
+        var main = kick.gimmicks.filter(function (g) {
+          return g.role === 'main';
+        })[0];
+        if (main) {
+          main.scale *= 0.82;
+          if (main.def.h) main.def = Object.assign({}, main.def,
+            { h: main.def.h * 0.88, w: (main.def.w || 1) * 0.9 });
+          if (main.def.r) main.def = Object.assign({}, main.def,
+            { r: main.def.r * 0.85 });
+          main.lat += (main.lat >= 0 ? 0.8 : -0.8);
+          chargeKickDerived(kick);
+          safety = chargeSafety(kick);
+        }
+        if (safety.ok || attempt === 19) break;
+      }
+    }
+    kick.safety = safety;
+    kick.attempts = attempts;
+    kick.gimmicks.forEach(function (inst) {
+      ctx.used[inst.id] = 1;
+      if (inst.def.group) ctx.usedGroup[inst.def.group] = 1;
+      if (idx >= 7 && inst.role === 'main') stars.push(inst.id);
+    });
+    if (idx >= 7) {
+      var cats = {};
+      kick.gimmicks.forEach(function (inst) { cats[inst.def.cat] = 1; });
+      ctx.catHist.push(cats);
+    }
+    kicks.push(kick);
+  }
+  return { seed: seed >>> 0, kicks: kicks, stars: stars };
+}
+function chargeCurrentKick() {
+  return S.chargePlan ? S.chargePlan.kicks[S.chargeIdx] : null;
 }
 
 var S = {
@@ -1453,11 +2605,15 @@ var S = {
   targetOrder: null,        // ノックアウトの今ラウンドの番順 [owner]
   charge: false,            // チャージ中（本編・的あて・練習には入れない）
   chargeIdx: 0,             // チャージの何本目か（0始まり、全10本）
-  chargeScore: 0,           // チャージ合計点（成功2・かすめ成功3、最大30点）
+  chargeScore: 0,           // チャージ合計点（最大40点）
   chargeResults: [],        // チャージの各本の得点
   chargeStreak: 0,          // チャージの現在の連続成功
   chargeMaxStreakRun: 0,    // この回の最大連続成功
   chargeGrazeRun: 0,        // この回のかすめ成功回数
+  chargePlan: null,         // 開始時シードで確定した10本分の計画
+  chargeSeed: 0,            // 計画のシード（記録データにだけ残す）
+  chargeChildUsed: false,   // 子供キャッチ+1を使ったか（1ゲーム1回）
+  chargeSeenRun: [],        // この回に見たギミックid
   golf: false,              // ゴルフ中（本編・的あて・チャージ・練習には入れない）
   golfHole: 0,              // ゴルフのホール（0始まり、全6ホール）
   golfStrokes: 0,           // 現在のホールの打数（罰打含む）
@@ -1573,7 +2729,11 @@ function emptyTargetStats() {
            cpu: { w: 0, l: 0, d: 0 }, cpuChars: cpuChars };
 }
 function emptyChargeStats() {
-  return { best: 0, a: 0, s: 0, bestScore: 0, bestStreak: 0, graze: 0,
+  // fmt2 = 後半お祭り形式（最大40点）。旧形式ベスト（最大30点）は
+  // oldBestScore に分離して残し、新形式と混ぜない
+  return { fmt: 2, best: 0, a: 0, s: 0, bestScore: 0, oldBestScore: 0,
+           bestStreak: 0, graze: 0, seen: [], prevStars: [],
+           lastSeed: null, plays: 0,
            byType: { normal: { a: 0, s: 0 }, fast: { a: 0, s: 0 }, big: { a: 0, s: 0 } } };
 }
 function emptyGolfDiffStats() {
@@ -2031,7 +3191,27 @@ function sanitizeChargeStats(c) {
     out.bestStreak = Math.max(0, Math.min(99999,
       Math.floor(+(c.bestStreak != null ? c.bestStreak : c.best)) || 0));
     out.best = out.bestStreak;   // 旧版が読むための写し
-    out.bestScore = Math.max(0, Math.min(30, Math.floor(+c.bestScore) || 0));
+    if (c.fmt >= 2) {
+      out.bestScore = Math.max(0, Math.min(40, Math.floor(+c.bestScore) || 0));
+      out.oldBestScore = Math.max(0, Math.min(30,
+        Math.floor(+c.oldBestScore) || 0));
+    } else {
+      // 旧形式のベストは分離保存し、新形式ベストは0から始める
+      out.oldBestScore = Math.max(0, Math.min(30,
+        Math.floor(+c.bestScore) || 0));
+      out.bestScore = 0;
+    }
+    out.seen = Array.isArray(c.seen)
+      ? c.seen.filter(function (id) {
+          return typeof id === 'string' && CHARGE_FEST_BY_ID[id];
+        }).slice(0, 60) : [];
+    out.prevStars = Array.isArray(c.prevStars)
+      ? c.prevStars.filter(function (id) {
+          return typeof id === 'string' && CHARGE_FEST_BY_ID[id];
+        }).slice(0, 6) : [];
+    out.lastSeed = c.lastSeed == null ? null
+      : (Math.floor(+c.lastSeed) >>> 0);
+    out.plays = Math.max(0, Math.min(999999, Math.floor(+c.plays) || 0));
     out.graze = Math.max(0, Math.min(999999, Math.floor(+c.graze) || 0));
     out.a = Math.max(0, Math.min(999999, Math.floor(+c.a) || 0));
     out.s = Math.max(0, Math.min(out.a, Math.floor(+c.s) || 0));
@@ -2282,7 +3462,7 @@ function stepBall(b, dt, wind, env) {
   var sp = Math.sqrt(rvx * rvx + rvy * rvy + rvz * rvz);
   var kd = DRAG_K * env.dragMul * sp;
   var ax = -kd * rvx + MAGNUS_K * (b.omega.y * rvz - b.omega.z * rvy);
-  var ay = -GRAV - kd * rvy + MAGNUS_K * (b.omega.z * rvx - b.omega.x * rvz);
+  var ay = -GRAV * (env.gravMul || 1) - kd * rvy + MAGNUS_K * (b.omega.z * rvx - b.omega.x * rvz);
   var az = -kd * rvz + MAGNUS_K * (b.omega.x * rvy - b.omega.y * rvx);
   b.v.x += ax * dt; b.v.y += ay * dt; b.v.z += az * dt;
   b.p.x += b.v.x * dt; b.p.y += b.v.y * dt; b.p.z += b.v.z * dt;
@@ -2338,86 +3518,114 @@ function curveMeters(place, teeZ, contactY, aimRad, power01, curve01, wind, env)
   return Math.max(-12, Math.min(12, lat));
 }
 /* チャージの守備（決定的。確率・速度ランダムなし） */
-// 守備は構えではゴールライン後方（ポスト中心の先）で静止し、助走開始と同時に
-// ボールへ駆け出す。加速は v(t)=vmax(1-exp(-t/tau)) の決定的な式で、
-// 種類ごとに vmax・tau が違う。主守備はキック軸から右へ少し外れた経路を取る。
+// 守備3型: 直進（通常）／遅れて跳ぶ（でかい：屈む予告のあと跳躍の
+// 瞬間だけ到達高が最大）／横へ寄る（速い：寄る方向は構えの傾きと
+// 矢印で見える）。踏み込み時点で主守備の残り距離が3〜5mになるよう
+// スタート位置を圧縮し、後半ほど届かなくなる逆転をなくす。
 var CHARGE_DEF_OFFSETS = [
   { start: -3.4, end: -1.9, speed: 0.96, delay: 0.06 },
   { start: 0.9,  end: 0.35, speed: 1.0,  delay: 0 },
-  { start: 4.8,  end: 2.7,  speed: 0.93, delay: 0.12 }
+  { start: 4.8,  end: 2.7, speed: 0.93, delay: 0.12 }
 ];
-function chargeDefenderPaths(place, teeZ, idx) {
-  var dx = -place.x, dz = -teeZ, dist = Math.hypot(dx, dz);
-  dx /= dist; dz /= dist;
-  var rx = -dz, rz = dx;                       // キッカーから見た右
-  var comp = chargeCompFor(idx);
-  return CHARGE_DEF_OFFSETS.map(function (o, i) {
-    var type = comp[i], spec = CHARGE_TYPES[type];
-    var A = { x: place.x + dx * (dist + 2.2) + rx * o.start,
-              z: teeZ + dz * (dist + 2.2) + rz * o.start };
-    var B = { x: place.x + rx * o.end, z: teeZ + rz * o.end };
-    var D = Math.hypot(B.x - A.x, B.z - A.z);
-    var path = { A: A, B: B, D: D, vmax: spec.vmax * o.speed, tau: spec.tau,
-                 delay: o.delay, type: type, reachR: spec.reachR, reachY: spec.reachY };
+function chargeDefTravel(spec, t) {
+  var tt = Math.max(0, t);
+  return spec.vmax * (tt - spec.tau * (1 - Math.exp(-tt / spec.tau)));
+}
+function chargeFreezeClock(t) {
+  // だるまさんがころんだ: 0.6秒動いて0.35秒固まる
+  if (t <= 0) return 0;
+  var cycle = 0.95;
+  return Math.floor(t / cycle) * 0.6 + Math.min(t % cycle, 0.6);
+}
+function chargeDefenderPaths(place, teeZ, idx, kickOpt) {
+  var kick = kickOpt || (S.chargePlan && S.charge && idx === S.chargeIdx
+    ? S.chargePlan.kicks[idx] : null);
+  var frame = festFrame(place, teeZ);
+  var comp = kick ? kick.comp : chargeCompFor(idx);
+  var params = kick && kick.defParams ? kick.defParams : {
+    remain: 4, latEnds: [-2.35, 0.95, 2.95],
+    shiftDirs: [1, -1, 1],
+    jumpPeaks: [1.6, 1.65, 1.55], delays: [0.05, 0, 0.1]
+  };
+  var mainSpec = CHARGE_TYPES[comp[1]];
+  var nominalL = Math.hypot(place.x, place.z);
+  // 主守備: 踏み込み時点で残り remain m。ティーを後ろへ下げるほど
+  // 守備は遠くなり、前へ出すほど近づく（前後の選択に代償を持たせる）
+  var travelPlant = kick && kick.daruma
+    ? chargeDefTravel(mainSpec, chargeFreezeClock(CHARGE_RUNUP_DUR))
+    : chargeDefTravel(mainSpec, CHARGE_RUNUP_DUR);
+  var startS = travelPlant + params.remain +
+    (frame.L - nominalL) * 0.55;
+  startS = Math.max(6, Math.min(frame.L + 1.8, startS));
+  return comp.map(function (type, i) {
+    var spec = CHARGE_TYPES[type];
+    var sA = startS + (i === 1 ? 0 : i === 0 ? 0.9 : 1.7);
+    var latEnd = params.latEnds[i];
+    // 横寄りが軸へ寄る場合は開始位置を外へずらし、寄り切っても
+    // 軸上に完全には入らない（読んで反対側を通す余地を残す）
+    if (type === 'fast' && latEnd * params.shiftDirs[i] < 0) {
+      latEnd -= params.shiftDirs[i] * 0.55;
+    }
+    var A = festWorld(frame, latEnd, sA, 0);
+    var B = festWorld(frame, latEnd, 0, 0);
+    var path = { A: A, B: B, D: sA, vmax: spec.vmax, tau: spec.tau,
+      delay: params.delays[i], type: type, reachR: spec.reachR,
+      reachY: spec.reachY, frame: frame, startS: sA, latEnd: latEnd,
+      shiftDir: params.shiftDirs[i], jumpPeak: params.jumpPeaks[i],
+      daruma: !!(kick && kick.daruma) };
     path.arrival = chargeArrivalTime(path);
     return path;
   });
 }
-function chargeDefenderPos(path, t) {
+function chargeDefenderClock(path, t) {
   var tt = Math.max(0, t - path.delay);
-  var s = path.vmax * (tt - path.tau * (1 - Math.exp(-tt / path.tau)));
-  s = Math.min(s, path.D);
-  var k = path.D > 0 ? s / path.D : 1;
-  return { x: path.A.x + (path.B.x - path.A.x) * k,
-           z: path.A.z + (path.B.z - path.A.z) * k, s: s };
+  return path.daruma ? chargeFreezeClock(tt) : tt;
+}
+function chargeDefenderPos(path, t) {
+  var clock = chargeDefenderClock(path, t);
+  var s = Math.min(chargeDefTravel(path, clock), path.D);
+  var lat = path.latEnd;
+  if (path.type === 'fast') {
+    // 横へ寄る: 構えの傾き・矢印で方向が見え、助走中に寄り切る
+    lat += path.shiftDir * 1.1 * festSmooth((t - 0.65) / 0.65);
+  }
+  var along = path.startS - s;
+  var w = festWorld(path.frame, lat, along, 0);
+  return { x: w.x, z: w.z, s: s, lat: lat, along: along };
+}
+function chargeDefenderReachY(path, t) {
+  if (path.type === 'big') {
+    var d = (t - path.jumpPeak) / 0.17;
+    return 2.5 + 0.78 * Math.exp(-d * d);
+  }
+  return path.reachY;
+}
+function chargeDefenderPose(path, t) {
+  var pose = { jumpY: 0, crouch: 0, lean: 0, frozen: false };
+  if (path.type === 'big') {
+    var d = (t - path.jumpPeak) / 0.17;
+    pose.jumpY = 0.8 * Math.exp(-d * d);
+    if (t > path.jumpPeak - 0.52 && t < path.jumpPeak - 0.1) {
+      pose.crouch = Math.sin((t - (path.jumpPeak - 0.52)) / 0.42 *
+        Math.PI);
+    }
+  }
+  if (path.type === 'fast') pose.lean = path.shiftDir;
+  if (path.daruma && t > 0) {
+    pose.frozen = ((Math.max(0, t - path.delay)) % 0.95) >= 0.6;
+  }
+  return pose;
 }
 function chargeArrivalTime(path) {
   var lo = 0, hi = 12, i, mid;
-  for (i = 0; i < 60; i++) {
+  for (i = 0; i < 50; i++) {
     mid = (lo + hi) / 2;
-    if (chargeDefenderPos(path, mid).s >= path.D - 1e-9) hi = mid; else lo = mid;
+    if (chargeDefenderPos(path, mid).s >= path.D - 1e-9) hi = mid;
+    else lo = mid;
   }
   return hi;
 }
-// ブロック判定とかすめ判定: 守備の加速曲線・位置・ジャンプ到達高・横幅と
-// ボール軌道の衝突で決定的に計算する。elapsed は助走開始から蹴るまでの秒数。
-// 守備の到達半径内をボール中心が到達高さ以下で通ればブロック。
-// ブロックでなくても、到達範囲（横幅・到達高）の表面までの最小距離が
-// CHARGE_GRAZE_CLEAR 以下なら「かすめ」。ポスト面を過ぎた後は判定しない。
-// 同じ入力では常に同じ結果になる（固定刻み1/480秒、フレームレート非依存）。
-function simChargeDefense(place, teeZ, contactY, aimRad, power01, curve01, wind, env, elapsed, idx) {
-  var effWind = effectiveWind(place, teeZ, wind);
-  var lp = launchParams(place, teeZ, contactY, aimRad, power01, curve01, env,
-                        chargeQuality(elapsed).vMul);
-  var b = { p: lp.p, v: lp.v, omega: lp.omega };
-  var paths = chargeDefenderPaths(place, teeZ, idx);
-  var dt = 1 / 480, t = 0;
-  var best = { block: null, minClear: Infinity, defType: null, ballY: 0, reachY: 0, t: 0 };
-  while (t < 4) {
-    var prevZ = b.p.z;
-    stepBall(b, dt, effWind, env); t += dt;
-    if (prevZ > 0 && b.p.z <= 0) break;            // ポスト面を通過したら判定なし
-    if (b.p.y < BALL_R && b.v.y < 0) break;        // 着地したら判定なし
-    for (var i = 0; i < paths.length; i++) {
-      var dp = chargeDefenderPos(paths[i], elapsed + t);
-      var d = Math.hypot(b.p.x - dp.x, b.p.z - dp.z);
-      var horiz = Math.max(0, d - paths[i].reachR);
-      var vert = Math.max(0, b.p.y - paths[i].reachY);
-      var clear = Math.hypot(horiz, vert);
-      if (clear < best.minClear) {
-        best.minClear = clear; best.defType = paths[i].type;
-        best.ballY = b.p.y; best.reachY = paths[i].reachY; best.t = t;
-      }
-      if (b.p.y <= paths[i].reachY && d <= paths[i].reachR) {
-        best.block = { t: t, x: b.p.x, y: b.p.y, z: b.p.z, defIndex: i,
-                       height: b.p.y, reachY: paths[i].reachY, defType: paths[i].type };
-        best.minClear = 0;
-        return best;
-      }
-    }
-  }
-  return best;
-}
+
 /* 的あての判定（飛行・帯・診断で共通。物理は stepBall のまま） */
 // ティーから的中心（原点）への軸。lat は軸から右が+、depth は中心より奥が+
 function targetFrameOf(place, teeZ) {
@@ -3537,7 +4745,14 @@ var defenderViews = CHARGE_DEF_OFFSETS.map(function () {
   shadow.scale.set(1.15, 0.6, 1);
   shadow.renderOrder = 1;
   defenderGroup.add(shadow);
-  return { sprite: sprite, shadow: shadow };
+  // 横寄りの予告矢印（頭上。寄る方向を構えから見せる）
+  var arrow = new THREE.Sprite(new THREE.SpriteMaterial({
+    transparent: true, depthWrite: false, opacity: 0.95 }));
+  arrow.scale.set(0.55, 0.55, 1);
+  arrow.renderOrder = 3;
+  arrow.visible = false;
+  defenderGroup.add(arrow);
+  return { sprite: sprite, shadow: shadow, arrow: arrow };
 });
 // 現在の配置・ティー位置で守備の経路を作り直す（駆け出し前のみ）
 function buildChargeDefenders() {
@@ -3554,20 +4769,33 @@ function updateDefenders(clock) {
   if (!S.defenders.length) return;
   var night = S.envVis ? S.envVis.night : 0;
   var dim = 1 - 0.32 * night;
+  var kick = chargeCurrentKick();
   S.defenders.forEach(function (path, i) {
     var view = defenderViews[i];
     var pos = chargeDefenderPos(path, clock);
-    var running = clock > path.delay && pos.s < path.D - 0.01;
-    // 構え（clock<=0）では静止。助走中だけ走行の上下動が出る
+    var pose = chargeDefenderPose(path, clock, kick);
+    var running = clock > path.delay && pos.s < path.D - 0.01 &&
+      !pose.frozen && pose.jumpY <= 0.02;
     var bob = running ? 0.055 * Math.abs(Math.sin((clock - path.delay) * 11 + i * 1.7)) : 0;
-    // ブロックの瞬間だけ跳ぶ（到達高さの見た目）
     var spec = CHARGE_TYPES[path.type];
-    var jump = 0, f = S.flight;
+    var jump = pose.jumpY, f = S.flight;
     if (f && f.charge && f.blockPlan && f.blockPlan.defIndex === i) {
       var jt = clock - (f.chargeElapsed + f.blockPlan.t);
-      jump = spec.jump * Math.exp(-(jt * jt) / 0.0144);
+      jump = Math.max(jump, spec.jump * Math.exp(-(jt * jt) / 0.0144));
     }
-    view.sprite.position.set(pos.x, spec.h / 2 + bob + jump, pos.z);
+    // かすめ成功で近い守備が転ぶ（演出#53。判定には影響しない）
+    var fall = 0;
+    if (f && f.charge && f.defense && f.defense.goal &&
+        f.defense.graze && f.defense.nearDef === i) {
+      var ft = clock - (f.chargeElapsed + (f.defense.nearT || 0.2));
+      if (ft > 0) fall = Math.min(1, ft / 0.35);
+    }
+    var squashY = 1 - 0.22 * Math.max(0, Math.min(1, pose.crouch));
+    view.sprite.scale.set(spec.w * (1 + fall * 0.5),
+      spec.h * squashY * (1 - fall * 0.55), 1);
+    view.sprite.material.rotation = pose.lean * 0.18 + fall * 0.5;
+    view.sprite.position.set(pos.x,
+      spec.h * squashY * (1 - fall * 0.55) / 2 + bob + jump, pos.z);
     var frame = 1;
     if (running) {
       var rate = path.type === 'fast' ? 10 : path.type === 'big' ? 5 : 7;
@@ -3578,7 +4806,6 @@ function updateDefenders(clock) {
       view.sprite.material.needsUpdate = true;
     }
     view.sprite.material.color.setRGB(dim * 0.94, dim * 0.98, Math.min(1, dim * 1.06));
-    // 蹴った後はカメラへ近づきすぎたら薄くして画面を覆わない（狙い中は薄くしない）
     var opacity = 1;
     if (S.phase !== 'aim') {
       var camD = Math.hypot(pos.x - camera.position.x, pos.z - camera.position.z);
@@ -3590,7 +4817,804 @@ function updateDefenders(clock) {
     var shScale = (spec.w / 0.95) * (1 + nearK * 0.45) * (1 - jump * 0.35);
     view.shadow.scale.set(1.15 * shScale, 0.6 * shScale, 1);
     view.shadow.material.opacity = 0.38 * opacity * (1 - jump * 0.4);
+    // 横寄りの予告矢印
+    if (path.type === 'fast') {
+      var fr = festFrame(S.place, S.teeZ);
+      var dirX = fr.right.x * path.shiftDir;
+      if (!view.arrow.material.map) {
+        view.arrow.material.map = festSmallSprite('arrow');
+        view.arrow.material.needsUpdate = true;
+      }
+      view.arrow.material.rotation = dirX >= 0 ? 0 : Math.PI;
+      view.arrow.position.set(pos.x, spec.h + 0.45 + jump, pos.z);
+      view.arrow.visible = defenderGroup.visible;
+      view.arrow.material.opacity = opacity * 0.95;
+    } else {
+      view.arrow.visible = false;
+    }
   });
+}
+
+/* チャージお祭りの描画。判定と同じ festState の位置に絵を置くので、
+   見た目と判定がずれない。絵は既存2D資産（ドット絵・人型キャラ）を
+   流用し、無いもの（大砲・担架・風の顔など）だけ小さい絵を足す。 */
+var festivalGroup = new THREE.Group();
+festivalGroup.visible = false;
+scene.add(festivalGroup);
+var festivalViews = [];
+var festivalKick = null;
+var festivalTexCache = {};
+function festCanvasTex(key, canvas) {
+  if (!festivalTexCache[key]) {
+    var tex = new THREE.CanvasTexture(canvas);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    festivalTexCache[key] = tex;
+  }
+  return festivalTexCache[key];
+}
+function festDrawCanvas(w, h, draw) {
+  var c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'));
+  return c;
+}
+function festSmallSprite(kind) {
+  // 既存資産に無い小物だけ自前で描く（72×72基準）
+  var draws = {
+    cannon: function (g) {
+      g.fillStyle = '#2c3440';
+      g.beginPath(); g.moveTo(8, 58); g.lineTo(52, 34); g.lineTo(62, 44);
+      g.lineTo(24, 64); g.closePath(); g.fill();
+      g.fillStyle = '#454f5c'; g.fillRect(48, 28, 16, 14);
+      g.fillStyle = '#14181d';
+      g.beginPath(); g.arc(24, 62, 10, 0, 7); g.fill();
+      g.beginPath(); g.arc(48, 62, 8, 0, 7); g.fill();
+      g.fillStyle = '#c89a3a'; g.fillRect(12, 52, 26, 5);
+    },
+    stretcher: function (g) {
+      g.fillStyle = '#e8e2d2'; g.fillRect(8, 34, 56, 9);
+      g.fillStyle = '#c63a30'; g.fillRect(31, 30, 10, 17);
+      g.fillStyle = '#8a5a30'; g.fillRect(4, 42, 64, 4);
+      g.fillStyle = '#f2c49b'; g.beginPath(); g.arc(20, 30, 7, 0, 7); g.fill();
+      g.fillStyle = '#2a6fd4'; g.fillRect(24, 27, 24, 8);
+    },
+    daruma: function (g) {
+      g.fillStyle = '#c62f3b';
+      g.beginPath(); g.ellipse(36, 42, 26, 30, 0, 0, 7); g.fill();
+      g.fillStyle = '#f6ead8';
+      g.beginPath(); g.ellipse(36, 34, 17, 15, 0, 0, 7); g.fill();
+      g.fillStyle = '#1c1a20';
+      g.beginPath(); g.arc(29, 32, 3.4, 0, 7); g.fill();
+      g.beginPath(); g.arc(43, 32, 3.4, 0, 7); g.fill();
+      g.fillRect(30, 42, 12, 3);
+      g.fillStyle = '#ffd34d'; g.fillRect(24, 56, 24, 6);
+    },
+    windFace: function (g) {
+      g.fillStyle = '#cfe8f2';
+      g.beginPath(); g.ellipse(34, 36, 24, 22, 0, 0, 7); g.fill();
+      g.fillStyle = '#9fc8dc';
+      g.beginPath(); g.ellipse(20, 46, 12, 9, 0, 0, 7); g.fill();
+      g.fillStyle = '#1c2a30';
+      g.beginPath(); g.arc(30, 30, 3.2, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(52, 42, 7, 5, 0, 0, 7); g.fill();
+      g.strokeStyle = '#7ec8e3'; g.lineWidth = 4;
+      [24, 38, 52].forEach(function (y) {
+        g.beginPath(); g.moveTo(56, y); g.lineTo(70, y); g.stroke();
+      });
+    },
+    basket: function (g) {
+      g.strokeStyle = '#e07a2e'; g.lineWidth = 5;
+      g.beginPath(); g.ellipse(36, 22, 24, 8, 0, 0, 7); g.stroke();
+      g.strokeStyle = '#f6f0e4'; g.lineWidth = 2.4;
+      for (var i = 0; i < 6; i++) {
+        var x = 16 + i * 8;
+        g.beginPath(); g.moveTo(x, 26); g.lineTo(36 + (x - 36) * 0.45, 58);
+        g.stroke();
+      }
+      g.beginPath(); g.moveTo(22, 42); g.lineTo(50, 42); g.stroke();
+      g.fillStyle = '#8a929a'; g.fillRect(2, 14, 12, 18);
+    },
+    dango: function (g) {
+      g.strokeStyle = '#8a5a30'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(36, 70); g.lineTo(36, 8); g.stroke();
+      [['#f2a7bb', 16], ['#f6f0e4', 32], ['#7ec86a', 48]].forEach(
+        function (d) {
+          g.fillStyle = d[0];
+          g.beginPath(); g.arc(36, d[1], 11, 0, 7); g.fill();
+        });
+    },
+    cap: function (g) {
+      g.fillStyle = '#e87aa8';
+      g.beginPath(); g.ellipse(32, 40, 22, 13, 0, Math.PI, 0); g.fill();
+      g.fillStyle = '#7a2a4a'; g.fillRect(46, 38, 24, 6);
+      g.fillStyle = '#ffd34d'; g.fillRect(28, 24, 8, 6);
+    },
+    hand: function (g) {
+      g.fillStyle = '#ece6d4';
+      g.fillRect(28, 34, 16, 34);
+      [14, 26, 38, 50].forEach(function (x, i) {
+        g.fillRect(x, 8 + (i === 1 || i === 2 ? 0 : 8), 8, 30);
+        g.fillStyle = '#b8b09a'; g.fillRect(x, 22, 8, 3);
+        g.fillStyle = '#ece6d4';
+      });
+      g.fillStyle = '#8a6a4a';
+      g.beginPath(); g.ellipse(36, 68, 30, 7, 0, 0, 7); g.fill();
+    },
+    moon: function (g) {
+      g.fillStyle = '#e8e4d2';
+      g.beginPath(); g.arc(36, 36, 27, 0, 7); g.fill();
+      g.fillStyle = '#c9c2a8';
+      [[26, 28, 7], [46, 44, 9], [34, 52, 5]].forEach(function (c) {
+        g.beginPath(); g.arc(c[0], c[1], c[2], 0, 7); g.fill();
+      });
+    },
+    mars: function (g) {
+      g.fillStyle = '#d46a3a';
+      g.beginPath(); g.arc(36, 36, 27, 0, 7); g.fill();
+      g.fillStyle = '#a84a26';
+      [[26, 30, 8], [48, 48, 10]].forEach(function (c) {
+        g.beginPath(); g.arc(c[0], c[1], c[2], 0, 7); g.fill();
+      });
+      g.fillStyle = '#f6ead8';
+      g.beginPath(); g.ellipse(36, 13, 13, 6, 0, 0, 7); g.fill();
+    },
+    arrow: function (g) {
+      g.fillStyle = '#ffd34d';
+      g.beginPath();
+      g.moveTo(8, 28); g.lineTo(42, 28); g.lineTo(42, 16);
+      g.lineTo(66, 36); g.lineTo(42, 56); g.lineTo(42, 44);
+      g.lineTo(8, 44); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(20,18,24,.9)'; g.lineWidth = 3; g.stroke();
+    },
+    lightning: function (g) {
+      g.fillStyle = '#ffd34d';
+      g.beginPath();
+      g.moveTo(42, 2); g.lineTo(18, 40); g.lineTo(34, 40);
+      g.lineTo(24, 70); g.lineTo(56, 30); g.lineTo(39, 30);
+      g.lineTo(54, 2); g.closePath(); g.fill();
+    },
+    flame: function (g) {
+      g.fillStyle = '#f07a1e';
+      g.beginPath(); g.ellipse(36, 40, 30, 17, 0, 0, 7); g.fill();
+      g.fillStyle = '#ffd34d';
+      g.beginPath(); g.ellipse(42, 40, 19, 10, 0, 0, 7); g.fill();
+      g.fillStyle = '#fff2cc';
+      g.beginPath(); g.ellipse(48, 40, 9, 5, 0, 0, 7); g.fill();
+    },
+    hat: function (g) {
+      g.fillStyle = '#232a35';
+      g.beginPath(); g.ellipse(36, 44, 28, 9, 0, 0, 7); g.fill();
+      g.fillRect(22, 20, 28, 24);
+      g.fillStyle = '#ffb300'; g.fillRect(22, 38, 28, 6);
+    },
+    child: function (g) {
+      g.fillStyle = '#f2c49b';
+      g.beginPath(); g.arc(36, 18, 12, 0, 7); g.fill();
+      g.fillStyle = '#23202a'; g.fillRect(24, 4, 24, 9);
+      g.fillStyle = '#37c8d8'; g.fillRect(26, 30, 20, 24);
+      g.strokeStyle = '#f2c49b'; g.lineWidth = 7;
+      g.beginPath(); g.moveTo(27, 34); g.lineTo(12, 16); g.stroke();
+      g.beginPath(); g.moveTo(45, 34); g.lineTo(60, 16); g.stroke();
+      g.fillStyle = '#232a35'; g.fillRect(27, 54, 7, 16);
+      g.fillRect(38, 54, 7, 16);
+    },
+    hole: function (g) {
+      g.fillStyle = '#4a3420';
+      g.beginPath(); g.ellipse(36, 52, 30, 13, 0, 0, 7); g.fill();
+      g.fillStyle = '#2c1e10';
+      g.beginPath(); g.ellipse(36, 50, 21, 9, 0, 0, 7); g.fill();
+    },
+    boneHead: function (g) {
+      g.fillStyle = '#ece6d4';
+      g.beginPath(); g.ellipse(36, 32, 20, 22, 0, 0, 7); g.fill();
+      g.fillStyle = '#2c2c34';
+      g.beginPath(); g.arc(28, 32, 5, 0, 7); g.fill();
+      g.beginPath(); g.arc(44, 32, 5, 0, 7); g.fill();
+      g.fillRect(28, 50, 16, 4);
+    },
+    boneRibs: function (g) {
+      g.strokeStyle = '#ece6d4'; g.lineWidth = 6;
+      [18, 32, 46].forEach(function (y) {
+        g.beginPath(); g.ellipse(36, y, 24, 9, 0, 0.15, Math.PI - 0.15);
+        g.stroke();
+      });
+      g.beginPath(); g.moveTo(36, 6); g.lineTo(36, 62); g.stroke();
+    },
+    boneLegs: function (g) {
+      g.strokeStyle = '#ece6d4'; g.lineWidth = 7;
+      g.beginPath(); g.moveTo(26, 8); g.lineTo(20, 62); g.stroke();
+      g.beginPath(); g.moveTo(46, 8); g.lineTo(54, 62); g.stroke();
+      g.fillStyle = '#b8b09a'; g.fillRect(16, 2, 40, 9);
+    },
+    spark: function (g) {
+      g.strokeStyle = '#7ec8e3'; g.lineWidth = 4;
+      for (var i = 0; i < 6; i++) {
+        var a = i * Math.PI / 3;
+        g.beginPath();
+        g.moveTo(36 + Math.cos(a) * 6, 36 + Math.sin(a) * 6);
+        g.lineTo(36 + Math.cos(a) * 26, 36 + Math.sin(a) * 26);
+        g.stroke();
+      }
+    }
+  };
+  return festCanvasTex('small:' + kind,
+    festDrawCanvas(72, 72, draws[kind] || draws.arrow));
+}
+function festSpriteTex(sprite, inst) {
+  // 人型キャラ（ダイ・カイ・ユウ・レン・ショウ・リク等）
+  var humanKeys = VERSUS_HUMANS.map(function (h) { return h.key; });
+  if (humanKeys.indexOf(sprite) >= 0) {
+    return versusTexture(sprite, 1, 'stand', 0);
+  }
+  if (PG_SPRITES[sprite]) {
+    var canvas = PG_SPRITES[sprite](0);
+    return festCanvasTex('pg:' + sprite, canvas);
+  }
+  if (sprite === 'stack2' || sprite === 'stack3') return null;
+  if (sprite === 'pouchRabbit') return festSpriteTex('kangaroo', inst);
+  if (sprite === 'dragonSkeleton') return festSpriteTex('dragon', inst);
+  if (sprite === 'thrown' || sprite === 'intruder') {
+    return versusTexture(sprite === 'thrown' ? 'ren' : 'sora', 2, 'happy', 0);
+  }
+  if (sprite === 'doubleJump') return versusTexture('taku', 0, 'stand', 0);
+  if (sprite === 'wave') return versusTexture('sora', 0, 'happy', 0);
+  if (sprite === 'post') return festSmallSprite('arrow');
+  if (sprite === 'moon') {
+    return festSmallSprite(inst && inst.gravMul < 0.65 ? 'moon' : 'mars');
+  }
+  return festSmallSprite(sprite);
+}
+function festMakeSprite(tex, w, h, centerY) {
+  var mat = new THREE.SpriteMaterial({ map: tex, transparent: true,
+    depthWrite: false });
+  var sp = new THREE.Sprite(mat);
+  sp.center.set(0.5, centerY == null ? 0 : centerY);
+  sp.scale.set(w, h, 1);
+  sp.renderOrder = 3;
+  festivalGroup.add(sp);
+  return sp;
+}
+function festMakeShadow(w) {
+  var m = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true,
+      opacity: 0.36, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.scale.set(w, w * 0.55, 1);
+  m.renderOrder = 1;
+  festivalGroup.add(m);
+  return m;
+}
+function festClearGroup() {
+  while (festivalGroup.children.length) {
+    var child = festivalGroup.children[0];
+    festivalGroup.remove(child);
+    if (child.material && !child.material.userData.shared) {
+      child.material.dispose();
+    }
+    if (child.geometry) child.geometry.dispose();
+  }
+  festivalViews = [];
+}
+function buildFestival(kick) {
+  festClearGroup();
+  festivalKick = kick || null;
+  if (!kick) { festivalGroup.visible = false; return; }
+  festivalGroup.visible = true;
+  kick.gimmicks.forEach(function (inst) {
+    var def = inst.def;
+    var view = { inst: inst, parts: [], shadow: null, arrow: null };
+    var h = def.h || 1.8, w = def.w || 1.2;
+    function addPart(tex, pw, ph, role, centerY) {
+      if (!tex) return null;
+      var sp = festMakeSprite(tex, pw, ph, centerY);
+      var part = { sprite: sp, role: role || 'main', w: pw, h: ph,
+                   dx: 0, dy: 0 };
+      view.parts.push(part);
+      return part;
+    }
+    if (def.id === 'shoulder3' || def.id === 'shoulderCombo') {
+      var stack = def.id === 'shoulder3'
+        ? [inst.bottom, inst.mid, inst.top] : [inst.bottom, inst.top];
+      stack.forEach(function (key, i) {
+        var p = addPart(versusTexture(key, i % 4, 'stand', 0),
+          1.3, 1.75, 'stack' + i);
+        if (p) p.dy = i * (def.id === 'shoulder3' ? 1.62 : 1.78);
+      });
+    } else if (def.id === 'gulls') {
+      for (var gi = 0; gi < 5; gi++) {
+        var gp = addPart(festSpriteTex('gull', inst), 1.5, 0.75,
+          'flock' + gi, 0.5);
+        if (gp) {
+          gp.dx = (gi - 2) * 0.95;
+          gp.dy = -Math.abs(gi - 2) * 0.32;
+        }
+      }
+    } else if (def.id === 'sheep') {
+      for (var si = 0; si < 5; si++) {
+        var shp = addPart(festSpriteTex('sheep2', inst), 1.45, 0.95,
+          'sheep' + si);
+        if (shp) shp.dx = (si - 2) * 0.82;
+      }
+    } else if (def.id === 'skeletonFall') {
+      ['boneHead', 'boneRibs', 'boneLegs'].forEach(function (kind, i) {
+        addPart(festSmallSprite(kind), 0.95, 0.95, 'part' + i, 0.5);
+      });
+    } else if (def.id === 'waveWind') {
+      for (var wi = 0; wi < 9; wi++) {
+        var wp2 = addPart(versusTexture(
+          VERSUS_HUMANS[wi % 8].key, wi % 4, 'happy', 0),
+          0.85, 1.15, 'wave' + wi);
+        if (wp2) wp2.dx = (wi - 4) * 1.55;
+      }
+    } else if (def.id === 'trolley') {
+      addPart(festSpriteTex('cart', inst), 3.7, 2.2, 'main');
+      for (var ti = 0; ti < 3; ti++) {
+        var tp = addPart(defenderFrames[['normal', 'fast', 'big'][ti]][1],
+          0.85, 1.6, 'rider' + ti);
+        if (tp) { tp.dx = (ti - 1) * 1.05; tp.dy = 1.55; }
+      }
+    } else if (def.id === 'bus') {
+      addPart(festSpriteTex('bus', inst), 6.9, 2.95, 'main');
+      var bp = addPart(defenderFrames.normal[1], 0.7, 1.3, 'window');
+      if (bp) { bp.dx = 1.6; bp.dy = 1.25; }
+    } else if (def.id === 'cowCat') {
+      addPart(festSpriteTex('cow2', inst), 2.65, 1.6, 'main');
+      var cp = addPart(festSpriteTex('cat', inst), 0.95, 0.62, 'catOnCow');
+      if (cp) cp.dy = 1.42;
+    } else if (def.id === 'pouchRabbit') {
+      addPart(festSpriteTex('kangaroo', inst), 1.45, 2.9, 'main');
+      var rp = addPart(festSpriteTex('rabbit', inst), 0.8, 1.05, 'rabbitEar');
+      if (rp) rp.dy = 2.55;
+    } else if (def.id === 'dragonSkeleton') {
+      addPart(festSpriteTex('dragon', inst), 3.6, 1.6, 'main', 0.5);
+      var dp = addPart(festSpriteTex('skeleton', inst), 0.75, 1.15,
+        'rider', 0.5);
+      if (dp) { dp.dx = 0.25; dp.dy = 0.95; }
+    } else if (def.id === 'intruder') {
+      addPart(festSpriteTex('intruder', inst), 1.15, 1.8, 'main');
+      var ip = addPart(versusTexture('taku', 3, 'run0', 0), 1.15, 1.8,
+        'guard');
+      if (ip) ip.dx = -inst.dir * 1.7;
+    } else if (def.id === 'stretcher') {
+      addPart(festSmallSprite('stretcher'), 2.5, 1.0, 'main');
+      [-1.45, 1.45].forEach(function (dx, i) {
+        var sp2 = addPart(defenderFrames.normal[1], 0.85, 1.65,
+          'carrier' + i);
+        if (sp2) sp2.dx = dx;
+      });
+    } else if (def.id === 'throwHuman') {
+      addPart(festSpriteTex('thrown', inst), 1.15, 1.7, 'main', 0.5);
+      var th = addPart(versusTexture('dai', 0, 'stand', 0), 1.3, 1.85,
+        'thrower');
+      if (th) th.dx = 0;
+    } else if (def.id === 'cannon') {
+      addPart(festSpriteTex('thrown', inst), 1.15, 1.7, 'main', 0.5);
+      addPart(festSmallSprite('cannon'), 2.0, 1.5, 'cannonBase');
+    } else if (def.id === 'capThrow') {
+      addPart(festSmallSprite('cap'), 0.85, 0.6, 'main', 0.5);
+      addPart(versusTexture('riku', 1, 'stand', 0), 1.1, 1.7, 'thrower');
+    } else if (def.id === 'dango') {
+      addPart(versusTexture('shou', 2, 'stand', 0), 1.15, 1.8, 'main');
+      var dg = addPart(festSmallSprite('dango'), 0.8, 1.5, 'dangoStick');
+      if (dg) { dg.dx = 0.55; dg.dy = 1.15; }
+    } else if (def.id === 'basket') {
+      addPart(festSmallSprite('basket'), 1.35, 1.35, 'main', 0.5);
+    } else if (def.id === 'rabbitHole') {
+      addPart(festSmallSprite('hole'), 1.5, 0.75, 'hole');
+      addPart(festSpriteTex('rabbit', inst), 0.95, 1.3, 'main');
+    } else if (def.id === 'scarecrow') {
+      addPart(festSpriteTex('scarecrow', inst), 1.7, 2.3, 'main');
+      var crow = addPart(festSpriteTex('gull', inst), 0.95, 0.5, 'crow', 0.5);
+      if (crow) { crow.dy = 2.35; crow.sprite.material.color.set(0x2c3440); }
+    } else if (def.id === 'robotArm') {
+      addPart(festSpriteTex('robot', inst), 1.35, 1.85, 'main');
+      var arm = addPart(festSmallSprite('arrow'), 0.55, 1.9, 'arm');
+      if (arm) { arm.dx = 0.62; arm.sprite.material.rotation = Math.PI / 2; }
+    } else if (def.arch === 'sky') {
+      addPart(festSpriteTex(def.sprite, inst),
+        def.id === 'dragonTail' ? 3.6 : 1.5,
+        def.id === 'dragonTail' ? 1.6 : 1.1, 'main', 0.5);
+    } else if (def.arch === 'wind' || def.arch === 'info') {
+      var iw = def.id === 'dragonWind' ? 3.8
+        : def.id === 'tram' ? 7.2
+        : def.id === 'gravity' ? 2.2 : 1.25;
+      var ih = def.id === 'dragonWind' ? 1.7
+        : def.id === 'tram' ? 3.3
+        : def.id === 'gravity' ? 2.2 : 1.8;
+      addPart(festSpriteTex(def.sprite, inst), iw, ih, 'main',
+        def.id === 'gravity' || def.id === 'dragonWind' ? 0.5 : 0);
+      if (def.id === 'renLight') {
+        var bolt = addPart(festSmallSprite('lightning'), 0.9, 1.6, 'bolt');
+        if (bolt) { bolt.dx = 0.85; bolt.dy = 1.7; }
+      }
+    } else {
+      // tall / low / lateral / fall の通常形
+      var aspectW = def.id === 'bear' ? 2.4
+        : def.id === 'cow' ? 2.65
+        : Math.max(w, h * 0.78);
+      addPart(festSpriteTex(def.sprite, inst), aspectW, h, 'main');
+    }
+    view.shadow = festMakeShadow(Math.max(0.9, (def.w || 1.4) * 0.95));
+    // 横移動・空の横切りは入ってくる側と方向を矢印で予告する
+    if (def.arch === 'lateral' || def.arch === 'sky') {
+      var arrow = festMakeSprite(festSmallSprite('arrow'), 0.95, 0.95, 0.5);
+      arrow.material.rotation = inst.dir > 0 ? 0 : Math.PI;
+      view.arrow = arrow;
+    }
+    festivalViews.push(view);
+  });
+  // 10本目: 全キャラ集合写真（蹴る助走で散る。判定は散った後だけ＝なし）
+  if (kick.idx === 9) {
+    var photo = { inst: null, parts: [], shadow: null, photo: true };
+    VERSUS_CHARS.forEach(function (ch, i) {
+      var tex = versusTexture(ch.key, i % 4, 'happy', 0);
+      var sp = festMakeSprite(tex, 1.05, 1.4, 0);
+      photo.parts.push({ sprite: sp, role: 'photo' + i, w: 1.05, h: 1.4,
+        dx: (i - 7.5) * 0.78, dy: 0,
+        scatter: (i < 8 ? -1 : 1) * (5.6 + (i % 4) * 0.7) });
+    });
+    festivalViews.push(photo);
+  }
+  // 演出用の小物（帽子・子供・炎・紙吹雪）
+  var fx = { inst: null, parts: [], shadow: null, fx: true };
+  var hat = festMakeSprite(festSmallSprite('hat'), 0.62, 0.62, 0.5);
+  hat.visible = false;
+  fx.parts.push({ sprite: hat, role: 'hat', w: 0.62, h: 0.62, dx: 0, dy: 0 });
+  var child = festMakeSprite(festSmallSprite('child'), 0.95, 1.25, 0);
+  child.visible = false;
+  fx.parts.push({ sprite: child, role: 'child', w: 0.95, h: 1.25, dx: 0, dy: 0 });
+  var flame = festMakeSprite(festSmallSprite('flame'), 2.6, 1.3, 0.5);
+  flame.visible = false;
+  fx.parts.push({ sprite: flame, role: 'flame', w: 2.6, h: 1.3, dx: 0, dy: 0 });
+  festivalViews.push(fx);
+  buildConfetti();
+  updateFestival(0, performance.now());
+}
+var confetti = null;
+function buildConfetti() {
+  var N = 170;
+  var pos = new Float32Array(N * 3);
+  var col = new Float32Array(N * 3);
+  var palette = [[1, 0.71, 0], [0.49, 0.88, 0.55], [0.49, 0.78, 0.89],
+                 [0.95, 0.48, 0.66], [1, 1, 1]];
+  for (var i = 0; i < N; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * 22;
+    pos[i * 3 + 1] = Math.random() * 9;
+    pos[i * 3 + 2] = -4 + Math.random() * 16;
+    var c = palette[i % palette.length];
+    col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2];
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  confetti = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: 0.16, vertexColors: true, transparent: true, opacity: 0.95,
+    depthWrite: false }));
+  confetti.visible = false;
+  confetti.frustumCulled = false;
+  festivalGroup.add(confetti);
+}
+function festClockNow(nowMs) {
+  if (!S.charge) return 0;
+  if (S.phase === 'aim') {
+    return S.chargePhase === 'runup'
+      ? Math.max(0, (nowMs - S.chargeRunupStart) / 1000) : 0;
+  }
+  if (S.flight && S.flight.charge) {
+    return S.flight.failReason
+      ? S.flight.chargeElapsed +
+        (nowMs - (S.chargeFailAt || nowMs)) / 1000
+      : S.flight.chargeElapsed + S.flight.t;
+  }
+  return 0;
+}
+var festFrameAt = 0, festFrameNo = 0;
+function updateFestival(clock, nowMs) {
+  if (!S.charge || !festivalKick) {
+    festivalGroup.visible = false;
+    postGroup.position.x = 0;
+    return;
+  }
+  festivalGroup.visible = true;
+  var kick = festivalKick;
+  var frame = festFrame(S.place, S.teeZ);
+  postGroup.position.x = festPostCenterX(kick, clock);
+  // ドット絵アニメーション（12fps）
+  if (nowMs - festFrameAt > 1000 / 12) {
+    festFrameAt = nowMs;
+    festFrameNo++;
+    Object.keys(festivalTexCache).forEach(function (key) {
+      if (key.indexOf('pg:') === 0) {
+        PG_SPRITES[key.slice(3)](festFrameNo);
+        festivalTexCache[key].needsUpdate = true;
+      }
+    });
+  }
+  var night = S.envVis ? S.envVis.night : 0;
+  var dim = 1 - 0.3 * night;
+  festivalViews.forEach(function (view) {
+    if (view.photo) {
+      var scatterK = festSmooth(clock / 0.85);
+      view.parts.forEach(function (part) {
+        var lat = part.dx * (1 - scatterK) + part.scatter * scatterK;
+        var s = frame.L - 3.2;
+        var w = festWorld(frame, lat, s, 0);
+        part.sprite.position.set(w.x,
+          Math.abs(Math.sin(clock * 7 + part.dx)) * 0.12 * scatterK, w.z);
+        part.sprite.material.color.setRGB(dim, dim, dim);
+      });
+      return;
+    }
+    if (view.fx) {
+      updateFestivalFx(view, clock, frame, nowMs);
+      return;
+    }
+    var inst = view.inst, def = inst.def;
+    var st = festState(inst, clock, frame);
+    var baseLat = st.lat, baseS = st.s;
+    // 影（弧・落下は着地点の予告になる）
+    if (view.shadow) {
+      var sw = festWorld(frame, baseLat, baseS, 0.02);
+      view.shadow.position.set(sw.x, 0.02, sw.z);
+      var shK = st.y > 0.5 ? Math.max(0.45, 1 - st.y * 0.09) : 1;
+      view.shadow.scale.set(Math.max(0.9, (def.w || 1.4) * 0.95) * shK,
+        Math.max(0.9, (def.w || 1.4) * 0.95) * 0.55 * shK, 1);
+      view.shadow.material.opacity = 0.36 * shK;
+    }
+    if (view.arrow) {
+      var entryLat = -inst.dir * 6.4;
+      var aw = festWorld(frame, entryLat, baseS, 0);
+      var showArrow = clock < 0.9 &&
+        (def.arch === 'lateral' || def.arch === 'sky');
+      view.arrow.visible = showArrow;
+      view.arrow.position.set(aw.x, 2.5 + Math.sin(nowMs / 240) * 0.12, aw.z);
+      view.arrow.material.opacity = clock < 0.05 ? 0.95
+        : Math.max(0, 0.95 - clock);
+    }
+    view.parts.forEach(function (part) {
+      var sp = part.sprite;
+      var lat = baseLat + (part.dx || 0);
+      var y = part.dy || 0;
+      var sPos = baseS;
+      sp.visible = true;
+      sp.material.rotation = 0;
+      if (part.role === 'main') {
+        if (def.arch === 'sky' || def.id === 'bat' ||
+            def.id === 'skeletonFall') {
+          y = st.y;
+        } else if (def.id === 'dragonWind' || def.id === 'gravity') {
+          y = def.id === 'gravity' ? 6.4 : st.y;
+        } else if (def.id === 'basket') {
+          var pcx = festPostCenterX(kick, clock);
+          sp.position.set(pcx + inst.side * (POST_X + 0.62), 4.35, 0);
+          sp.material.color.setRGB(dim, dim, dim);
+          return;
+        } else if (def.id === 'postEscape') {
+          sp.position.set(festPostCenterX(kick, clock), 8.45, 0);
+          var deriv = Math.cos(clock * 6.283 / inst.period + inst.phase) *
+            inst.dir;
+          sp.material.rotation = deriv >= 0 ? 0 : Math.PI;
+          sp.scale.set(1.5, 1.5, 1);
+          sp.material.color.setRGB(1, 1, 1);
+          return;
+        }
+        // 高さが変わる型は絵も伸縮させる（判定と一致）
+        if (def.h && st.h && def.arch !== 'lateral') {
+          sp.scale.y = Math.max(0.35, st.h);
+        }
+        if (def.id === 'penguin') sp.material.rotation = -inst.dir * 1.25;
+        if (def.id === 'monkey') sp.material.rotation = Math.PI;
+        if (def.id === 'fox') sp.material.rotation = -inst.dir * 0.14;
+        if (def.id === 'rabbitEar') {
+          var windLat = kick.wind.wx * frame.right.x +
+            kick.wind.wz * frame.right.z;
+          sp.material.rotation = Math.max(-0.4, Math.min(0.4,
+            windLat * 0.035));
+        }
+        if (def.id === 'yuuHair') {
+          var windLat2 = kick.wind.wx * frame.right.x +
+            kick.wind.wz * frame.right.z;
+          sp.material.rotation = Math.max(-0.32, Math.min(0.32,
+            windLat2 * 0.03));
+          sp.scale.x = windLat2 < 0 ? -Math.abs(sp.scale.x)
+            : Math.abs(sp.scale.x);
+        }
+        if (def.id === 'owl') {
+          var fastDef = S.defenders.filter(function (d) {
+            return d.type === 'fast';
+          })[0];
+          var look = fastDef ? fastDef.shiftDir
+            : (kick.wind.wx * frame.right.x +
+               kick.wind.wz * frame.right.z >= 0 ? 1 : -1);
+          sp.scale.x = look < 0 ? -Math.abs(sp.scale.x)
+            : Math.abs(sp.scale.x);
+          y = 8.05;
+          lat = festPostCenterX(kick, clock) /
+            Math.max(0.4, Math.abs(frame.right.x) + 0.4) * 0.4 +
+            inst.dir * 3.4;
+          sPos = frame.L;
+        }
+        if (st.spin) sp.material.rotation = st.spin;
+        if (def.id === 'tram') {
+          lat = st.lat;
+          sp.scale.x = inst.dir > 0 ? Math.abs(sp.scale.x)
+            : -Math.abs(sp.scale.x);
+        }
+        if (def.id === 'bus' || def.id === 'trolley' ||
+            def.id === 'stretcher') {
+          sp.scale.x = inst.dir > 0 ? Math.abs(sp.scale.x)
+            : -Math.abs(sp.scale.x);
+        }
+      } else if (part.role.indexOf('stack') === 0) {
+        lat = baseLat + Math.sin(clock * 2.6 + inst.phase) *
+          (inst.stable ? 0.05 : 0.3) *
+          (parseInt(part.role.slice(5), 10) + 1) * 0.45 *
+          Math.min(1, clock / 1.2);
+        if (!inst.stable && clock > 2.35) {
+          y = Math.max(0, y - (clock - 2.35) * 1.4 *
+            parseInt(part.role.slice(5), 10));
+          sp.material.rotation = (clock - 2.35) * 0.5 * inst.dir;
+        }
+      } else if (part.role.indexOf('part') === 0) {
+        var idx = parseInt(part.role.slice(4), 10);
+        if (st.parts && st.parts[idx]) {
+          lat = st.parts[idx].lat;
+          y = st.parts[idx].y;
+          sp.material.rotation = clock * (1 + idx * 0.4) * inst.dir;
+        }
+      } else if (part.role === 'crow') {
+        var kickElapsed = S.flight && S.flight.charge
+          ? S.flight.chargeElapsed : -1;
+        if (kickElapsed >= 0 && clock > kickElapsed) {
+          var cu = Math.min(1, (clock - kickElapsed) / 1.4);
+          var windLat3 = kick.wind.wx * frame.right.x +
+            kick.wind.wz * frame.right.z;
+          lat = baseLat + Math.sign(windLat3 || 1) * cu * 9;
+          y = 2.35 + cu * 2.6;
+          sp.scale.x = windLat3 < 0 ? -Math.abs(sp.scale.x)
+            : Math.abs(sp.scale.x);
+        }
+      } else if (part.role === 'bolt') {
+        sp.visible = (Math.floor(nowMs / 340) % 3) === 0;
+      } else if (part.role === 'arm') {
+        var extH = Math.max(0.2, (st.h || 1.85) - 1.7);
+        sp.scale.y = extH;
+        y = 1.55;
+        sp.material.color.setRGB(1, st.charge ? 0.75 : 1,
+          st.charge ? 0.4 : 1);
+      } else if (part.role === 'thrower' || part.role === 'cannonBase') {
+        lat = -inst.dir * inst.range;
+        y = 0;
+      } else if (part.role === 'guard') {
+        lat = baseLat - inst.dir * 1.7;
+      } else if (part.role === 'catOnCow') {
+        y = (st.h || 1.38) + 0.05;
+        if (st.earUp) sp.material.rotation = -0.12 * inst.dir;
+      } else if (part.role === 'rabbitEar') {
+        y = (st.h || 2.9) - 0.95;
+      }
+      var w2 = festWorld(frame, lat, sPos, 0);
+      sp.position.set(w2.x, y, w2.z);
+      if (!(part.role === 'arm')) {
+        sp.material.color.setRGB(dim * 0.97, dim, Math.min(1, dim * 1.04));
+      }
+      // 蹴った後はカメラに近づきすぎたら薄くする
+      if (S.phase !== 'aim') {
+        var camD = Math.hypot(w2.x - camera.position.x,
+                              w2.z - camera.position.z);
+        sp.material.opacity = Math.max(0.16, Math.min(1, (camD - 3.0) / 1.7));
+      } else {
+        sp.material.opacity = 1;
+      }
+    });
+  });
+  // 猫がボールを転がす（踏み込みを過ぎてから。早く蹴る理由になる）
+  if (kick.catTee && S.phase === 'aim' && S.chargePhase === 'runup' &&
+      clock >= 1.38) {
+    var bp = ballAimPos();
+    ballGroup.position.set(
+      bp.x + frame.right.x * kick.catTee.dir * 0.3, bp.y,
+      bp.z + frame.right.z * kick.catTee.dir * 0.3);
+  }
+  // 連続成功の紙吹雪
+  if (confetti) {
+    var showConfetti = S.chargeStreak >= 2 &&
+      (S.phase === 'aim' || S.phase === 'result');
+    confetti.visible = showConfetti;
+    if (showConfetti) {
+      var pos = confetti.geometry.attributes.position;
+      for (var i = 0; i < pos.count; i++) {
+        var yy = pos.getY(i) - 0.022;
+        if (yy < 0.1) yy = 8.5;
+        pos.setY(i, yy);
+        pos.setX(i, pos.getX(i) + Math.sin(nowMs / 300 + i) * 0.008);
+      }
+      pos.needsUpdate = true;
+    }
+  }
+}
+function updateFestivalFx(view, clock, frame, nowMs) {
+  var f = S.flight;
+  view.parts.forEach(function (part) {
+    var sp = part.sprite;
+    sp.visible = false;
+    if (part.role === 'hat' && f && f.charge && f.defense &&
+        f.defense.goal && f.chargeGraze &&
+        f.defense.grazeDefIndex >= 0 && S.defenders[f.defense.grazeDefIndex]) {
+      var dp = chargeDefenderPos(S.defenders[f.defense.grazeDefIndex],
+        f.chargeElapsed + f.t);
+      var ht = Math.max(0, f.t - 0.55);
+      sp.visible = ht > 0 && ht < 1.6;
+      sp.position.set(dp.x + ht * 1.6, 2.0 + ht * 1.8 - ht * ht * 1.5,
+        dp.z - ht * 0.8);
+      sp.material.rotation = ht * 5;
+    }
+    if (part.role === 'child' && f && f.charge && f.defense &&
+        f.defense.childCatch) {
+      var cw = festWorld(frame, 9.5, frame.L + 2.5, 0);
+      sp.visible = true;
+      sp.position.set(cw.x, 1.6 + Math.abs(Math.sin(nowMs / 180)) * 0.35,
+        cw.z);
+    }
+    if (part.role === 'flame' && f && f.charge && f.goal &&
+        festivalKick && festivalKick.gimmicks.some(function (g) {
+          return g.id === 'dragonWind' || g.id === 'dragonTail' ||
+            g.id === 'dragonSkeleton';
+        })) {
+      var dragon = festivalKick.gimmicks.filter(function (g) {
+        return g.id.indexOf('dragon') === 0;
+      })[0];
+      var dst = festState(dragon, clock, frame);
+      var dw = festWorld(frame, dst.lat + dragon.dir * 1.9, dst.s, 0);
+      sp.visible = true;
+      sp.position.set(dw.x, (dst.y || 5.4), dw.z);
+      var pulse = 1 + Math.sin(nowMs / 90) * 0.25;
+      sp.scale.set(2.6 * pulse, 1.3 * pulse, 1);
+      sp.scale.x = dragon.dir > 0 ? Math.abs(sp.scale.x)
+        : -Math.abs(sp.scale.x);
+    }
+  });
+}
+function hideFestival() {
+  festivalGroup.visible = false;
+  festivalKick = null;
+  postGroup.position.x = 0;
+}
+/* お祭りの合図音（予告の補助。音だけでしか分からない情報は作らない） */
+function festivalSound(kind) {
+  if (!S.sound || !audio()) return;
+  var t = AC.currentTime;
+  function tone(type, f0, f1, dur, vol) {
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(AC.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  if (kind === 'drum') { tone('sine', 130, 55, 0.32, 0.4); }
+  else if (kind === 'whistle') { tone('square', 2100, 1900, 0.16, 0.05); }
+  else if (kind === 'gull') { tone('sawtooth', 1500, 900, 0.28, 0.045); }
+  else if (kind === 'dragon') { tone('sawtooth', 110, 55, 0.7, 0.16); }
+  else if (kind === 'bell') { tone('sine', 1560, 1560, 0.35, 0.07); }
+  else if (kind === 'pop') { tone('sine', 520, 900, 0.12, 0.12); }
+}
+function festivalRunupSound(kick) {
+  if (!kick) return;
+  var ids = kick.gimmicks.map(function (g) { return g.id; });
+  if (kick.idx >= 7 || S.chargeStreak >= 2) festivalSound('drum');
+  if (ids.indexOf('daruma') >= 0) festivalSound('whistle');
+  else if (ids.indexOf('gulls') >= 0) festivalSound('gull');
+  else if (ids.some(function (id) { return id.indexOf('dragon') === 0; })) {
+    festivalSound('dragon');
+  } else if (ids.indexOf('tram') >= 0 || ids.indexOf('bus') >= 0) {
+    festivalSound('bell');
+  }
 }
 
 /* 助走P0（練習のみ描画）: キッカーの下半身をボールの左側から
@@ -18058,9 +20082,19 @@ function targetLabel(def) {
 }
 function chargeLabel() {
   var dist = Math.round(Math.hypot(S.place.x, S.teeZ));
+  var kick = chargeCurrentKick();
+  var fest = '';
+  if (kick && kick.gimmicks.length) {
+    fest = '・' + kick.gimmicks.map(function (inst) {
+      return inst.def.name;
+    }).join('＋');
+    if (kick.idx >= 7) fest = '・お祭り ' + fest.slice(1);
+  }
+  var dbl = S.chargeStreak > 0 && S.chargeStreak % 3 === 0
+    ? '・基礎点2倍' : '';
   return 'チャージ ' + (S.chargeIdx + 1) + '/10・' + zoneLabel(S.place) +
     '・ポストまで' + dist + 'm・' + weatherLabel(S.place) +
-    '・守備 ' + chargeCompLabel(S.chargeIdx);
+    '・守備 ' + chargeCompLabel(S.chargeIdx) + fest + dbl;
 }
 /* 地面の的サブ画面: 俯瞰図（ティー・距離の目盛り・的の円・風の矢印）と
    中心までの距離・風の成分・各点の半径。予測軌道は出さない。 */
@@ -18316,8 +20350,11 @@ function refreshHUD() {
         : '') +
       (equipKey !== 'none' ? '・' + golfEquipDef(equipKey).label : '');
   } else if (S.charge) {
-    elStreak.textContent = 'チャージ 合計 ' + S.chargeScore + '点';
-    elHudSub.textContent = (S.chargeIdx + 1) + '/10本目・連続 ' + S.chargeStreak + '本';
+    elStreak.textContent = 'チャージ 合計 ' + S.chargeScore +
+      ' / ' + CHARGE_SCORE_CAP + '点';
+    elHudSub.textContent = (S.chargeIdx + 1) + '/10本目・連続 ' +
+      S.chargeStreak + '本' +
+      (S.chargeStreak > 0 && S.chargeStreak % 3 === 0 ? '・次2倍' : '');
     elBest.textContent = 'ベストスコア ' + S.stats.charge.bestScore + '点';
     elPlace.textContent = chargeLabel();
   } else if (S.target) {
@@ -18709,6 +20746,7 @@ function startRunup(stamp) {
   S.runupStep = -1;
   elHint.style.display = '';
   elHint.textContent = '踏み込みでフリック';
+  festivalRunupSound(chargeCurrentKick());
   refreshHUD();   // ティー調整を止める
   updateRunupGauge(S.chargeRunupStart);
   return true;
@@ -19151,7 +21189,7 @@ function recordTargetCpuResult() {
   saveData();
 }
 // チャージ: 全10本スコア制。1回外しても終了しない
-function startCharge() {
+function startCharge(seedOpt) {
   hidePanels();
   S.charge = true;
   S.target = false;
@@ -19163,6 +21201,15 @@ function startCharge() {
   S.chargeStreak = 0;
   S.chargeMaxStreakRun = 0;
   S.chargeGrazeRun = 0;
+  S.chargeChildUsed = false;
+  S.chargeSeenRun = [];
+  // シード1つで10本分の配置・守備・抽選・位相を確定する。
+  // シードは結果画面に出さず、記録データにだけ残す
+  S.chargeSeed = (seedOpt == null
+    ? (Math.random() * 4294967296) >>> 0
+    : Math.floor(seedOpt) >>> 0);
+  S.chargePlan = makeChargePlan(S.chargeSeed,
+    S.stats.charge.prevStars || []);
   setupChargeKick();
 }
 function restartCharge() { startCharge(); }
@@ -19171,6 +21218,19 @@ function setupChargeKick() {
   S.teeZ = S.place.z;
   postGroup.visible = true;
   hideTargetScene();
+  // 見たギミックを記録する（解放条件にはしない）
+  var kick = chargeCurrentKick();
+  if (kick) {
+    var seen = S.stats.charge.seen || (S.stats.charge.seen = []);
+    var changed = false;
+    kick.gimmicks.forEach(function (inst) {
+      if (S.chargeSeenRun.indexOf(inst.id) < 0) {
+        S.chargeSeenRun.push(inst.id);
+      }
+      if (seen.indexOf(inst.id) < 0) { seen.push(inst.id); changed = true; }
+    });
+    if (changed) saveData();
+  }
   beginAim();
 }
 function resetToHomeScene() {
@@ -19191,6 +21251,8 @@ function resetToHomeScene() {
   $('btnGolfHome').style.display = 'none';
   S.chargePhase = 'ready';
   defenderGroup.visible = false;
+  hideFestival();
+  postGroup.position.x = 0;
   kickerGroup.visible = false;
   S.camBobY = 0;
   clearFootprints();
@@ -19260,8 +21322,17 @@ function beginAim() {
     S.chargeDeadline = 0;
     defenderGroup.visible = true;
     buildChargeDefenders();
+    var festKick = chargeCurrentKick();
+    if (festKick) {
+      buildFestival(festKick);
+      updateFestival(0, performance.now());
+    } else {
+      hideFestival();
+    }
   } else {
     defenderGroup.visible = false;
+    hideFestival();
+    postGroup.position.x = 0;
   }
   $('hudTimer').style.display = 'none';
   var env = envOf(S.place);
@@ -19475,6 +21546,28 @@ function updateRecords() {
   $('recBestCharge').appendChild(document.createTextNode(String(S.stats.charge.bestScore)));
   var u3 = document.createElement('small'); u3.textContent = '点';
   $('recBestCharge').appendChild(u3);
+  var chargeEl = $('recordsCharge');
+  if (chargeEl) {
+    var cgRec = S.stats.charge;
+    chargeEl.innerHTML = '';
+    var chTitle = document.createElement('h2');
+    chTitle.textContent = 'チャージ（後半お祭り）';
+    chargeEl.appendChild(chTitle);
+    [
+      ['ベストスコア', cgRec.bestScore + ' / 40点'],
+      ['旧形式ベスト', (cgRec.oldBestScore || 0) + ' / 30点'],
+      ['最大連続', cgRec.bestStreak + '本'],
+      ['かすめ累計', cgRec.graze + '回'],
+      ['お祭り', festSeenCount(cgRec.seen) + ' / 50種']
+    ].forEach(function (row) {
+      var div = document.createElement('div');
+      div.className = 'recRow';
+      var k = document.createElement('span'); k.textContent = row[0];
+      var v = document.createElement('b'); v.textContent = row[1];
+      div.appendChild(k); div.appendChild(v);
+      chargeEl.appendChild(div);
+    });
+  }
   var body = $('recordsBody');
   body.innerHTML = '';
   ZONE_KEYS.forEach(function (k) {
@@ -20029,6 +22122,14 @@ function doKick(input, trace, releaseStamp) {
   }
   var wind = { wx: S.place.wx, wz: S.place.wz };
   var env = envOf(S.place);
+  var chargeKickPlan = S.charge ? chargeCurrentKick() : null;
+  if (chargeKickPlan) {
+    wind = { wx: chargeKickPlan.wind.wx, wz: chargeKickPlan.wind.wz };
+    // envOf の物理係数（dragMul・magnusMul・powerMul）を落とすと
+    // launchParams / stepBall が NaN になり飛行ごと真っ黒になる。
+    // 重力だけ上書きし、残りは判定シミュレーションと同じ env を使う
+    env.gravMul = chargeKickPlan.gravMul || 1;
+  }
   // 的あてCPU: キャラクターの固定装備を計画と同じ補正で飛行にも使う
   var isTargetCpu = !!(S.target && S.targetMode === 'cpu' &&
     S.targetTurn === 1);
@@ -20052,6 +22153,15 @@ function doKick(input, trace, releaseStamp) {
   if (S.place.guide) S.guideDone = true;
   var lp = launchParams(S.place, S.teeZ, S.contact.y, aimRad, power01, curve01, env,
                         (quality ? quality.vMul : 1) * targetEquip.powerMul);
+  if (chargeKickPlan) {
+    // 猫ティー: 遅れて蹴るとボールが横へずれている（予告あり）。
+    // chargeLaunchOffset は右方向へのスカラー量（判定側 simChargeKick と同じ）
+    var launchOff = chargeLaunchOffset(chargeKickPlan, chargeElapsed);
+    if (launchOff) {
+      lp.p.x += lp.right.x * launchOff;
+      lp.p.z += lp.right.z * launchOff;
+    }
+  }
   var eff = 1 - 0.05 * Math.abs(S.contact.y + 0.15);
   // 診断用にキック時点の入力を固定する
   var bandWind = { wx: wind.wx * targetEquip.windMul,
@@ -20094,11 +22204,22 @@ function doKick(input, trace, releaseStamp) {
     runupElapsed: runupElapsed,
     plantDepth: runupElapsed == null ? null : runupPlantDepth(runupElapsed),
     chargePoints: 0, chargeGraze: false,
-    // ブロック・かすめ判定は蹴った時点で決定的に確定する
-    defense: S.charge
-      ? simChargeDefense(S.place, S.teeZ, S.contact.y, aimRad, power01, curve01,
-                         wind, env, chargeElapsed, S.chargeIdx)
-      : null,
+    chargeKickRef: chargeKickPlan,
+    chargeDouble: !!(S.charge && S.chargeStreak > 0 &&
+      S.chargeStreak % 3 === 0),
+    chargePlantBonus: false, chargeReward: 0, chargeChild: false,
+    festEventIdx: 0,
+    gustEff: chargeKickPlan && chargeKickPlan.gust
+      ? effectiveWind(S.place, S.teeZ, chargeKickPlan.gust) : null,
+    // ブロック・かすめ・報酬判定は蹴った時点で決定的に確定する
+    defense: chargeKickPlan
+      ? simChargeKick(chargeKickPlan, S.teeZ, S.contact.y, aimRad,
+          power01, curve01, chargeElapsed,
+          { childCatchAvailable: !S.chargeChildUsed })
+      : (S.charge
+        ? simChargeDefense(S.place, S.teeZ, S.contact.y, aimRad, power01,
+            curve01, wind, env, chargeElapsed, S.chargeIdx)
+        : null),
     blockPlan: null,
     blocked: false, blockedAt: 0, failReason: null, noDiag: false, recorded: false,
     visualOmega: ballVisualOmega(lp.right, S.contact.y, curve01),
@@ -20129,9 +22250,11 @@ function doKick(input, trace, releaseStamp) {
 
 function checkPostCollision(f) {
   var p = f.b.p, v = f.b.v;
+  var centerX = f.chargeKickRef
+    ? festPostCenterX(f.chargeKickRef, f.chargeElapsed + f.t) : 0;
   // ポスト（縦の柱）
   for (var i = 0; i < 2; i++) {
-    var px = i === 0 ? -POST_X : POST_X;
+    var px = centerX + (i === 0 ? -POST_X : POST_X);
     var dx = p.x - px, dz = p.z;
     var d = Math.hypot(dx, dz);
     if (d < 0.20 && d > 0.0001 && p.y < POST_H && p.y > 0) {
@@ -20146,7 +22269,7 @@ function checkPostCollision(f) {
     }
   }
   // クロスバー
-  if (Math.abs(p.x) < POST_X && Math.abs(p.z) < 0.2 && Math.abs(p.y - BAR_Y) < 0.2) {
+  if (Math.abs(p.x - centerX) < POST_X && Math.abs(p.z) < 0.2 && Math.abs(p.y - BAR_Y) < 0.2) {
     var dy = p.y - BAR_Y, dz2 = p.z;
     var d2 = Math.hypot(dy, dz2);
     if (d2 < 0.19 && d2 > 0.0001) {
@@ -20336,8 +22459,31 @@ function stepFlight(dtReal) {
   var h = dt / steps;
   for (var s = 0; s < steps; s++) {
     var prev = { x: f.b.p.x, y: f.b.p.y, z: f.b.p.z };
-    stepBall(f.b, h, f.wind, f.env);
+    var windNow = f.wind;
+    if (f.gustEff) {
+      var gfNow = festGustFactor(f.chargeKickRef, f.chargeElapsed + f.t);
+      windNow = { wx: f.wind.wx + f.gustEff.wx * gfNow,
+                  wz: f.wind.wz + f.gustEff.wz * gfNow };
+    }
+    stepBall(f.b, h, windNow, f.env);
     f.t += h;
+    // 柔らかい壁・甲羅・核・スライムの減速／跳ね返し（判定と同時刻）
+    if (f.defense && f.defense.events) {
+      while (f.festEventIdx < f.defense.events.length &&
+             f.t >= f.defense.events[f.festEventIdx].t) {
+        var ev = f.defense.events[f.festEventIdx++];
+        if (ev.kind === 'soft' || ev.kind === 'core' ||
+            ev.kind === 'slime') {
+          f.b.v.x *= ev.keep; f.b.v.y *= ev.keep; f.b.v.z *= ev.keep;
+          if (ev.kind === 'slime') festivalSound('pop');
+        } else if (ev.kind === 'shell') {
+          var spNow = Math.hypot(f.b.v.x, f.b.v.z);
+          f.b.v.x = ev.dirX * spNow * ev.keep;
+          f.b.v.z = ev.dirZ * spNow * ev.keep;
+          festivalSound('pop');
+        }
+      }
+    }
     // 偏向用の姿勢（物理の刻み）。転がり中は転がり回転へ寄せる
     if (f.rolling) ballPostureRollStep(f.posture, f.b.v.x, f.b.v.z, h);
     else ballPostureStep(f.posture, h);
@@ -20346,12 +22492,27 @@ function stepFlight(dtReal) {
       f.blocked = true;
       f.blockedAt = f.t;
       f.b.p.x = f.blockPlan.x; f.b.p.y = f.blockPlan.y; f.b.p.z = f.blockPlan.z;
-      var bp = chargeDefenderPos(S.defenders[f.blockPlan.defIndex],
-                                 f.chargeElapsed + f.blockPlan.t);
-      var side = f.b.p.x >= bp.x ? 1 : -1;
-      f.b.v.x = -f.b.v.x * 0.16 + side * 1.4;
-      f.b.v.z = -f.b.v.z * 0.16;
-      f.b.v.y = -Math.abs(f.b.v.y) * 0.22 - 1.2;
+      var side = f.b.p.x >= 0 ? 1 : -1;
+      if (f.blockPlan.defIndex != null && S.defenders[f.blockPlan.defIndex]) {
+        var bp = chargeDefenderPos(S.defenders[f.blockPlan.defIndex],
+                                   f.chargeElapsed + f.blockPlan.t);
+        side = f.b.p.x >= bp.x ? 1 : -1;
+      }
+      if (f.defense && f.defense.childCatch) {
+        // 観客席の子供がキャッチ（+1点、1ゲーム1回）
+        f.b.v.x = side * 6.5;
+        f.b.v.z = -2.0;
+        f.b.v.y = 4.2;
+        festivalSound('bell');
+      } else if (f.blockPlan.kind === 'pouch') {
+        f.b.v.x *= 0.1; f.b.v.z *= 0.1;
+        f.b.v.y = -0.6;
+        festivalSound('pop');
+      } else {
+        f.b.v.x = -f.b.v.x * 0.16 + side * 1.4;
+        f.b.v.z = -f.b.v.z * 0.16;
+        f.b.v.y = -Math.abs(f.b.v.y) * 0.22 - 1.2;
+      }
       f.b.omega.x *= 0.3; f.b.omega.y *= 0.3; f.b.omega.z *= 0.3;
       kickSound(0.25, 0.4);
       crowdSound(false);
@@ -20365,7 +22526,10 @@ function stepFlight(dtReal) {
       var cx = prev.x + (f.b.p.x - prev.x) * k;
       var cy = prev.y + (f.b.p.y - prev.y) * k;
       f.crossed = { x: cx, y: cy, t: f.t };
-      f.goal = Math.abs(cx) < POST_X && cy > BAR_Y + 0.02;
+      var crossCenter = f.chargeKickRef
+        ? festPostCenterX(f.chargeKickRef, f.chargeElapsed + f.t) : 0;
+      f.crossed.centerX = crossCenter;
+      f.goal = Math.abs(cx - crossCenter) < POST_X && cy > BAR_Y + 0.02;
       crossMark.position.set(cx, cy, 0);
       crossMark.material.color.set(f.goal ? 0x57e389 : 0xffb300);
       crossMark.visible = true;
@@ -20507,7 +22671,7 @@ function missDetail(f) {
   if (f.postHit && !f.goal) return 'ポストに当たって外れた。';
   if (f.barHit && !f.goal) return 'クロスバーに当たって外れた。';
   if (f.crossed) {
-    var cx = f.crossed.x, cy = f.crossed.y;
+    var cx = f.crossed.x - (f.crossed.centerX || 0), cy = f.crossed.y;
     if (Math.abs(cx) >= POST_X) {
       var side = cx > 0 ? '右' : '左';
       return side + 'ポストの外へ' + (Math.abs(cx) - POST_X).toFixed(1) + 'm外れた。';
@@ -20692,8 +22856,25 @@ function decideResult() {
     f.goal = f.targetPoints >= 2;
   }
   if (f.charge) {
-    f.chargeGraze = !!(f.goal && f.defense && f.defense.minClear <= CHARGE_GRAZE_CLEAR);
-    f.chargePoints = f.goal ? (f.chargeGraze ? 3 : 2) : 0;
+    // 判定は蹴った時点の決定的シミュレーションが正。表示飛行と一致させる
+    if (f.defense) {
+      f.goal = !!f.defense.goal;
+      f.chargeGraze = !!(f.goal && f.defense.graze);
+    } else {
+      f.chargeGraze = !!(f.goal && f.defense &&
+        f.defense.minClear <= CHARGE_GRAZE_CLEAR);
+    }
+    var basePts = f.goal ? (f.chargeGraze ? 3 : 2) : 0;
+    if (f.chargeDouble && basePts > 0) basePts *= 2;
+    f.chargePlantBonus = !!(f.goal && f.chargeQuality &&
+      Math.abs(f.chargeQuality.plantOffset) <= CHARGE_PLANT_WINDOW);
+    f.chargeReward = f.defense ? (f.defense.reward || 0) : 0;
+    f.chargeChild = !!(f.defense && f.defense.childCatch);
+    var rawPts = basePts + (f.chargePlantBonus ? 1 : 0) +
+      f.chargeReward + (f.chargeChild ? 1 : 0);
+    // 合計40点で頭打ち。実際に加算される分だけをこの本の点数にする
+    f.chargePoints = Math.max(0,
+      Math.min(rawPts, CHARGE_SCORE_CAP - S.chargeScore));
   }
   if (!f.recorded) {
     f.recorded = true;
@@ -20728,13 +22909,18 @@ function decideResult() {
       cg.byType[mainType].a += 1;
       if (f.goal) cg.byType[mainType].s += 1;
       if (f.chargeGraze) { cg.graze += 1; S.chargeGrazeRun += 1; }
+      if (f.chargeChild) S.chargeChildUsed = true;
       S.chargeScore += f.chargePoints;
       S.chargeResults.push(f.chargePoints);
       S.chargeStreak = f.goal ? S.chargeStreak + 1 : 0;
       if (S.chargeStreak > S.chargeMaxStreakRun) S.chargeMaxStreakRun = S.chargeStreak;
       if (S.chargeStreak > cg.bestStreak) { cg.bestStreak = S.chargeStreak; cg.best = cg.bestStreak; }
-      if (S.chargeIdx === CHARGE_KICKS.length - 1 && S.chargeScore > cg.bestScore) {
-        cg.bestScore = S.chargeScore;
+      if (S.chargeIdx === CHARGE_KICKS.length - 1) {
+        if (S.chargeScore > cg.bestScore) cg.bestScore = S.chargeScore;
+        // 次ゲームで直前の主役の重みを半分にする。シードは記録にだけ残す
+        cg.prevStars = S.chargePlan ? S.chargePlan.stars.slice() : [];
+        cg.lastSeed = S.chargeSeed;
+        cg.plays = (cg.plays || 0) + 1;
       }
     } else {
       var zone = S.stats[f.practice ? 'practice' : 'main'][zoneKeyOf(S.place.x)];
@@ -21058,34 +23244,69 @@ function decideResult() {
         '%、カーブ上限' + Math.round(f.chargeQuality.curveCap * 100) + '%。';
     }
     var diagTxt;
+    var breakdown = [];
+    if (f.goal) {
+      breakdown.push((f.chargeGraze ? 'かすめ3点' : '成功2点') +
+        (f.chargeDouble ? '×2倍' : ''));
+      if (f.chargePlantBonus) breakdown.push('踏み込み+1点');
+    }
+    if (f.chargeReward > 0) {
+      breakdown.push((f.defense && f.defense.rewardName
+        ? f.defense.rewardName : '報酬') + '+' + f.chargeReward + '点');
+    }
+    if (f.chargeChild) breakdown.push('子供キャッチ+1点');
     if (f.failReason === 'overrun') {
       diagTxt = plantTxt;
     } else if (f.blocked && f.blockPlan) {
-      diagTxt = CHARGE_TYPES[f.blockPlan.defType].label + '守備にブロックされた。' +
-        'ボール高さ' + f.blockPlan.height.toFixed(1) + 'm、守備到達高' +
-        f.blockPlan.reachY.toFixed(1) + 'm、差' +
-        (f.blockPlan.height - f.blockPlan.reachY).toFixed(1) + 'm。' + plantTxt;
+      diagTxt = (f.blockPlan.failText ||
+        (CHARGE_TYPES[f.blockPlan.defType].label + '守備にブロックされた')) +
+        '。ボール高さ' + f.blockPlan.height.toFixed(1) + 'm' +
+        (f.blockPlan.reachY != null
+          ? '、到達高' + f.blockPlan.reachY.toFixed(1) + 'm' : '') +
+        '。' + plantTxt;
+      if (breakdown.length) diagTxt += ' ' + breakdown.join('・') + '。';
     } else if (f.goal) {
       diagTxt = (f.chargeGraze ? 'かすめ成功。' : '成功。') +
         (f.defense && isFinite(f.defense.minClear)
-          ? '守備の指先まで' + f.defense.minClear.toFixed(2) + 'm。' : '') + plantTxt;
+          ? '一番近い指先・縁まで' +
+            f.defense.minClear.toFixed(2) + 'm。' : '') +
+        breakdown.join('・') + '。' + plantTxt;
     } else {
       diagTxt = missDetail(f) + plantTxt;
+      if (breakdown.length) diagTxt += ' ' + breakdown.join('・') + '。';
     }
-    resultTitle.textContent = lastC ? '合計 ' + S.chargeScore + '点' : f.chargePoints + '点';
-    resultTitle.className = f.chargePoints >= 3 ? 'ok' : (f.chargePoints === 2 ? 'mid' : 'ng');
+    if (f.defense && f.defense.events && f.defense.events.length &&
+        f.failReason !== 'overrun') {
+      var evNames = [];
+      f.defense.events.forEach(function (ev) {
+        if (evNames.indexOf(ev.name) < 0) evNames.push(ev.name);
+      });
+      diagTxt += ' ' + evNames.join('、') + 'に当たった。';
+    }
+    if (!lastC && S.chargeStreak > 0 && S.chargeStreak % 3 === 0) {
+      diagTxt += ' 次の1本は基礎点2倍。';
+    }
+    resultTitle.textContent = lastC
+      ? '合計 ' + S.chargeScore + ' / ' + CHARGE_SCORE_CAP + '点'
+      : f.chargePoints + '点';
+    resultTitle.className = f.chargePoints >= 3 ? 'ok' : (f.chargePoints >= 1 ? 'mid' : 'ng');
     resultDetail.textContent = diagTxt;
     setResultBody(lastC
       ? resultWrap(runupResultNode(f, kickGrid(S.chargeResults, 3, 2)), [
           { k: '踏み込み', v: runupPlantLabel(f.runupElapsed || 0), wide: true },
+          { k: '合計', v: S.chargeScore + ' / ' + CHARGE_SCORE_CAP + '点' },
           { k: 'ベストスコア', v: S.stats.charge.bestScore + '点' },
           { k: '最大連続', v: S.chargeMaxStreakRun + '本' },
-          { k: 'かすめ', v: S.chargeGrazeRun + '回', wide: true }])
+          { k: 'かすめ', v: S.chargeGrazeRun + '回' },
+          { k: 'お祭り', v: festSeenCount(S.stats.charge.seen) +
+              ' / 50種', wide: true }])
       : resultWrap(runupResultNode(f), [
           { k: '踏み込み', v: runupPlantLabel(f.runupElapsed || 0), wide: true },
-          { k: '合計', v: S.chargeScore + '点' },
+          { k: '合計', v: S.chargeScore + ' / ' + CHARGE_SCORE_CAP + '点' },
           { k: '進行', v: (S.chargeIdx + 1) + '/10本' },
-          { k: '連続', v: S.chargeStreak + '本' },
+          { k: '連続', v: S.chargeStreak + '本' +
+              (S.chargeStreak > 0 && S.chargeStreak % 3 === 0
+                ? '（次2倍）' : '') },
           { k: 'ベストスコア', v: S.stats.charge.bestScore + '点' }]));
     if (lastC) {
       // 10本終了後は結果画面で止まる。自動で次のラウンドへは進まない
@@ -21466,19 +23687,22 @@ function animate() {
     applyEnvVisual(dt);
     // チャージ: 助走と守備の時計（判定と同じ決定的な式）
     if (S.charge) {
+      var chargeClock = 0;
       if (S.phase === 'aim') {
         checkChargeDeadlines(nowMs);
         if (S.phase === 'aim') {
-          updateDefenders(S.chargePhase === 'runup'
-            ? (nowMs - S.chargeRunupStart) / 1000 : 0);
+          chargeClock = S.chargePhase === 'runup'
+            ? (nowMs - S.chargeRunupStart) / 1000 : 0;
+          updateDefenders(chargeClock);
         }
       }
       if (S.phase !== 'aim' && S.flight) {
-        var defClock = S.flight.failReason
+        chargeClock = S.flight.failReason
           ? S.flight.chargeElapsed + (nowMs - (S.chargeFailAt || nowMs)) / 1000
           : S.flight.chargeElapsed + S.flight.t;
-        updateDefenders(defClock);
+        updateDefenders(chargeClock);
       }
+      updateFestival(chargeClock, nowMs);
     }
     updateRunupVis(nowMs, dt);
     updateFlags(elapsed, wind);
@@ -21774,7 +23998,44 @@ window.__conversionKick = {
   chargeGrazeClear: CHARGE_GRAZE_CLEAR,
   chargeDefenderPaths: chargeDefenderPaths,
   chargeDefenderPos: chargeDefenderPos,
+  chargeDefenderReachY: chargeDefenderReachY,
   simChargeDefense: simChargeDefense,
+  simChargeKick: simChargeKick,
+  chargePool: CHARGE_FEST_POOL,
+  chargePoolKinds: festSeenCount(CHARGE_FEST_POOL.map(function (d) {
+    return d.id;
+  })),
+  makeChargePlan: makeChargePlan,
+  chargeSafety: chargeSafety,
+  festSeenCount: festSeenCount,
+  chargePlanSummary: function () {
+    if (!S.chargePlan) return null;
+    return {
+      seed: S.chargeSeed,
+      stars: S.chargePlan.stars.slice(),
+      kicks: S.chargePlan.kicks.map(function (k) {
+        return {
+          idx: k.idx,
+          dist: Math.round(Math.hypot(k.place.x, k.place.z) * 10) / 10,
+          comp: k.comp.slice(),
+          remain: Math.round(k.defParams.remain * 100) / 100,
+          safety: k.safety ? {
+            rate: k.safety.rate, safeRoute: k.safety.safeRoute,
+            grazeRoute: k.safety.grazeRoute } : null,
+          attempts: k.attempts,
+          gimmicks: k.gimmicks.map(function (inst) {
+            return { id: inst.id, name: inst.def.name, role: inst.role,
+                     cat: inst.def.cat };
+          })
+        };
+      })
+    };
+  },
+  chargeGotoKick: function (idx) {
+    if (!S.charge) startCharge();
+    S.chargeIdx = Math.max(0, Math.min(9, Math.floor(idx) || 0));
+    setupChargeKick();
+  },
   chargeTypes: CHARGE_TYPES,
   chargeCompFor: chargeCompFor,
   chargeMainType: chargeMainType,
@@ -21851,6 +24112,11 @@ window.__conversionKick = {
                    firstTip: S.golfFlight.posture.firstTip,
                    rollDeg: S.golfFlight.posture.rollDeg } : null,
              charge: S.charge, chargeIdx: S.chargeIdx, chargeScore: S.chargeScore,
+             chargeSeed: S.chargeSeed,
+             chargeChildUsed: S.chargeChildUsed,
+             chargeSeenRun: S.chargeSeenRun.slice(),
+             chargeDoubleNext: S.chargeStreak > 0 &&
+               S.chargeStreak % 3 === 0,
              chargeResults: S.chargeResults.slice(), chargeStreak: S.chargeStreak,
              chargeMaxStreakRun: S.chargeMaxStreakRun, chargeGrazeRun: S.chargeGrazeRun,
              chargePhase: S.chargePhase, chargeArrival: S.chargeArrival,
@@ -21896,7 +24162,11 @@ window.__conversionKick = {
   },
   kick: function (aim, power, curve) { doKick({ aim: aim, power: power, curve: curve || 0, blur: 0 }, null); },
   // 検証用: 助走開始から elapsed 秒で蹴ったことにする（判定の決定性確認）
-  chargeKick: function (elapsed, aim, power, curve) {
+  chargeKick: function (elapsed, aim, power, curve, contactY) {
+    if (contactY != null) {
+      S.contact.y = Math.max(-1, Math.min(1, contactY));
+      drawPadDot();
+    }
     var now = performance.now();
     S.chargePhase = 'runup';
     S.chargeRunupStart = now - elapsed * 1000;
