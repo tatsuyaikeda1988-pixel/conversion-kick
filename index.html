@@ -334,7 +334,8 @@
   .vsHead .vsName { flex: 1; min-width: 0; font-size: 16px; font-weight: 900;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vsTabs { display: flex; gap: 6px; flex: 0 0 auto; }
-  .vsTab { min-height: 38px; padding: 5px 12px; border-radius: 9px; cursor: pointer;
+  .vsTab { min-height: 38px; padding: 5px 8px; border-radius: 9px; cursor: pointer;
+    white-space: nowrap;
     background: rgba(255,255,255,.07); color: #cfe3d4;
     border: 1.5px solid rgba(255,255,255,.35); font: inherit;
     font-size: 14px; font-weight: 800; }
@@ -347,8 +348,8 @@
   .vsCard canvas { display: block; width: 36px; height: 48px; margin: 0 auto;
     image-rendering: pixelated; }
   .vsCard .vsCardName { display: block; font-size: 10.5px; font-weight: 800;
-    line-height: 1.25; white-space: nowrap; overflow: hidden;
-    text-overflow: ellipsis; }
+    line-height: 1.25; min-height: 2.5em; word-break: keep-all;
+    overflow-wrap: anywhere; }
   .vsCard.sel0 { border-color: #ffffff; background: rgba(255,255,255,.18); }
   .vsCard.sel1 { border-color: #ff7a1a; background: rgba(255,122,26,.20); }
   .vsFoot { position: sticky; bottom: -14px; z-index: 3; background: #0a1710;
@@ -364,6 +365,21 @@
   .vsPrev.p0 .vsPrevName { color: #ffffff; }
   .vsPrev.p1 .vsPrevName { color: #ffb066; }
   .vsVs { font-size: 18px; font-weight: 900; color: #ffd34d; padding-bottom: 26px; }
+  /* 入口画面の対人キャラ表示: 現在の組み合わせ＋選択シートへの入口 */
+  .vsPairBtn { display: flex; align-items: center; gap: 6px; width: 100%;
+    min-height: 60px; padding: 6px 10px; border-radius: 12px; cursor: pointer;
+    background: rgba(255,255,255,.07); color: #fff;
+    border: 1.5px solid rgba(255,255,255,.45); font: inherit; text-align: left; }
+  .vsPairBtn:active { background: rgba(255,255,255,.16); }
+  .vsPairBtn canvas { display: block; width: 30px; height: 40px; flex: 0 0 auto;
+    image-rendering: pixelated; }
+  .vsPairBtn .vsPairName { flex: 1 1 auto; min-width: 0; font-size: 14px;
+    font-weight: 900; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .vsPairBtn .vsPairName.p1 { color: #ffb066; }
+  .vsPairBtn .vsPairVs { font-size: 13px; font-weight: 900; color: #ffd34d; }
+  .vsPairBtn .vsPairGo { margin-left: auto; font-size: 15px; font-weight: 900;
+    color: #ffd34d; white-space: nowrap; }
   #targetTurnDetail, #golfTurnDetail { white-space: pre-line; font-size: 15px; font-weight: 700;
     margin: 0 0 12px; line-height: 1.6; font-variant-numeric: tabular-nums; }
   /* 地面の的サブ画面: 右端の俯瞰図。操作は受け付けない */
@@ -710,6 +726,10 @@
 <div class="panel" id="golfSetupPanel" style="display:none">
   <h1 id="golfSetupTitle">ゴルフ</h1>
   <div id="golfSetupSpec"></div>
+  <div id="golfVersusWrap" style="display:none">
+    <div class="segLabel">キャラクター（人型8人・どうぶつ8体）</div>
+    <button class="vsPairBtn" id="btnGolfVersusPick" type="button"></button>
+  </div>
   <div class="segLabel">難易度</div>
   <div class="segRow" id="golfDiffRow"></div>
   <div class="segLabel">天候</div>
@@ -729,6 +749,10 @@
   <div id="targetCpuWrap">
     <div class="segLabel">CPU</div>
     <div id="targetCpuCharGrid"></div>
+  </div>
+  <div id="targetVersusWrap" style="display:none">
+    <div class="segLabel">キャラクター（人型8人・どうぶつ8体）</div>
+    <button class="vsPairBtn" id="btnTargetVersusPick" type="button"></button>
   </div>
   <button class="bigBtn" id="btnTargetStart" type="button" style="margin-top:14px">始める</button>
   <button class="menuBtn" id="btnTargetBack" type="button">戻る</button>
@@ -751,7 +775,7 @@
 </div>
 
 <div class="panel" id="versusPanel" style="display:none">
-  <h1>キャラクター</h1>
+  <h1>キャラクターを選ぶ</h1>
   <div id="vsRow0"></div>
   <div id="vsRow1"></div>
   <div class="vsFoot">
@@ -10845,12 +10869,15 @@ var versusSelectCtx = null;
 function versusTabOf(key) {
   return versusCharDef(key).human ? 'human' : 'animal';
 }
-function openVersusSelect(backFn, startFn) {
+function openVersusSelect(backFn, startFn, startLabel, initialChars) {
+  var sel = versusSanitizeChars(initialChars || S.versusChars);
   versusSelectCtx = { back: backFn, start: startFn,
-    sel: S.versusChars.slice(),
-    tab: [versusTabOf(S.versusChars[0]), versusTabOf(S.versusChars[1])] };
+    sel: sel,
+    tab: [versusTabOf(sel[0]), versusTabOf(sel[1])] };
   hidePanels();
   resultPanel.style.display = 'none';
+  document.getElementById('btnVersusStart').textContent =
+    startLabel || '始める';
   renderVersusSelect();
   var panel = document.getElementById('versusPanel');
   panel.style.display = 'block';
@@ -10868,7 +10895,7 @@ function renderVersusSelect() {
     head.appendChild(makeEl('span', 'vsName',
       versusCharDef(ctx.sel[owner]).name));
     var tabs = makeEl('div', 'vsTabs');
-    [['human', '人型'], ['animal', 'どうぶつ']].forEach(function (t) {
+    [['human', '人型8人'], ['animal', 'どうぶつ8体']].forEach(function (t) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'vsTab' + (ctx.tab[owner] === t[0] ? ' active' : '');
@@ -10937,6 +10964,27 @@ function versusDrawTurnChar(canvasId, owner) {
   var g = cv.getContext('2d');
   g.clearRect(0, 0, 72, 96);
   g.drawImage(versusCharCanvas(S.versusChars[owner], owner, 'stand', 0), 0, 0);
+}
+// 入口画面（的あて・ゴルフ設定）の対人キャラ表示。押すと選択シートが開く
+function renderVersusPairBtn(btnId, chars) {
+  var btn = document.getElementById(btnId);
+  if (!btn) return;
+  var pair = versusSanitizeChars(chars || S.versusChars);
+  btn.innerHTML = '';
+  [0, 1].forEach(function (owner) {
+    if (owner === 1) btn.appendChild(makeEl('span', 'vsPairVs', 'VS'));
+    var cv = document.createElement('canvas');
+    cv.width = 72; cv.height = 96;
+    cv.getContext('2d').drawImage(
+      versusCharCanvas(pair[owner], owner, 'stand', 0), 0, 0);
+    btn.appendChild(cv);
+    btn.appendChild(makeEl('span', 'vsPairName p' + owner,
+      (owner + 1) + 'P ' + versusCharDef(pair[owner]).name));
+  });
+  btn.appendChild(makeEl('span', 'vsPairGo', '選ぶ ›'));
+  btn.setAttribute('aria-label', 'キャラクターを選ぶ（1P ' +
+    versusCharDef(pair[0]).name + '・2P ' +
+    versusCharDef(pair[1]).name + '）');
 }
 
 function golfShapeMesh(hole, sh, mat, y, grow) {
@@ -12889,8 +12937,11 @@ function startGolfCourse(ci, resume, diffKey, opts) {
     S.golfCpuEquip = golfCpuCharDef(S.golfCpuChar).equip;
     S.golfShotIndex = progress.shotIndex;
     if (S.golfMode === 'pvp') {
-      S.versusChars = versusSanitizeChars(
+      // 再開前に選び直した場合はその組み合わせで続ける
+      S.versusChars = versusSanitizeChars(opts.versusChars ||
         [progress.players[0].char, progress.players[1].char]);
+      progress.players[0].char = S.versusChars[0];
+      progress.players[1].char = S.versusChars[1];
     }
     S.golfPlayerContactY = progress.contactY;
     S.contact.y = progress.contactY;
@@ -13334,17 +13385,47 @@ function openGolfSetup(ci, seedOverride, opts) {
   panel.style.display = 'block';
   panel.scrollTop = 0;
 }
+// 設定画面で表示・選択の初期値にする対人キャラ。続きが対人で未選択なら
+// 続きに保存された組み合わせ、それ以外は前回の選択
+function golfSetupVersusChars(setup, progress) {
+  if (progress && progress.mode === 'pvp' && !setup.charsPicked) {
+    return versusSanitizeChars(
+      [progress.players[0].char, progress.players[1].char]);
+  }
+  return S.versusChars.slice();
+}
+function golfSetupBackToPanel() {
+  renderGolfSetup();
+  document.getElementById('golfSetupPanel').style.display = 'block';
+}
 function golfSetupStartFresh() {
   var setup = S.golfSetup;
   if (!setup) return;
-  if (S.golfModeSel === 'pvp') {
-    openVersusSelect(function () {
-      renderGolfSetup();
-      document.getElementById('golfSetupPanel').style.display = 'block';
-    }, golfSetupStartFreshNow);
+  // 設定画面で選び済みならそのまま開始。未選択なら開始前に選択シート
+  if (S.golfModeSel === 'pvp' && !setup.charsPicked) {
+    openVersusSelect(golfSetupBackToPanel, golfSetupStartFreshNow);
     return;
   }
   golfSetupStartFreshNow();
+}
+// 続きから: 対人の続きも再開前にキャラを選べる（未選択ならシートを出す）
+function golfSetupResume() {
+  var setup = S.golfSetup;
+  if (!setup) return;
+  var progress = setup.random8 ? S.stats.golf.random8.progress
+    : golfCourseStats(setup.course).progress2;
+  if (progress && progress.mode === 'pvp' && !setup.charsPicked) {
+    openVersusSelect(golfSetupBackToPanel, golfSetupResumeNow, '始める',
+      golfSetupVersusChars(setup, progress));
+    return;
+  }
+  golfSetupResumeNow();
+}
+function golfSetupResumeNow() {
+  var setup = S.golfSetup;
+  if (!setup) return;
+  startGolfCourse(setup.course, true, null,
+    { random8: !!setup.random8, versusChars: S.versusChars.slice() });
 }
 function golfSetupStartFreshNow() {
   var setup = S.golfSetup;
@@ -13382,8 +13463,17 @@ function renderGolfSetup() {
     (specMode === 'cpu'
       ? golfCpuCharDef(setupProgress ? setupProgress.cpuChar : S.golfCpuSel).name + 'と対戦'
       : specMode === 'pvp'
-        ? '対人（1P ' + versusCharName(0) + '・2P ' + versusCharName(1) + '）'
+        ? '対人'
         : 'ひとり');
+  // 対人は開始前に必ずキャラを選ぶ。現在の組み合わせと選択入口を出す
+  var showVersusPick = S.golfModeSel === 'pvp' ||
+    (setupProgress && setupProgress.mode === 'pvp');
+  document.getElementById('golfVersusWrap').style.display =
+    showVersusPick ? '' : 'none';
+  if (showVersusPick) {
+    renderVersusPairBtn('btnGolfVersusPick',
+      golfSetupVersusChars(setup, setupProgress));
+  }
   golfSegRow('golfDiffRow', GOLF_DIFFS, S.golfDiffSel, function (key) {
     S.golfDiffSel = key;
     saveSelections();
@@ -14933,6 +15023,16 @@ function golfCourseEnd() {
           { mode: 'pvp', weatherMode: pWMode, equip: pEquip,
             random8: pRandom8, versusChars: pChars });
       }, [
+        { label: 'キャラを変えてもう一度', fn: function () {
+            openVersusSelect(function () {
+              resultPanel.style.display = 'flex';
+            }, function () {
+              startGolfCourse(ci, false, diffKey,
+                { mode: 'pvp', weatherMode: pWMode, equip: pEquip,
+                  random8: pRandom8,
+                  versusChars: S.versusChars.slice() });
+            }, '始める', pChars);
+          } },
         { label: 'コース選択', fn: leaveGolfToCourseSelect },
         { label: 'ホーム', fn: goHome }
       ], pBody);
@@ -16851,6 +16951,7 @@ function targetPlayerName(turn) {
   if (S.targetMode === 'pvp') return (turn + 1) + 'P';
   return '';
 }
+var targetCharsPicked = false; // 的あて入口で対人キャラを選び済みか
 function openTargetPanel() {
   hidePanels();
   resultPanel.style.display = 'none';
@@ -16864,6 +16965,11 @@ function openTargetPanel() {
     });
   document.getElementById('targetCpuWrap').style.display =
     S.targetModeSel === 'cpu' ? '' : 'none';
+  document.getElementById('targetVersusWrap').style.display =
+    S.targetModeSel === 'pvp' ? '' : 'none';
+  if (S.targetModeSel === 'pvp') {
+    renderVersusPairBtn('btnTargetVersusPick');
+  }
   if (S.targetModeSel === 'cpu') {
     renderCpuCharGrid('targetCpuCharGrid', S.targetCpuSel, function (key) {
       S.targetCpuSel = key;
@@ -17647,7 +17753,16 @@ function startCustomPractice() {
   hideTargetScene();
   beginAim();
 }
-$('btnTargetMenu').addEventListener('click', function () { this.blur(); audio(); openTargetPanel(); });
+$('btnTargetMenu').addEventListener('click', function () {
+  this.blur(); audio(); targetCharsPicked = false; openTargetPanel();
+});
+$('btnTargetVersusPick').addEventListener('click', function () {
+  this.blur(); audio();
+  openVersusSelect(openTargetPanel, function () {
+    targetCharsPicked = true;
+    openTargetPanel();
+  }, '決定');
+});
 $('btnTargetBack').addEventListener('click', function () {
   this.blur();
   hidePanels();
@@ -17656,7 +17771,8 @@ $('btnTargetBack').addEventListener('click', function () {
 });
 $('btnTargetStart').addEventListener('click', function () {
   this.blur(); audio();
-  if (S.targetModeSel === 'pvp') {
+  // 入口で選び済みならそのまま開始。未選択なら開始前に選択シート
+  if (S.targetModeSel === 'pvp' && !targetCharsPicked) {
     openVersusSelect(openTargetPanel, function () {
       startTarget('pvp', S.targetCpuSel, S.versusChars.slice());
     });
@@ -17705,11 +17821,21 @@ $('btnGolfSetupStart').addEventListener('click', function () {
   var setup = S.golfSetup;
   if (!setup) return;
   if (setup.progress) {
-    startGolfCourse(setup.course, true, null,
-      { random8: !!setup.random8 });
+    golfSetupResume();
   } else {
     golfSetupStartFresh();
   }
+});
+$('btnGolfVersusPick').addEventListener('click', function () {
+  this.blur(); audio();
+  var setup = S.golfSetup;
+  if (!setup) return;
+  var progress = setup.random8 ? S.stats.golf.random8.progress
+    : golfCourseStats(setup.course).progress2;
+  openVersusSelect(golfSetupBackToPanel, function () {
+    setup.charsPicked = true;
+    golfSetupBackToPanel();
+  }, '決定', golfSetupVersusChars(setup, progress));
 });
 $('btnGolfCam').addEventListener('click', function () {
   this.blur(); audio();
@@ -18729,11 +18855,24 @@ function decideResult() {
       btnPractice.style.display = 'block';
       btnPractice.onclick = function () {
         btnPractice.blur(); clearTargetMatch(); S.target = false;
+        targetCharsPicked = false;
         hideTargetScene(); postGroup.visible = true; openTargetPanel();
       };
       btnSub2.textContent = 'ホームへ';
       btnSub2.style.display = 'block';
       btnSub2.onclick = function () { btnSub2.blur(); goHome(); };
+      if (finishedMode === 'pvp') {
+        btnSub3.textContent = 'キャラを変えてもう一度';
+        btnSub3.style.display = 'block';
+        btnSub3.onclick = function () {
+          btnSub3.blur();
+          openVersusSelect(function () {
+            resultPanel.style.display = 'flex';
+          }, function () {
+            startTarget('pvp', finishedChar, S.versusChars.slice());
+          });
+        };
+      }
     } else {
       resultTitle.textContent = targetPlayerName(S.targetTurn) +
         (S.targetMode === 'pvp'
