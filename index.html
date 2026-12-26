@@ -347,6 +347,8 @@
     #practiceBar { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 102px); }
     #hudPlace { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 52px); font-size: 13px; }
     body.chargeMode #hudPlace { left: 10px; transform: none; max-width: calc(100vw - 178px); text-align: left; font-size: 12px; }
+    body.golfMode #hudPlace { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 104px); }
+    #hudScore { font-size: 13px; max-width: calc(100vw - 100px); box-sizing: border-box; }
     #btnRunup { bottom: calc(252px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
     #pad { width: 96px; height: 126px; }
     #hint { bottom: calc(196px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); font-size: 14px; }
@@ -5509,13 +5511,13 @@ var GOLF_VALLEY_HOLES = [
       { shape: 'rect', u1: 58, u2: 86, v1: -13, v2: 13, type: 'fairway', h: 4 },
       { shape: 'rect', u1: 52, u2: 58, v1: -8, v2: 8, type: 'steps', h1: 2, h2: 4 },
       { shape: 'rect', u1: 50, u2: 86, v1: -18, v2: 18, type: 'rough', h: 2 },
-      { shape: 'rect', u1: 38, u2: 47, v1: -14, v2: -3, type: 'fairway', h: 1 },
-      { shape: 'rect', u1: 34, u2: 50, v1: -26, v2: 26, type: 'water', h: 0 },
+      { shape: 'rect', u1: 37, u2: 48, v1: -15, v2: 0, type: 'fairway', h: 1 },
+      { shape: 'rect', u1: 36, u2: 48, v1: -26, v2: 26, type: 'water', h: 0 },
       { shape: 'rect', u1: -8, u2: 34, v1: -13, v2: 13, type: 'fairway', h: 0 },
       { shape: 'rect', u1: -10, u2: 86, v1: -26, v2: 26, type: 'rough', h: 0 }
     ],
     walls: [],
-    windBands: [{ y1: 0, y2: 5, du: 0, dv: 5 }, { y1: 5, y2: 99, du: 0, dv: -6 }],
+    windBands: [{ y1: 0, y2: 5, du: 0, dv: 4 }, { y1: 5, y2: 99, du: 0, dv: -5 }],
     flagWinds: [0, 0, 1, 1],
     dyn: [
       { type: 'sprite', kind: 'gull', label: 'カモメ', axis: 'v', u: 42,
@@ -5576,7 +5578,7 @@ var GOLF_VALLEY_HOLES = [
     center: [[0, 0], [48, -6], [106, -12], [132, -4], [148, 0]], fairwayW: 22,
     water: [], mud: [],
     bunker: [{ u: 66, v: -10, ru: 4.5, rv: 3.2 }, { u: 136, v: 9, ru: 4, rv: 3 },
-             { u: 84, v: -6.6, ru: 4.5, rv: 3.6, branchDrop: true }],
+             { u: 90, v: 0, ru: 4.5, rv: 3.6, branchDrop: true }],
     slope: [],
     land: [
       { shape: 'rect', u1: 120, u2: 148, v1: -14, v2: 14, type: 'fairway', h: 4 },
@@ -5589,10 +5591,10 @@ var GOLF_VALLEY_HOLES = [
     ],
     walls: [],
     branch: { u1: 92, u2: 120, hazard: 'water', shortcutType: 'fairway',
-              detourType: 'fairway', shortcutV: 9, detourV: -12,
-              shortcutHalf: 2.4, detourHalf: 6.5, shortcutH: 4, detourH: 4,
-              hazardH: 0, drop: { u: 84, v: -6.6 } },
-    waterfall: { u1: 100, u2: 108, v1: 4, v2: 14, top: 13, push: 16 },
+              detourType: 'fairway', shortcutV: 7, detourV: -12,
+              shortcutHalf: 4.6, detourHalf: 6.5, shortcutH: 4, detourH: 4,
+              hazardH: 0, drop: { u: 90, v: 0 } },
+    waterfall: { u1: 100, u2: 108, v1: 5, v2: 13, top: 13, push: 20 },
     windBands: [{ y1: 0, y2: 6, du: 0, dv: -5 }, { y1: 6, y2: 99, du: 0, dv: 6 }],
     flagWinds: [0, 1, 1, 1],
     dyn: [
@@ -5612,21 +5614,21 @@ var GOLF_VALLEY_HOLES = [
   },
   { // H4 ダムの放水口（水流の着地帯は転がりが伸びる）
     L: 88, par: 3, wx: -3.7, wz: 0, rain: 0, night: 0, cloud: 0.4,
-    valleyCourse: true, goalH: 8,
+    valleyCourse: true, goalH: 6,
     center: [[0, 0], [88, 0]], fairwayW: 22,
     water: [], mud: [],
     bunker: [{ u: 72, v: -11, ru: 4, rv: 3 }],
     slope: [{ u1: 60, u2: 78, v1: -8, v2: 8, du: 2.6, dv: 0 }],
     land: [
-      { shape: 'rect', u1: 60, u2: 78, v1: -8, v2: 8, type: 'flow', h: 8 },
-      { shape: 'rect', u1: 44, u2: 88, v1: -15, v2: 15, type: 'fairway', h: 8 },
-      { shape: 'rect', u1: 28, u2: 44, v1: 10, v2: 18, type: 'steps', h1: 0, h2: 8 },
+      { shape: 'rect', u1: 60, u2: 78, v1: -8, v2: 8, type: 'flow', h: 6 },
+      { shape: 'rect', u1: 44, u2: 88, v1: -15, v2: 15, type: 'fairway', h: 6 },
+      { shape: 'rect', u1: 28, u2: 44, v1: 8, v2: 18, type: 'steps', h1: 0, h2: 6 },
       { shape: 'rect', u1: 18, u2: 44, v1: -22, v2: -9, type: 'water', h: 0 },
       { shape: 'rect', u1: -8, u2: 30, v1: -13, v2: 13, type: 'fairway', h: 0 },
       { shape: 'rect', u1: -10, u2: 88, v1: -26, v2: 26, type: 'rough', h: 0 }
     ],
     walls: [
-      { u1: 43, u2: 44, v1: -15, v2: 10, h: 8, baseH: 0, color: 0x9aa4a8, roof: 0x6a7478 }
+      { u1: 43, u2: 44, v1: -15, v2: 8, h: 6, baseH: 0, color: 0x9aa4a8, roof: 0x6a7478 }
     ],
     windBands: [{ y1: 0, y2: 9, du: 3, dv: 3 }, { y1: 9, y2: 99, du: -2, dv: -7 }],
     flagWinds: [0, 0, 1, 1],
@@ -5653,7 +5655,7 @@ var GOLF_VALLEY_HOLES = [
     bunker: [{ u: 108, v: -9, ru: 4.5, rv: 3.2 }],
     slope: [],
     land: [
-      { shape: 'rect', u1: 62, u2: 84, v1: -2, v2: 2, type: 'fairway', h: 4, deck: true },
+      { shape: 'rect', u1: 62, u2: 84, v1: -2.6, v2: 2.6, type: 'fairway', h: 4, deck: true },
       { shape: 'rect', u1: 90, u2: 98, v1: 11, v2: 19, type: 'steps', h1: 0, h2: 2 },
       { shape: 'rect', u1: 96, u2: 122, v1: -14, v2: 14, type: 'fairway', h: 2 },
       { shape: 'rect', u1: 84, u2: 96, v1: -8, v2: 8, type: 'steps', h1: 4, h2: 2 },
@@ -5661,12 +5663,12 @@ var GOLF_VALLEY_HOLES = [
       { shape: 'rect', u1: 28, u2: 40, v1: -8, v2: 8, type: 'steps', h1: 6, h2: 4 },
       { shape: 'rect', u1: -8, u2: 28, v1: -13, v2: 13, type: 'fairway', h: 6 },
       { shape: 'rect', u1: 56, u2: 90, v1: 11, v2: 21, type: 'rough', h: 0 },
-      { shape: 'rect', u1: 58, u2: 88, v1: -26, v2: 26, type: 'water', h: 0 },
+      { shape: 'rect', u1: 60, u2: 86, v1: -26, v2: 26, type: 'water', h: 0 },
       { shape: 'rect', u1: -10, u2: 122, v1: -26, v2: 26, type: 'rough', h: 0 }
     ],
     walls: [
-      { u1: 62, u2: 84, v1: 2, v2: 2.35, h: 1.0, baseH: 4, color: 0x7a5a38, roof: 0x5a4028 },
-      { u1: 62, u2: 84, v1: -2.35, v2: -2, h: 1.0, baseH: 4, color: 0x7a5a38, roof: 0x5a4028 }
+      { u1: 62, u2: 84, v1: 2.6, v2: 2.95, h: 1.0, baseH: 4, color: 0x7a5a38, roof: 0x5a4028 },
+      { u1: 62, u2: 84, v1: -2.95, v2: -2.6, h: 1.0, baseH: 4, color: 0x7a5a38, roof: 0x5a4028 }
     ],
     windBands: [{ y1: 0, y2: 7, du: 0, dv: 6 }, { y1: 7, y2: 99, du: 0, dv: -5 }],
     flagWinds: [0, 0, 0, 0],
@@ -5703,7 +5705,7 @@ var GOLF_VALLEY_HOLES = [
       { shape: 'rect', u1: 72, u2: 84, v1: -16, v2: -8, type: 'steps', h1: 0, h2: 6 },
       { shape: 'rect', u1: 72, u2: 84, v1: -8, v2: 8, type: 'steps', h1: 0, h2: 3 },
       { shape: 'rect', u1: 54, u2: 72, v1: -14, v2: 14, type: 'fairway', h: 0 },
-      { shape: 'rect', u1: 42, u2: 52, v1: 2, v2: 13, type: 'fairway', h: 1 },
+      { shape: 'rect', u1: 41, u2: 53, v1: 0, v2: 14, type: 'fairway', h: 1 },
       { shape: 'rect', u1: 36, u2: 54, v1: -26, v2: 26, type: 'water', h: 0 },
       { shape: 'rect', u1: -8, u2: 36, v1: -13, v2: 13, type: 'fairway', h: 0 },
       { shape: 'rect', u1: -10, u2: 176, v1: -26, v2: 26, type: 'rough', h: 0 }
@@ -5711,10 +5713,10 @@ var GOLF_VALLEY_HOLES = [
     walls: [],
     branch: { u1: 118, u2: 148, hazard: 'water', shortcutType: 'fairway',
               detourType: 'fairway', shortcutV: -9, detourV: 14,
-              shortcutHalf: 2.6, detourHalf: 6.5, shortcutH: 6, detourH: 3,
+              shortcutHalf: 3.2, detourHalf: 6.5, shortcutH: 6, detourH: 3,
               hazardH: 0, drop: { u: 110, v: 7.7 } },
-    waterfall: { u1: 128, u2: 136, v1: -15, v2: -4, top: 14, push: 16 },
-    windBands: [{ y1: 0, y2: 8, du: 0, dv: -6 }, { y1: 8, y2: 99, du: 0, dv: 7 }],
+    waterfall: { u1: 128, u2: 136, v1: -15, v2: -4, top: 14, push: 24 },
+    windBands: [{ y1: 0, y2: 8, du: 0, dv: -5 }, { y1: 8, y2: 99, du: 0, dv: 6 }],
     flagWinds: [0, 0, 1, 1],
     dyn: [
       { type: 'sprite', kind: 'gull', label: 'カモメ', axis: 'v', u: 133,
@@ -7267,8 +7269,8 @@ function golfDynBoxes(dyn, t, diffKey, hole) {
       var bcv = dyn.v + Math.cos(ang) * dyn.bladeR * 0.58;
       var bcy = baseH + dyn.hubH + Math.sin(ang) * dyn.bladeR * 0.58;
       wmBoxes.push({ u1: dyn.u - 0.32, u2: dyn.u + 0.32,
-                     v1: bcv - dyn.bladeR * 0.34, v2: bcv + dyn.bladeR * 0.34,
-                     y0: bcy - dyn.bladeR * 0.34, h: bcy + dyn.bladeR * 0.34 });
+                     v1: bcv - dyn.bladeR * 0.27, v2: bcv + dyn.bladeR * 0.27,
+                     y0: bcy - dyn.bladeR * 0.27, h: bcy + dyn.bladeR * 0.27 });
     }
     return wmBoxes;
   }
@@ -8105,6 +8107,7 @@ function golfCpuPlan(opts) {
   // 最終ホールの分岐: 近道か迂回か（キャラとスコアで決まる。打数で再挑戦はしない）
   var route = opts.route || null;
   if (hole.branch && ball.u < hole.branch.u1 - 6 &&
+      hole.branch.u1 - ball.u <= 60 &&
       (opts.strokes || 0) <= 2) {
     if (!route) {
       var routeRng = mulberry((opts.seed >>> 0) ^
@@ -12927,7 +12930,7 @@ function refreshHUD() {
     var hole = golfHole();
     var holes = golfCourseHoles();
     var curRef = golfCurrentRef();
-    elStreak.textContent = golfRoundName() +
+    elStreak.textContent = (S.golfRandom8 ? 'ランダム8' : golfRoundName()) +
       '（' + golfDiffDef(S.golfDiff).label + '） ' +
       (S.golfExtra ? '延長' : 'H' + (S.golfHole + 1) + '/' + holes.length) +
       (S.golfRandom8
