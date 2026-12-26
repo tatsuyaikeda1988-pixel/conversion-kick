@@ -1,0 +1,16 @@
+{
+  "guarded_path_prefixes": [],
+  "guarded_files": [
+    "index.html"
+  ],
+  "guarded_suffixes": [
+    ".html",
+    ".css",
+    ".js"
+  ],
+  "council_prefix": "docs/council/",
+  "approval_prefix": "docs/approvals/",
+  "ignored_names": [
+    "TEMPLATE.md"
+  ]
+}
