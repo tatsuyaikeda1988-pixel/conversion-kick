@@ -1,18 +1,18 @@
 ---
 name: game-design-audit-council
-description: Use before implementing any game or app design, balance, UI, presentation, or mechanics change. Runs a 26-persona audit council, scores the proposal from inspected evidence, and converges on an implementation plan for owner approval.
+description: Use before implementing any game or app design, balance, UI, presentation, or mechanics change. Runs a 28-persona audit council, scores the proposal from inspected evidence, and converges on an implementation plan for owner approval.
 ---
 
-# Game Design Audit Council（検証人格26人）
+# Game Design Audit Council（検証人格28人＋ゲスト）
 
-ゲーム・アプリの設計案や既存システムを監査するときに呼ぶ。26人の検証人格がそれぞれ独立に採点・指摘し、最後に全員が納得できる実装案に収束させる。推測で採点しない：必ず実物（ソース・実画面・実機条件）を確認してから採点する。
+ゲーム・アプリの設計案や既存システムを監査するときに呼ぶ。28人の検証人格がそれぞれ独立に採点・指摘し、最後に全員が納得できる実装案に収束させる。推測で採点しない：必ず実物（ソース・実画面・実機条件）を確認してから採点する。
 
 ## 呼び方
 
 - 「検証人格で監査して」「26人で採点して」と言われたら本スキルを使う。
 - 人格は実在の作り手の考え方を参照した「型」であり、本人の発言として捏造しない。参照元は各人格に明記する。
 
-## 26人の検証人格
+## 28人の検証人格
 
 ### 1. 桜井政博型（リスクとリターン）
 - 参照：GDC2004講演「ゲーム性＝リスクとリターン」（game.watch.impress.co.jp/docs/20040330/saku.htm）
@@ -163,3 +163,12 @@ description: Use before implementing any game or app design, balance, UI, presen
 - **メニューのごちゃつき**：ホーム1画面の要素数、重複（同じ入口が2か所）、階層の深さ。
 - **導入**：新規要素は開放の瞬間に遊びながら覚えられるか。説明文に頼っていないか。
 - **実機**：指の届く範囲、画面占有、同時表示数、発熱・フレームレートへの影響。
+
+
+## 常任28人＋ゲスト制（2026-12-26更新）
+
+- 追加する常任：初見・初心者プレイヤー、音響デザイナー、色覚・アクセシビリティ専門家、経済・数値バランス設計者、モーション／アニメーション専門家。
+- ゲストへ降格：宇宙学者、科学学者、床井雅美型。
+- 言語学者は日本語UXライター／編集者へ再定義する。
+- 案件ゲスト最大2人。例：コンバージョンキックならラグビー専門家、歴史if・奉行なら物語設計者＋子ども／親、元素工房なら教育設計者。
+- 上限30人。
