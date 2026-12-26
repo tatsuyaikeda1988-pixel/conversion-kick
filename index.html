@@ -7228,7 +7228,17 @@ function golfDynState(dyn, t, diffKey) {
   }
   return null;
 }
-// 判定用の箱（uv座標）: cross は1つ、gate は左右パネル2つ
+/* 判定用の箱（uv座標）。描画と判定の対応（全8コース48ホール共通の仕組み）:
+   cross 船=船体＋船首まで箱（マストは細いので無し）／gate 門=左右パネル＋両端の支柱／
+   sprite=絵より少し小さい箱（動物・衛兵像・干し草は soft で柔らかく止まる。
+     ゴーレム・骸骨・荷車・トロッコ・路面電車・バスは硬く決定論的に反射。
+     飛ぶものは flyY の高さだけに箱があり下は通れる。路面電車の信号柱・信号機も箱）／
+   portcullis 格子門=格子（鋲の先まで）＋両脇の塔・屋根＋上部の梁／
+   bridge 跳ね橋=上がった床＋下りている間の手すり＋向こう岸の塔・屋根（鎖は細いので無し）／
+   windmill 風車=塔＋屋根＋帆4枚（帆の面の位置に合わせる）／
+   lift 昇降機=床は地形判定＋四隅の枠柱＋上部の梁（ケーブルは細いので無し）／
+   steam 蒸気・waterfall 滝=気体・水幕なので固体判定なし（上昇気流・押し下げの効果判定あり）／
+   tide 潮位=海面の地形判定。旗の竿・松明の炎・雲・痕跡・影は細い／気体／平面なので無し。 */
 function golfDynBaseH(hole, dyn, st) {
   if (!hole || !golfHeightCourse(hole)) return 0;
   var u = st && st.u != null ? st.u : dyn.u;
@@ -7241,50 +7251,124 @@ function golfDynBoxes(dyn, t, diffKey, hole) {
   if (!st) return [];
   var baseH = golfDynBaseH(hole, dyn, st);
   if (dyn.type === 'cross') {
+    // 船首は進行方向へ船体より張り出すので、その分まで箱を伸ばす
+    var stern = dyn.len * 0.44, bow = dyn.len / 2 + 2.0;
     return [{ u1: dyn.u - dyn.beam * 0.44, u2: dyn.u + dyn.beam * 0.44,
-              v1: st.v - dyn.len * 0.44, v2: st.v + dyn.len * 0.44, h: dyn.h * 0.92 }];
+              v1: st.v - (st.dir > 0 ? stern : bow),
+              v2: st.v + (st.dir > 0 ? bow : stern), h: dyn.h * 0.92 }];
   }
   if (dyn.type === 'sprite') {
-    // 判定は見た目より少し小さい。動物（soft）は柔らかく止まる。
-    // 飛ぶもの（ドラゴン）は flyY の高さに判定があり、下は通れる
-    return [{ u1: st.u - dyn.halfU, u2: st.u + dyn.halfU,
+    // 判定は見た目より少し小さい。動物・像（soft）は柔らかく止まる。
+    // 飛ぶもの（ドラゴン・カモメ・コウモリ）は flyY の高さに判定があり、下は通れる
+    var softKinds = { dragon: 1, gull: 1, bat: 1, guard: 1, haybale: 1 };
+    var boxes = [{ u1: st.u - dyn.halfU, u2: st.u + dyn.halfU,
               v1: st.v - dyn.halfV, v2: st.v + dyn.halfV,
               y0: baseH + (dyn.flyY || 0),
               h: baseH + (dyn.flyY || 0) + dyn.h * 0.92,
-              soft: !!dyn.soft }];
+              soft: !!dyn.soft || !!softKinds[dyn.kind] }];
+    if (dyn.signal) {
+      // 路面電車の信号: 竿と信号機の箱（描画位置 u-8, v=11.5）
+      boxes.push({ u1: dyn.u - 8.08, u2: dyn.u - 7.92,
+                   v1: 11.42, v2: 11.58, y0: 0, h: 4.35 });
+      boxes.push({ u1: dyn.u - 8.18, u2: dyn.u - 7.82,
+                   v1: 10.65, v2: 12.35, y0: 4.02, h: 4.68 });
+    }
+    return boxes;
   }
   if (dyn.type === 'portcullis') {
-    // 格子の判定は下端から上端まで。下端より下は通れる
-    return [{ u1: dyn.u - dyn.thick / 2, u2: dyn.u + dyn.thick / 2,
+    // 格子の判定は鋲の先から上端まで。下端より下は通れる。
+    // 両脇の塔・屋根と上部の梁も描画通りに当たる
+    var portBoxes = [{ u1: dyn.u - dyn.thick / 2, u2: dyn.u + dyn.thick / 2,
               v1: -dyn.halfW, v2: dyn.halfW,
-              y0: baseH + st.bottom, h: baseH + dyn.topH }];
+              y0: baseH + Math.max(0, st.bottom - 0.45),
+              h: baseH + dyn.topH },
+            { u1: dyn.u - 0.85, u2: dyn.u + 0.85,
+              v1: -dyn.halfW - 1.55, v2: dyn.halfW + 1.55,
+              y0: baseH + dyn.topH, h: baseH + dyn.topH + 1.5 }];
+    [-1, 1].forEach(function (side) {
+      var tv = side * (dyn.halfW + 1.2);
+      portBoxes.push({ u1: dyn.u - 1.35, u2: dyn.u + 1.35,
+                       v1: tv - 1.35, v2: tv + 1.35,
+                       y0: baseH, h: baseH + dyn.topH + 2.0 });
+      portBoxes.push({ u1: dyn.u - 1.5, u2: dyn.u + 1.5,
+                       v1: tv - 1.5, v2: tv + 1.5,
+                       y0: baseH + dyn.topH + 2.2,
+                       h: baseH + dyn.topH + 4.4 });
+    });
+    return portBoxes;
   }
   if (dyn.type === 'bridge') {
-    // 上がった床の判定（斜めの床を箱で近似）。下りている間は判定なし
-    if (st.lift <= 0.12) return [];
-    return [{ u1: dyn.hingeU - dyn.len * (1 - st.lift * 0.85),
+    // 向こう岸の塔・屋根は常に当たる。床は上がった時だけ箱で近似し、
+    // 下りている間は両側の手すりだけが当たる（床の上は地形判定で転がる）
+    var bridgeBoxes = [];
+    [-1, 1].forEach(function (side) {
+      var tv2 = side * (dyn.halfW + 1.6);
+      bridgeBoxes.push({ u1: dyn.hingeU + 1.2 - 1.25,
+                         u2: dyn.hingeU + 1.2 + 1.25,
+                         v1: tv2 - 1.25, v2: tv2 + 1.25, y0: 0, h: 8.3 });
+      bridgeBoxes.push({ u1: dyn.hingeU + 1.2 - 1.5,
+                         u2: dyn.hingeU + 1.2 + 1.5,
+                         v1: tv2 - 1.5, v2: tv2 + 1.5, y0: 8.5, h: 10.6 });
+    });
+    if (st.lift <= 0.12) {
+      [-1, 1].forEach(function (side) {
+        var rv = side * (dyn.halfW - 0.15);
+        bridgeBoxes.push({ u1: dyn.hingeU - dyn.len, u2: dyn.hingeU,
+                           v1: rv - 0.1, v2: rv + 0.1,
+                           y0: 0.4, h: 1.55, rail: true });
+      });
+    } else {
+      bridgeBoxes.push({ u1: dyn.hingeU - dyn.len * (1 - st.lift * 0.85),
               u2: dyn.hingeU + 0.6,
               v1: -dyn.halfW, v2: dyn.halfW, y0: 0,
-              h: 0.6 + st.lift * dyn.len * 0.55 }];
+              h: 0.6 + st.lift * dyn.len * 0.55, deck: true });
+    }
+    return bridgeBoxes;
   }
-  if (dyn.type === 'steam') return [];
-  if (dyn.type === 'lift') return [];   // 床は地形として判定する
+  if (dyn.type === 'steam') return [];   // 気体。上昇気流の効果判定は飛行側
+  if (dyn.type === 'lift') {
+    // 床は地形として判定する。四隅の枠柱と上部の梁は固体として当たる
+    var liftBoxes = [];
+    [[dyn.u1, dyn.v1], [dyn.u1, dyn.v2], [dyn.u2, dyn.v1], [dyn.u2, dyn.v2]]
+      .forEach(function (corner) {
+        liftBoxes.push({ u1: corner[0] - 0.14, u2: corner[0] + 0.14,
+                         v1: corner[1] - 0.14, v2: corner[1] + 0.14,
+                         y0: 0, h: dyn.hHigh + 2.2 });
+      });
+    liftBoxes.push({ u1: (dyn.u1 + dyn.u2) / 2 - 0.18,
+                     u2: (dyn.u1 + dyn.u2) / 2 + 0.18,
+                     v1: dyn.v1 - 0.2, v2: dyn.v2 + 0.2,
+                     y0: dyn.hHigh + 2.0, h: dyn.hHigh + 2.4 });
+    return liftBoxes;
+  }
   if (dyn.type === 'windmill') {
-    // 塔と4枚の羽根（見た目より少し小さい箱）。当たると弾かれる
-    var wmBoxes = [{ u1: dyn.u - 0.45, u2: dyn.u + 0.45,
-                     v1: dyn.v - 0.55, v2: dyn.v + 0.55,
-                     y0: baseH, h: baseH + dyn.hubH }];
+    // 塔・屋根と4枚の帆（見た目より少し小さい箱）。当たると弾かれる。
+    // 帆の面は塔中心から手前（u小さい側）へ0.75mずれて描かれるので箱も合わせる
+    var wmBoxes = [{ u1: dyn.u - 0.75, u2: dyn.u + 0.75,
+                     v1: dyn.v - 0.85, v2: dyn.v + 0.85,
+                     y0: baseH, h: baseH + dyn.hubH },
+                   { u1: dyn.u - 0.95, u2: dyn.u + 0.95,
+                     v1: dyn.v - 0.95, v2: dyn.v + 0.95,
+                     y0: baseH + dyn.hubH, h: baseH + dyn.hubH + 1.5 }];
     for (var bi = 0; bi < 4; bi++) {
-      var ang = st.angle + bi * Math.PI / 2;
-      var bcv = dyn.v + Math.cos(ang) * dyn.bladeR * 0.58;
-      var bcy = baseH + dyn.hubH + Math.sin(ang) * dyn.bladeR * 0.58;
-      wmBoxes.push({ u1: dyn.u - 0.32, u2: dyn.u + 0.32,
-                     v1: bcv - dyn.bladeR * 0.27, v2: bcv + dyn.bladeR * 0.27,
-                     y0: bcy - dyn.bladeR * 0.27, h: bcy + dyn.bladeR * 0.27 });
+      // 帆の中心（羽根ローカル x=0.30R, y=0.58R）を回転させた位置
+      var phi = -st.angle + bi * Math.PI / 2;
+      var cx = dyn.bladeR * 0.30, cy = dyn.bladeR * 0.58;
+      var bcv = dyn.v + cx * Math.cos(phi) - cy * Math.sin(phi);
+      var bcy = baseH + dyn.hubH + cx * Math.sin(phi) + cy * Math.cos(phi);
+      var hx = dyn.bladeR * 0.26, hy = dyn.bladeR * 0.39;
+      var ev = (Math.abs(Math.cos(phi)) * hx +
+                Math.abs(Math.sin(phi)) * hy) * 0.92;
+      var ey = (Math.abs(Math.sin(phi)) * hx +
+                Math.abs(Math.cos(phi)) * hy) * 0.92;
+      wmBoxes.push({ u1: dyn.u - 0.75 - 0.3, u2: dyn.u - 0.75 + 0.3,
+                     v1: bcv - ev, v2: bcv + ev,
+                     y0: bcy - ey, h: bcy + ey });
     }
     return wmBoxes;
   }
-  return [
+  // gate: 左右パネル＋両端の支柱
+  var gateBoxes = [
     { u1: dyn.u - dyn.thick / 2, u2: dyn.u + dyn.thick / 2,
       v1: dyn.vCenter - dyn.maxHalf, v2: dyn.vCenter - st.half,
       y0: baseH, h: baseH + dyn.h * 0.92 },
@@ -7292,6 +7376,13 @@ function golfDynBoxes(dyn, t, diffKey, hole) {
       v1: dyn.vCenter + st.half, v2: dyn.vCenter + dyn.maxHalf,
       y0: baseH, h: baseH + dyn.h * 0.92 }
   ];
+  [-1, 1].forEach(function (side) {
+    var pv = dyn.vCenter + side * dyn.maxHalf;
+    gateBoxes.push({ u1: dyn.u - 0.4, u2: dyn.u + 0.4,
+                     v1: pv - 0.4, v2: pv + 0.4,
+                     y0: baseH, h: baseH + dyn.h + 1.0 });
+  });
+  return gateBoxes;
 }
 // 中央の進路が空いている時間の割合（安全窓）。cross は進路v、gate は開き幅で測る。
 // sprite は進路の点（laneU, laneV）から判定箱が離れている割合、steam は本噴出の割合
@@ -7358,20 +7449,35 @@ function golfBoxCollide(st, hole, boxes) {
 function golfDynCollide(st, hole, t) {
   var dyns = st.dyns || golfDynFor(hole, st.diff);
   for (var i = 0; i < dyns.length; i++) {
-    // 床の上を転がっているボールには、上がりかけの跳ね橋の判定を当てない
-    // （傾斜で蝶番側へ滑る。上がれば溶岩に落ちる）。落ちている最中も当てない
-    if (dyns[i].type === 'bridge' && (st.bridgeFall ||
-        (st.mode === 'roll' && (st.groundH || 0) > 0.4))) continue;
-    golfBoxCollide(st, hole, golfDynBoxes(dyns[i], t, st.diff, hole));
+    var boxes = golfDynBoxes(dyns[i], t, st.diff, hole);
+    if (dyns[i].type === 'bridge') {
+      // 床の上を転がっているボールには、上がりかけの床の判定を当てない
+      // （傾斜で蝶番側へ滑る。上がれば溶岩に落ちる）。落ちている最中も当てない。
+      // 手すりと塔はその間も当たる
+      if (st.bridgeFall ||
+          (st.mode === 'roll' && (st.groundH || 0) > 0.4)) {
+        boxes = boxes.filter(function (bx) { return !bx.deck; });
+      }
+    }
+    golfBoxCollide(st, hole, boxes);
   }
 }
-// 建物の壁（町・温泉街）: 屋根の高さ未満では箱として当たる
+// 建物の壁（町・温泉街）: 屋根の高さ未満では箱として当たる。
+// 低天井（鉱山）の四隅の柱も描画通りに当たる（天井自体は飛行側で判定）
 function golfWallCollide(st, hole) {
-  if (!hole.walls || !hole.walls.length) return;
-  golfBoxCollide(st, hole, hole.walls.map(function (w) {
+  var boxes = (hole.walls || []).map(function (w) {
     return { u1: w.u1, u2: w.u2, v1: w.v1, v2: w.v2,
              y0: w.baseH || 0, h: (w.baseH || 0) + w.h };
-  }));
+  });
+  (hole.ceilings || []).forEach(function (ce) {
+    [[ce.u1, ce.v1], [ce.u1, ce.v2], [ce.u2, ce.v1], [ce.u2, ce.v2]]
+      .forEach(function (corner) {
+        boxes.push({ u1: corner[0] - 0.38, u2: corner[0] + 0.38,
+                     v1: corner[1] - 0.38, v2: corner[1] + 0.38,
+                     y0: 0, h: ce.h });
+      });
+  });
+  if (boxes.length) golfBoxCollide(st, hole, boxes);
 }
 
 function golfObstacleBaseH(hole, ob) {
