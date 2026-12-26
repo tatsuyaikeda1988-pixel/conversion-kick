@@ -186,17 +186,19 @@
   #resultBody:empty { display: none; }
   .scoreTable { width: 100%; border-collapse: collapse; table-layout: fixed;
     font-size: 15px; font-variant-numeric: tabular-nums; }
-  .scoreTable th, .scoreTable td { padding: 5px 4px; text-align: center; white-space: nowrap;
+  .scoreTable th, .scoreTable td { padding: 5px 2px; text-align: center; white-space: nowrap;
     border-bottom: 1px solid rgba(255,255,255,.14); }
   .scoreTable thead th { font-size: 12px; font-weight: 800; color: #cfe3d4;
     border-bottom: 1.5px solid rgba(255,255,255,.35); padding-top: 2px; }
-  .scoreTable th:first-child, .scoreTable td:first-child { text-align: left; font-weight: 800; padding-left: 8px; }
+  .scoreTable th:first-child, .scoreTable td:first-child { text-align: left; font-weight: 800; padding-left: 6px; }
   .scoreTable td.par { color: #cfe3d4; font-weight: 600; }
   .scoreTable td.win { color: #ffd34d; font-weight: 900; }
-  .scoreTable th canvas { width: 22px; height: 29px; vertical-align: middle;
-    image-rendering: pixelated; margin-right: 4px; }
+  .scoreTable th canvas { width: 16px; height: 21px; vertical-align: middle;
+    image-rendering: pixelated; margin-right: 2px; }
   .scoreTable th.vsP0 { color: #ffffff; }
   .scoreTable th.vsP1 { color: #ffb066; }
+  .scoreTable th.vsP2 { color: #37c8d8; }
+  .scoreTable th.vsP3 { color: #c39af0; }
   .scoreTable td .pd { font-size: 11.5px; font-weight: 700; color: #cfe3d4; margin-left: 3px; }
   .scoreTable tr.total td { border-top: 1.5px solid rgba(255,255,255,.4); border-bottom: 0;
     font-size: 17px; font-weight: 900; padding-top: 7px; }
@@ -320,6 +322,8 @@
     image-rendering: pixelated; }
   #targetTurnPanel.turnP0 #targetTurnTitle, #golfTurnPanel.turnP0 #golfTurnTitle { color: #ffffff; }
   #targetTurnPanel.turnP1 #targetTurnTitle, #golfTurnPanel.turnP1 #golfTurnTitle { color: #ff9a3d; }
+  #targetTurnPanel.turnP2 #targetTurnTitle, #golfTurnPanel.turnP2 #golfTurnTitle { color: #37c8d8; }
+  #targetTurnPanel.turnP3 #targetTurnTitle, #golfTurnPanel.turnP3 #golfTurnTitle { color: #c39af0; }
   /* 対人キャラ選択シート: 上段1P・下段2P、下部に両プレビューと開始を固定 */
   #versusPanel { top: 50%; transform: translate(-50%, -50%); display: none;
     text-align: left; width: min(94vw, 470px);
@@ -331,6 +335,8 @@
     border-radius: 8px; font-size: 15px; font-weight: 900; }
   .vsBadge.p0 { background: #ffffff; color: #1a1200; }
   .vsBadge.p1 { background: #ff7a1a; color: #1a1200; }
+  .vsBadge.p2 { background: #37c8d8; color: #1a1200; }
+  .vsBadge.p3 { background: #a06ee8; color: #1a1200; }
   .vsHead .vsName { flex: 1; min-width: 0; font-size: 16px; font-weight: 900;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vsTabs { display: flex; gap: 6px; flex: 0 0 auto; }
@@ -352,6 +358,8 @@
     overflow-wrap: anywhere; }
   .vsCard.sel0 { border-color: #ffffff; background: rgba(255,255,255,.18); }
   .vsCard.sel1 { border-color: #ff7a1a; background: rgba(255,122,26,.20); }
+  .vsCard.sel2 { border-color: #37c8d8; background: rgba(55,200,216,.20); }
+  .vsCard.sel3 { border-color: #a06ee8; background: rgba(160,110,232,.22); }
   .vsFoot { position: sticky; bottom: -14px; z-index: 3; background: #0a1710;
     margin: 12px -20px -14px; padding: 8px 20px 14px;
     border-top: 1px solid rgba(255,255,255,.18); border-radius: 0 0 16px 16px; }
@@ -364,6 +372,8 @@
     margin-top: 2px; }
   .vsPrev.p0 .vsPrevName { color: #ffffff; }
   .vsPrev.p1 .vsPrevName { color: #ffb066; }
+  .vsPrev.p2 .vsPrevName { color: #37c8d8; }
+  .vsPrev.p3 .vsPrevName { color: #c39af0; }
   .vsVs { font-size: 18px; font-weight: 900; color: #ffd34d; padding-bottom: 26px; }
   /* 入口画面の対人キャラ表示: 現在の組み合わせ＋選択シートへの入口 */
   .vsPairBtn { display: flex; align-items: center; gap: 6px; width: 100%;
@@ -377,9 +387,53 @@
     font-weight: 900; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
   .vsPairBtn .vsPairName.p1 { color: #ffb066; }
+  .vsPairBtn .vsPairName.p2 { color: #37c8d8; }
+  .vsPairBtn .vsPairName.p3 { color: #c39af0; }
   .vsPairBtn .vsPairVs { font-size: 13px; font-weight: 900; color: #ffd34d; }
   .vsPairBtn .vsPairGo { margin-left: auto; font-size: 15px; font-weight: 900;
     color: #ffd34d; white-space: nowrap; }
+  /* 対人3〜4人: 入口は2×2、選択シートはプレイヤータブで1人ずつ */
+  .vsPairBtn.multi { display: grid; grid-template-columns: 1fr 1fr;
+    gap: 2px 10px; }
+  .vsPairBtn .vsPairCell { display: flex; align-items: center; gap: 6px;
+    min-width: 0; }
+  .vsPairBtn.multi .vsPairGo { grid-column: 1 / -1; text-align: right; }
+  .segBtn:disabled { opacity: .45; cursor: default; }
+  .vsPlayerTabs { display: flex; gap: 6px; margin: 4px 0 2px; }
+  .vsPlayerTab { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 5px 4px;
+    border-radius: 10px; cursor: pointer; background: rgba(255,255,255,.07);
+    color: #cfe3d4; border: 2px solid rgba(255,255,255,.25); font: inherit;
+    font-size: 14px; font-weight: 900; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .vsPlayerTab .vsPTabName { display: block; font-size: 11px; font-weight: 800;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vsPlayerTab.p0 { color: #ffffff; }
+  .vsPlayerTab.p1 { color: #ffb066; }
+  .vsPlayerTab.p2 { color: #37c8d8; }
+  .vsPlayerTab.p3 { color: #c39af0; }
+  .vsPlayerTab.active { background: rgba(255,255,255,.16); }
+  .vsPlayerTab.active.p0 { border-color: #ffffff; }
+  .vsPlayerTab.active.p1 { border-color: #ff7a1a; }
+  .vsPlayerTab.active.p2 { border-color: #37c8d8; }
+  .vsPlayerTab.active.p3 { border-color: #a06ee8; }
+  .vsPrevBtn { background: transparent; border: 2px solid transparent;
+    border-radius: 10px; padding: 2px 4px; cursor: pointer; font: inherit; }
+  .vsPrevBtn.active { border-color: rgba(255,211,77,.85);
+    background: rgba(255,255,255,.08); }
+  .vsPreview.n3 { gap: 10px; }
+  .vsPreview.n3 .vsPrev canvas { width: 48px; height: 64px; }
+  .vsPreview.n4 { gap: 6px; }
+  .vsPreview.n4 .vsPrev canvas { width: 42px; height: 56px; }
+  .vsPreview.n4 .vsPrev .vsPrevName { font-size: 11.5px; }
+  .vsNameRow { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; }
+  .vsNameRow label { flex: 0 0 auto; font-size: 13px; font-weight: 800;
+    color: #cfe3d4; }
+  .vsNameInput { flex: 1 1 auto; min-width: 0; min-height: 44px;
+    padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.08);
+    color: #fff; border: 1.5px solid rgba(255,255,255,.35);
+    font: inherit; font-size: 16px; font-weight: 800; }
+  .vsNameInput::placeholder { color: rgba(207,227,212,.55); font-weight: 700; }
+  .scoreTable thead th { overflow: hidden; text-overflow: ellipsis; }
   #targetTurnDetail, #golfTurnDetail { white-space: pre-line; font-size: 15px; font-weight: 700;
     margin: 0 0 12px; line-height: 1.6; font-variant-numeric: tabular-nums; }
   /* 地面の的サブ画面: 右端の俯瞰図。操作は受け付けない */
@@ -624,6 +678,10 @@
     }
     body.chargeMode #hudTimer .num { font-size: 19px; }
     body.golfMode #hudPlace { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 104px); }
+    /* 対人3〜4人はHUDが2×2で背が高くなるので下の表示を下げる */
+    body.versusMulti #hudPlace { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 118px); }
+    body.versusMulti #cpuWindow { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 168px); }
+    body.versusMulti #targetGuide { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 168px); }
     #hudScore { font-size: 13px; max-width: calc(100vw - 100px); box-sizing: border-box; }
       #pad { width: 96px; height: 126px; }
     #hint { bottom: calc(196px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); font-size: 14px; }
@@ -727,6 +785,8 @@
   <h1 id="golfSetupTitle">ゴルフ</h1>
   <div id="golfSetupSpec"></div>
   <div id="golfVersusWrap" style="display:none">
+    <div class="segLabel">人数</div>
+    <div class="segRow" id="golfVersusCountRow"></div>
     <div class="segLabel">キャラクター（人型8人・どうぶつ8体）</div>
     <button class="vsPairBtn" id="btnGolfVersusPick" type="button"></button>
   </div>
@@ -751,6 +811,8 @@
     <div id="targetCpuCharGrid"></div>
   </div>
   <div id="targetVersusWrap" style="display:none">
+    <div class="segLabel">人数</div>
+    <div class="segRow" id="targetVersusCountRow"></div>
     <div class="segLabel">キャラクター（人型8人・どうぶつ8体）</div>
     <button class="vsPairBtn" id="btnTargetVersusPick" type="button"></button>
   </div>
@@ -776,14 +838,10 @@
 
 <div class="panel" id="versusPanel" style="display:none">
   <h1>キャラクターを選ぶ</h1>
-  <div id="vsRow0"></div>
-  <div id="vsRow1"></div>
+  <div class="vsPlayerTabs" id="vsPlayerTabs"></div>
+  <div id="vsRow"></div>
   <div class="vsFoot">
-    <div class="vsPreview">
-      <div class="vsPrev p0"><canvas id="vsPrev0" width="72" height="96"></canvas><span class="vsPrevName" id="vsPrevName0"></span></div>
-      <div class="vsVs">VS</div>
-      <div class="vsPrev p1"><canvas id="vsPrev1" width="72" height="96"></canvas><span class="vsPrevName" id="vsPrevName1"></span></div>
-    </div>
+    <div class="vsPreview" id="vsPreview"></div>
     <button class="bigBtn" id="btnVersusStart" type="button">始める</button>
     <button class="menuBtn" id="btnVersusBack" type="button">戻る</button>
   </div>
@@ -1055,8 +1113,8 @@ function golfCpuCharDef(key) {
   return GOLF_CPU_CHARS[3];
 }
 /* 対人戦のキャラクター: 人型ラグビー選手8人＋既存の動物・ロボット・骸骨8体。
-   対人では見た目だけの差で、性能・装備・物理は両者同一（CPU性能は使わない）。
-   1P白／2P橙のアクセント・足元リング・名前札で見分ける。同キャラ選択可。 */
+   対人では見た目だけの差で、性能・装備・物理は全員同一（CPU性能は使わない）。
+   1P白／2P橙／3P青／4P紫のアクセント・足元リング・名前札で見分ける。同キャラ選択可。 */
 var VERSUS_HUMANS = [
   { key: 'sora', name: 'ソラ', hair: 'short', hairColor: '#23202a',
     skin: '#f2c49b', build: 1, jersey: ['#d43a2e', '#f6f0e4'], pattern: 'hoops',
@@ -1094,17 +1152,62 @@ function versusCharDef(key) {
   }
   return VERSUS_CHARS[0];
 }
+// 対人は2〜4人。キャラは常に4人分を持ち、人数ぶんだけ使う。
+// 旧セーブの2要素は3P・4Pを既定（カイ・ユウ）で補う
+var VERSUS_DEFAULT_CHARS = ['sora', 'ren', 'kai', 'yuu'];
 function versusSanitizeChars(arr) {
-  var def = ['sora', 'ren'];
-  if (!Array.isArray(arr)) return def.slice();
-  return [0, 1].map(function (i) {
+  if (!Array.isArray(arr)) return VERSUS_DEFAULT_CHARS.slice();
+  return [0, 1, 2, 3].map(function (i) {
     return typeof arr[i] === 'string' &&
       VERSUS_CHARS.some(function (c) { return c.key === arr[i]; })
-      ? arr[i] : def[i];
+      ? arr[i] : VERSUS_DEFAULT_CHARS[i];
   });
+}
+function versusSanitizeCount(n) {
+  n = Math.floor(+n);
+  return n >= 2 && n <= 4 ? n : 2;
 }
 function versusCharName(owner) {
   return versusCharDef(S.versusChars[owner]).name;
+}
+// プレイヤー名（任意・最大8文字）。空なら番号＋キャラ名で表示する
+function versusSanitizeNames(arr) {
+  var out = ['', '', '', ''];
+  if (!Array.isArray(arr)) return out;
+  for (var i = 0; i < 4; i++) {
+    if (typeof arr[i] !== 'string') continue;
+    var name = arr[i].replace(/[\u0000-\u001f\u007f]/g, '').trim();
+    out[i] = Array.from(name).slice(0, 8).join('');
+  }
+  return out;
+}
+function versusNameOf(owner) {
+  return (S.versusNames && S.versusNames[owner]) || '';
+}
+function versusPlayerLabel(owner) {
+  var name = versusNameOf(owner);
+  return (owner + 1) + 'P ' + (name || versusCharName(owner));
+}
+// 名前＋キャラ名（名前が無ければ番号＋キャラ名だけ）
+function versusPlayerFullLabel(owner) {
+  var name = versusNameOf(owner);
+  return name
+    ? (owner + 1) + 'P ' + name + '（' + versusCharName(owner) + '）'
+    : versusPlayerLabel(owner);
+}
+// 現在順位の文（同点は同順位）。entries: [{owner, total}]
+function versusRankText(entries, lowerBetter, unit, prefix) {
+  var sorted = entries.slice().sort(function (a, b) {
+    return (lowerBetter ? a.total - b.total : b.total - a.total) ||
+      a.owner - b.owner;
+  });
+  return sorted.map(function (e) {
+    var rank = 1 + entries.filter(function (o) {
+      return lowerBetter ? o.total < e.total : o.total > e.total;
+    }).length;
+    return rank + '位 ' + versusPlayerLabel(e.owner) + ' ' +
+      (prefix || '') + e.total + unit;
+  }).join('／');
 }
 // バーは実パラメータ由来（飛距離=装備×強さ上限、カーブ=装備×好む量、
 // 風読み=補正率。重いボールは風の影響減を上乗せ）
@@ -1290,7 +1393,7 @@ var S = {
   targetCpuSel: 'kon',      // 的あて入口のCPUキャラクター
   targetMode: 'solo',       // 的あて中固定: solo | cpu | pvp
   targetTurn: 0,            // 対戦の番（0=あなた/1P、1=CPU/2P）
-  targetPlayers: null,      // 対戦の両者 [{score, results, contactY}]
+  targetPlayers: null,      // 対戦の全員 [{score, results, contactY}]
   targetCpuChar: 'kon',     // 対戦中固定のCPUキャラクター
   targetSeed: 0,            // CPU誤差のシード
   targetCpuTrace: null,     // CPUのフリック形跡アニメーション
@@ -1345,9 +1448,12 @@ var S = {
   golfBridgeRolls: [],      // 跳ね橋の床を転がっているボール（静止中から）
   golfBridgeRollClock: 0,   // 跳ね橋転がりの処理済み時刻（1/240秒刻み）
   golfDynPushClock: 0,      // 静止ボール押し出しの処理済み時刻（1/240秒刻み）
-  golfDynPush: [null, null],// 押し出し中/罰打後の再接触待ち（各自）
+  golfDynPush: [null, null, null, null],// 押し出し中/罰打後の再接触待ち（各自）
   cpuReact: null,           // CPU小窓の反応 {kind, at, dur, loop}
-  versusChars: ['sora', 'ren'], // 対人の選択キャラ [1P, 2P]（見た目のみ）
+  versusCount: 2,           // 対人の人数 2〜4（ゴルフ・的あて共通で覚える）
+  versusChars: ['sora', 'ren', 'kai', 'yuu'], // 対人の選択キャラ（見た目のみ）
+  versusNames: ['', '', '', ''], // 対人のプレイヤー名（任意・空は番号表示）
+  golfExtraPlayers: null,   // 延長の参加者 [owner]（同点1位だけ。null=全員）
   golfPlayerContactY: -0.25,// CPUの番で接触点を借りる前の自分の指定
   golfSetup: null,          // 予報・装備画面の状態
   golfAutoToken: 0,         // CPU対戦の結果自動送りの無効化用
@@ -1378,7 +1484,9 @@ var S = {
               golfDiff: 'normal', golfMode: 'solo', golfCpu: 'kon',
               golfWeather: 'random', golfEquip: 'none',
               targetMode: 'solo', targetCpu: 'kon',
-              versusChars: ['sora', 'ren'] },
+              versusCount: 2,
+              versusChars: ['sora', 'ren', 'kai', 'yuu'],
+              versusNames: ['', '', '', ''] },
   stats: null,              // 配置別成功率・累計（本編と練習を分ける）
   practiceSel: { x: -20, dist: 20, weather: 'sun', wind: 'none' },
   practiceReturn: 'start'   // 練習パネルから戻る先: start | result | aim
@@ -1536,7 +1644,7 @@ function sanitizeGolfPlayer(pl, idx) {
       ? Math.max(-1, Math.min(1, +pl.contactY)) : null,
     extraScore: extra > 0 && extra <= 99 ? extra : null,
     char: versusSanitizeChars([pl.char, null])[0] === pl.char
-      ? pl.char : (idx === 1 ? 'ren' : 'sora')
+      ? pl.char : VERSUS_DEFAULT_CHARS[idx] || 'sora'
   };
 }
 function sanitizeGolfHoleRef(r) {
@@ -1563,8 +1671,37 @@ function sanitizeGolfProgress2(pr) {
   if (!(hole >= 0 && hole <= 7)) return null;
   var holeList = sanitizeGolfHoleList(pr.holeList);
   var mode = pr.mode === 'cpu' || pr.mode === 'pvp' ? pr.mode : 'solo';
-  var players = [sanitizeGolfPlayer(Array.isArray(pr.players) ? pr.players[0] : null, 0),
-                 sanitizeGolfPlayer(Array.isArray(pr.players) ? pr.players[1] : null, 1)];
+  // 対人は保存された人数（2〜4）で再開する。旧保存は2人、ひとり・CPUは2枠
+  var pCount = mode === 'pvp' && Array.isArray(pr.players)
+    ? versusSanitizeCount(pr.players.length) : 2;
+  var players = [];
+  for (var pi = 0; pi < pCount; pi++) {
+    players.push(sanitizeGolfPlayer(
+      Array.isArray(pr.players) ? pr.players[pi] : null, pi));
+  }
+  var teeOrder = null;
+  if (Array.isArray(pr.teeOrder) && pr.teeOrder.length === pCount) {
+    var seenOrder = {}, orderOk = true;
+    teeOrder = pr.teeOrder.map(function (o) {
+      o = Math.floor(+o);
+      if (!(o >= 0 && o < pCount) || seenOrder[o]) orderOk = false;
+      seenOrder[o] = true;
+      return o;
+    });
+    if (!orderOk) teeOrder = null;
+  }
+  var extraPlayers = null;
+  if (mode === 'pvp' && Array.isArray(pr.extraPlayers)) {
+    var seenEx = {};
+    extraPlayers = pr.extraPlayers.map(function (o) {
+      return Math.floor(+o);
+    }).filter(function (o) {
+      if (!(o >= 0 && o < pCount) || seenEx[o]) return false;
+      seenEx[o] = true;
+      return true;
+    });
+    if (extraPlayers.length < 2) extraPlayers = null;
+  }
   return {
     course: Math.max(0, Math.min(7, Math.floor(+pr.course) || 0)),
     random8: !!pr.random8 && !!holeList,
@@ -1581,7 +1718,9 @@ function sanitizeGolfProgress2(pr) {
     cpuEquip: golfEquipDef(pr.cpuEquip).key,
     hole: hole, extra: !!pr.extra,
     stage: pr.stage === 'holeEnd' ? 'holeEnd' : 'play',
-    turn: mode !== 'solo' && +pr.turn === 1 ? 1 : 0,
+    turn: mode !== 'solo'
+      ? Math.max(0, Math.min(pCount - 1, Math.floor(+pr.turn) || 0)) : 0,
+    teeOrder: teeOrder, extraPlayers: extraPlayers,
     tide: Math.max(0, Math.min(3, Math.floor(+pr.tide) || 0)),
     shotIndex: Math.max(0, Math.min(9999, Math.floor(+pr.shotIndex) || 0)),
     contactY: isFinite(+pr.contactY) ? Math.max(-1, Math.min(1, +pr.contactY)) : -0.25,
@@ -1901,7 +2040,9 @@ function sanitizeData(d) {
       golfEquip: typeof set.golfEquip === 'string' ? set.golfEquip : 'none',
       targetMode: ['solo', 'cpu', 'pvp'].indexOf(set.targetMode) >= 0 ? set.targetMode : 'solo',
       targetCpu: typeof set.targetCpu === 'string' ? set.targetCpu : 'kon',
-      versusChars: versusSanitizeChars(set.versusChars)
+      versusCount: versusSanitizeCount(set.versusCount),
+      versusChars: versusSanitizeChars(set.versusChars),
+      versusNames: versusSanitizeNames(set.versusNames)
     }
   };
 }
@@ -1983,7 +2124,9 @@ function syncSelFromSettings() {
   S.golfEquipSel = golfEquipDef(S.settings.golfEquip).key;
   S.targetModeSel = S.settings.targetMode;
   S.targetCpuSel = golfCpuCharDef(S.settings.targetCpu).key;
+  S.versusCount = versusSanitizeCount(S.settings.versusCount);
   S.versusChars = versusSanitizeChars(S.settings.versusChars);
+  S.versusNames = versusSanitizeNames(S.settings.versusNames);
 }
 function saveSelections() {
   S.settings.golfDiff = S.golfDiffSel;
@@ -1993,7 +2136,9 @@ function saveSelections() {
   S.settings.golfEquip = S.golfEquipSel;
   S.settings.targetMode = S.targetModeSel;
   S.settings.targetCpu = S.targetCpuSel;
+  S.settings.versusCount = versusSanitizeCount(S.versusCount);
   S.settings.versusChars = versusSanitizeChars(S.versusChars);
+  S.settings.versusNames = versusSanitizeNames(S.versusNames);
   saveData();
 }
 loadData();
@@ -2814,23 +2959,27 @@ var ballMesh;
   ballGroup.add(ballMesh);
   scene.add(ballGroup);
 })();
-/* CPU対戦のもう一方のボール。打つ側が ballGroup、待つ側がこちらに映る。
-   色は所有者で固定する（あなた=白、CPU=橙）ので、番が替わっても取り違えない。 */
-var otherBallGroup = new THREE.Group();
-var otherBallMesh = new THREE.Mesh(
-  ballMesh.geometry,
-  new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.55 })
-);
-otherBallMesh.castShadow = true;
-otherBallGroup.add(otherBallMesh);
-otherBallGroup.visible = false;
-scene.add(otherBallGroup);
-var otherBallRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32),
-  new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide,
-    transparent: true, opacity: 0.9, depthWrite: false }));
-otherBallRing.rotation.x = -Math.PI / 2;
-otherBallRing.visible = false;
-scene.add(otherBallRing);
+/* 対戦の待つ側のボール。打つ側が ballGroup、待つ側は所有者ごとの
+   こちらに映る（対人4人なら待機3個）。色は所有者で固定する
+   （1P白・2P橙／CPU橙・3P青・4P紫）ので番が替わっても取り違えない。 */
+var waitingBallVis = [0, 1, 2, 3].map(function () {
+  var group = new THREE.Group();
+  var mesh = new THREE.Mesh(
+    ballMesh.geometry,
+    new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.55 })
+  );
+  mesh.castShadow = true;
+  group.add(mesh);
+  group.visible = false;
+  scene.add(group);
+  var ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.9, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.visible = false;
+  scene.add(ring);
+  return { group: group, mesh: mesh, ring: ring };
+});
 /* 楕円体の見た目（P0）と偏向（P1）: 空中・カーブ・風・ポスト判定は
    従来どおり球（半径BALL_R）で判定し、変えない。姿勢に合わせて
    接地高さ・回転の継続と倒れ込み・楕円影・土煙・接地音を付け、
@@ -3132,8 +3281,12 @@ function consumeBounceFx(state) {
             0.55 + 0.9 * (1 - tip));
   bounceSound(tip, lb.impact);
 }
-function golfBallTint(owner) { return owner === 1 ? 0xff7a1a : 0xffffff; }
-function golfBallColorName(owner) { return owner === 1 ? '橙' : '白'; }
+var GOLF_BALL_TINTS = [0xffffff, 0xff7a1a, 0x37c8d8, 0xa06ee8];
+var GOLF_BALL_COLOR_NAMES = ['白', '橙', '青', '紫'];
+function golfBallTint(owner) { return GOLF_BALL_TINTS[owner] || 0xffffff; }
+function golfBallColorName(owner) {
+  return GOLF_BALL_COLOR_NAMES[owner] || '白';
+}
 // 対戦（CPU対戦・対人）かどうか。各自のボール・遠い方から打つ・表は共通
 function golfIsVersus() { return S.golfMode === 'cpu' || S.golfMode === 'pvp'; }
 function golfPlayerName(owner) {
@@ -3143,9 +3296,11 @@ function golfPlayerName(owner) {
   }
   return '';
 }
-function hideOtherGolfBall() {
-  otherBallGroup.visible = false;
-  otherBallRing.visible = false;
+function hideWaitingGolfBalls() {
+  waitingBallVis.forEach(function (vis) {
+    vis.group.visible = false;
+    vis.ring.visible = false;
+  });
 }
 var tee = new THREE.Mesh(
   new THREE.CylinderGeometry(0.05, 0.09, 0.17, 14),
@@ -10316,9 +10471,9 @@ function cpuWindowChar() {
   if (S.target && S.targetMode === 'cpu') {
     return golfCpuCharDef(S.targetCpuChar);
   }
-  // 的あて対人は相手を小窓に出す（ゴルフ対人はフィールド表示のみ）
-  if (S.target && S.targetMode === 'pvp') {
-    var opp = 1 - S.targetTurn;
+  // 的あて対人は次の番の選手を小窓に出す（ゴルフ対人はフィールド表示のみ）
+  if (S.target && S.targetMode === 'pvp' && S.targetPlayers) {
+    var opp = (S.targetTurn + 1) % S.targetPlayers.length;
     return { versusKey: S.versusChars[opp], owner: opp };
   }
   return null;
@@ -10462,9 +10617,9 @@ function cpuWindowSync(nowMs) {
 }
 
 /* 対人キャラの描画: 72×96px（18×24グリッド）。人型は横向き寄りの新規ドット絵、
-   既存キャラは正面絵に白／橙のサッシュを重ねる。構え／助走2コマ／キック／
+   既存キャラは正面絵に所有者色のサッシュを重ねる。構え／助走2コマ／キック／
    喜び／落胆の差分を持ち、性能差は付けない */
-var VERSUS_OWNER_COLORS = ['#ffffff', '#ff7a1a'];
+var VERSUS_OWNER_COLORS = ['#ffffff', '#ff7a1a', '#37c8d8', '#a06ee8'];
 var VERSUS_POSES = {
   stand: { hip: [8.7, 13.4], sho: [9.3, 8.8], head: [9.7, 5.4],
     legB: [[7.7, 17.8], [7.3, 23.3]], legF: [[10.3, 17.9], [10.8, 23.3]],
@@ -10562,7 +10717,7 @@ function versusHumanCanvas(h, owner, pose) {
       R(x, y, 0.56, 0.56, jerseyColor(x + 0.25, y, cx, half));
     }
   }
-  // 胸の白／橙帯（1P／2P識別）
+  // 胸の所有者色帯（1P〜4P識別）
   var bandY = P.sho[1] + 1.15;
   var bk = (bandY - P.sho[1]) / (P.hip[1] - P.sho[1]);
   var bcx = P.sho[0] + (P.hip[0] - P.sho[0]) * bk;
@@ -10622,7 +10777,7 @@ function versusHumanCanvas(h, owner, pose) {
     R(hx + 1.2, hy - 1.75, 2.9, 0.55, h.jersey[1]);
     R(hx - 2.0, hy - 1.5, 0.9, 1.6, hc);
   }
-  // ヘッドバンド（白／橙）
+  // ヘッドバンド（所有者色）
   if (h.hair === 'afro') {
     R(hx - 3.0, hy - 1.95, 6.1, 0.8, accent);
   } else if (h.hair === 'cap') {
@@ -10649,7 +10804,7 @@ function versusAnimalCanvas(def, owner, pose, frame) {
   g.imageSmoothingEnabled = false;
   g.drawImage(src, -dw / 2, -dh, dw, dh);
   g.restore();
-  // 白／橙サッシュ（絵の不透明部分だけに重ねる）
+  // 所有者色サッシュ（絵の不透明部分だけに重ねる）
   g.save();
   g.translate(36, 94 - dh * 0.48);
   g.rotate(-0.48);
@@ -10699,7 +10854,7 @@ function versusTexture(key, owner, pose, frameVar) {
 }
 var versusPlateCache = {};
 function versusPlateTexture(owner, key) {
-  var ck = owner + '|' + key;
+  var ck = owner + '|' + key + '|' + versusNameOf(owner);
   if (!versusPlateCache[ck]) {
     var c = document.createElement('canvas');
     c.width = 192; c.height = 56;
@@ -10712,9 +10867,18 @@ function versusPlateTexture(owner, key) {
       g.fillRect(3, 3, 186, 50);
     }
     g.fillStyle = '#1a1200';
-    g.font = '900 30px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText((owner + 1) + 'P ' + versusCharDef(key).name, 96, 30);
+    var plateText = (owner + 1) + 'P ' +
+      (versusNameOf(owner) || versusCharDef(key).name);
+    var plateSize = 30;
+    g.font = '900 ' + plateSize +
+      'px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    while (plateSize > 16 && g.measureText(plateText).width > 176) {
+      plateSize -= 2;
+      g.font = '900 ' + plateSize +
+        'px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    }
+    g.fillText(plateText, 96, 30);
     var tex = new THREE.CanvasTexture(c);
     tex.anisotropy = 4;
     versusPlateCache[ck] = tex;
@@ -10723,17 +10887,18 @@ function versusPlateTexture(owner, key) {
 }
 /* フィールド表示: 番の選手をボール左後方に、ゴルフは待つ側も自分のボール横に。
    的あては番の選手のみ。飛行開始後は蹴った側を半透明にする */
-var versusVis = [null, null];
-var versusPoseState = [{ pose: 'stand', until: 0, at: 0 },
-                       { pose: 'stand', until: 0, at: 0 }];
-var versusKickSpot = [null, null];
-var versusOpacity = [1, 1];
+var versusVis = [null, null, null, null];
+var versusPoseState = [0, 1, 2, 3].map(function () {
+  return { pose: 'stand', until: 0, at: 0 };
+});
+var versusKickSpot = [null, null, null, null];
+var versusOpacity = [1, 1, 1, 1];
 function versusSetPose(owner, pose, dur) {
   versusPoseState[owner] = { pose: pose,
     until: dur ? performance.now() + dur : 0, at: performance.now() };
 }
 function versusResetPoses() {
-  [0, 1].forEach(function (i) {
+  [0, 1, 2, 3].forEach(function (i) {
     versusSetPose(i, 'stand', 0);
     versusKickSpot[i] = null;
     versusOpacity[i] = 1;
@@ -10759,7 +10924,7 @@ function versusEnsureVis(owner) {
   shadow.renderOrder = 1;
   group.add(shadow);
   var ring = new THREE.Mesh(new THREE.RingGeometry(0.40, 0.54, 36),
-    new THREE.MeshBasicMaterial({ color: owner === 1 ? 0xff7a1a : 0xffffff,
+    new THREE.MeshBasicMaterial({ color: golfBallTint(owner),
       transparent: true, opacity: 0.95, depthWrite: false,
       side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2;
@@ -10793,9 +10958,13 @@ function versusSyncVis(now) {
   var phaseOk = S.phase === 'aim' || S.phase === 'turn' ||
     S.phase === 'flight' || S.phase === 'result';
   var turn = golfPvp ? S.golfTurn : S.targetTurn;
-  [0, 1].forEach(function (owner) {
+  [0, 1, 2, 3].forEach(function (owner) {
     var vis = versusEnsureVis(owner);
-    var show = phaseOk && (golfPvp || (targetPvp && owner === turn));
+    var inExtra = !S.golfExtra || !S.golfExtraPlayers ||
+      S.golfExtraPlayers.indexOf(owner) >= 0;
+    var show = phaseOk && inExtra &&
+      ((golfPvp && owner < S.golfPlayers.length) ||
+       (targetPvp && owner === turn));
     if (!show) { vis.group.visible = false; return; }
     var ballPos, dir, groundH;
     var spot = versusKickSpot[owner];
@@ -10818,21 +10987,47 @@ function versusSyncVis(now) {
       groundH = 0;
     }
     var right = { x: -dir.z, z: dir.x };
-    // 番の選手はボール左後方。ゴルフで待つ側のボールが近いときは
-    // 重ならないよう反対側に立つ
-    var side = -1;
-    if (golfPvp && owner !== turn && S.golfPlayers[0] && S.golfPlayers[1]) {
-      var b0 = S.golfPlayers[0].ball, b1 = S.golfPlayers[1].ball;
-      if (Math.hypot(b0.u - b1.u, b0.v - b1.v) < 2.5) side = 1;
+    var isTurn = owner === turn;
+    // 番の選手はボール左後方にフル表示＋名前札。ゴルフで待つ側は
+    // 自分のボール横に小さめ・少し薄く、名前札なし。ボールが密集
+    // （2.5m以内）したら待つ側はボール中心から外側へ逃がす
+    var posX, posZ;
+    var escaped = false;
+    if (golfPvp && !isTurn) {
+      var myBall = S.golfPlayers[owner].ball;
+      var near = null, nearD = 2.5;
+      S.golfPlayers.forEach(function (pl, oi) {
+        if (oi === owner) return;
+        var d = Math.hypot(pl.ball.u - myBall.u, pl.ball.v - myBall.v);
+        if (d < nearD) { nearD = d; near = pl.ball; }
+      });
+      if (near) {
+        var au = myBall.u - near.u, av = myBall.v - near.v;
+        var alen = Math.hypot(au, av);
+        if (alen < 0.01) {
+          au = Math.cos(owner * 1.7); av = Math.sin(owner * 1.7);
+          alen = 1;
+        }
+        // uv の外向きをワールドへ（u→-z、v→+x）
+        posX = ballPos.x + (av / alen) * 0.9;
+        posZ = ballPos.z - (au / alen) * 0.9;
+        escaped = true;
+      }
     }
-    var backOff = golfPvp ? 0.30 : -0.15;
-    var sideOff = golfPvp ? 0.58 : 0.52;
-    vis.group.position.set(
-      ballPos.x - dir.x * backOff + right.x * side * sideOff, groundH,
-      ballPos.z - dir.z * backOff + right.z * side * sideOff);
-    var charH = golfPvp ? 1.52 : 1.38;
+    if (!escaped) {
+      var backOff = golfPvp ? 0.30 : -0.15;
+      var sideOff = golfPvp ? 0.58 : 0.52;
+      posX = ballPos.x - dir.x * backOff - right.x * sideOff;
+      posZ = ballPos.z - dir.z * backOff - right.z * sideOff;
+    }
+    vis.group.position.set(posX, groundH, posZ);
+    var charH = golfPvp ? (isTurn ? 1.52 : 1.25) : 1.38;
     vis.sprite.scale.set(charH * 0.75, charH, 1);
     vis.plate.position.y = charH + 0.05;
+    vis.plate.visible = isTurn;
+    var groundScale = charH / 1.52;
+    vis.ring.scale.set(groundScale, groundScale, 1);
+    vis.shadow.scale.set(groundScale, groundScale * 0.55, 1);
     vis.group.visible = true;
     var pose = versusPoseNow(owner, now);
     var frameVar = pose === 'stand' ? Math.floor(now / 420) % 4 : 0;
@@ -10843,7 +11038,7 @@ function versusSyncVis(now) {
       vis.mat.needsUpdate = true;
       vis.texKey = texKey;
     }
-    var plateKey = owner + '|' + key;
+    var plateKey = owner + '|' + key + '|' + versusNameOf(owner);
     if (vis.plateKey !== plateKey) {
       vis.plateMat.map = versusPlateTexture(owner, key);
       vis.plateMat.needsUpdate = true;
@@ -10853,7 +11048,8 @@ function versusSyncVis(now) {
       ? Math.sin(now / 430 + owner * 1.7) * 0.025
       : pose === 'run0' ? 0.05
       : pose === 'happy' ? Math.abs(Math.sin(now / 160)) * 0.08 : 0;
-    var wantOpacity = S.phase === 'flight' && owner === turn ? 0.35 : 1;
+    var wantOpacity = S.phase === 'flight' && isTurn ? 0.35
+      : golfPvp && !isTurn ? 0.88 : 1;
     versusOpacity[owner] +=
       (wantOpacity - versusOpacity[owner]) * 0.14;
     var op = versusOpacity[owner];
@@ -10863,17 +11059,21 @@ function versusSyncVis(now) {
     vis.shadow.material.opacity = 0.30 * op;
   });
 }
-/* 共通キャラ選択シート: 上段1P・下段2P、人型／どうぶつのタブ、
-   下部に両プレビューと「始める」。前回選択を保存して次回そのまま開始できる */
+/* 共通キャラ選択シート: 上部に1P〜4Pタブ、選んでいる1人分だけ
+   人型／どうぶつのタブと4×2グリッド、下部固定に全員プレビューと
+   「始める」。プレビューを押してもそのプレイヤーへ移れる。
+   前回選択を保存して次回そのまま開始できる。同キャラ可・性能差なし */
 var versusSelectCtx = null;
 function versusTabOf(key) {
   return versusCharDef(key).human ? 'human' : 'animal';
 }
-function openVersusSelect(backFn, startFn, startLabel, initialChars) {
+function openVersusSelect(backFn, startFn, startLabel, initialChars, count) {
   var sel = versusSanitizeChars(initialChars || S.versusChars);
   versusSelectCtx = { back: backFn, start: startFn,
-    sel: sel,
-    tab: [versusTabOf(sel[0]), versusTabOf(sel[1])] };
+    sel: sel, count: versusSanitizeCount(count || S.versusCount),
+    names: versusSanitizeNames(S.versusNames),
+    owner: 0,
+    tab: sel.map(function (key) { return versusTabOf(key); }) };
   hidePanels();
   resultPanel.style.display = 'none';
   document.getElementById('btnVersusStart').textContent =
@@ -10887,64 +11087,143 @@ function openVersusSelect(backFn, startFn, startLabel, initialChars) {
 function renderVersusSelect() {
   var ctx = versusSelectCtx;
   if (!ctx) return;
-  [0, 1].forEach(function (owner) {
-    var row = document.getElementById('vsRow' + owner);
-    row.innerHTML = '';
-    var head = makeEl('div', 'vsHead');
-    head.appendChild(makeEl('span', 'vsBadge p' + owner, (owner + 1) + 'P'));
-    head.appendChild(makeEl('span', 'vsName',
-      versusCharDef(ctx.sel[owner]).name));
-    var tabs = makeEl('div', 'vsTabs');
-    [['human', '人型8人'], ['animal', 'どうぶつ8体']].forEach(function (t) {
+  var owner = ctx.owner;
+  // プレイヤータブ（人数ぶん）
+  var tabsEl = document.getElementById('vsPlayerTabs');
+  tabsEl.innerHTML = '';
+  for (var i = 0; i < ctx.count; i++) {
+    (function (oi) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'vsTab' + (ctx.tab[owner] === t[0] ? ' active' : '');
-      b.textContent = t[1];
+      b.className = 'vsPlayerTab p' + oi +
+        (oi === owner ? ' active' : '');
+      b.setAttribute('aria-label', (oi + 1) + 'Pのキャラクターを選ぶ');
+      b.appendChild(document.createTextNode((oi + 1) + 'P'));
+      var tabName = makeEl('span', 'vsPTabName',
+        ctx.names[oi] || versusCharDef(ctx.sel[oi]).name);
+      tabName.setAttribute('data-vs-tab-name', oi);
+      b.appendChild(tabName);
       b.addEventListener('click', function () {
         this.blur(); audio();
-        ctx.tab[owner] = t[0];
+        ctx.owner = oi;
         renderVersusSelect();
       });
-      tabs.appendChild(b);
+      tabsEl.appendChild(b);
+    })(i);
+  }
+  // 選んでいる1人分のグリッド
+  var row = document.getElementById('vsRow');
+  row.innerHTML = '';
+  var head = makeEl('div', 'vsHead');
+  head.appendChild(makeEl('span', 'vsBadge p' + owner, (owner + 1) + 'P'));
+  head.appendChild(makeEl('span', 'vsName',
+    versusCharDef(ctx.sel[owner]).name));
+  var tabs = makeEl('div', 'vsTabs');
+  [['human', '人型8人'], ['animal', 'どうぶつ8体']].forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'vsTab' + (ctx.tab[owner] === t[0] ? ' active' : '');
+    b.textContent = t[1];
+    b.addEventListener('click', function () {
+      this.blur(); audio();
+      ctx.tab[owner] = t[0];
+      renderVersusSelect();
     });
-    head.appendChild(tabs);
-    row.appendChild(head);
-    var grid = makeEl('div', 'vsGrid');
-    VERSUS_CHARS.filter(function (ch) {
-      return ctx.tab[owner] === 'human' ? !!ch.human : !ch.human;
-    }).forEach(function (ch) {
-      var card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'vsCard' +
-        (ctx.sel[owner] === ch.key ? ' sel' + owner : '');
-      card.setAttribute('aria-label', ch.name);
+    tabs.appendChild(b);
+  });
+  head.appendChild(tabs);
+  row.appendChild(head);
+  // 名前（任意・最大8文字）。入力中は再描画せずタブとプレビューだけ更新
+  var nameRow = makeEl('div', 'vsNameRow');
+  var nameLabel = makeEl('label', null, '名前');
+  nameLabel.setAttribute('for', 'vsNameInput');
+  nameRow.appendChild(nameLabel);
+  var nameInput = document.createElement('input');
+  nameInput.type = 'text';
+  nameInput.id = 'vsNameInput';
+  nameInput.className = 'vsNameInput';
+  nameInput.maxLength = 16;
+  nameInput.placeholder = (owner + 1) + 'P（空欄でもOK）';
+  nameInput.value = ctx.names[owner];
+  nameInput.setAttribute('autocomplete', 'off');
+  nameInput.addEventListener('input', function () {
+    ctx.names[owner] = versusSanitizeNames(
+      ctx.names.map(function (nm, i) {
+        return i === owner ? nameInput.value : nm;
+      }))[owner];
+    var shown = ctx.names[owner] || versusCharDef(ctx.sel[owner]).name;
+    var tabEl = document.querySelector(
+      '[data-vs-tab-name="' + owner + '"]');
+    if (tabEl) tabEl.textContent = shown;
+    var prevEl = document.querySelector(
+      '[data-vs-prev-name="' + owner + '"]');
+    if (prevEl) prevEl.textContent = (owner + 1) + 'P ' + shown;
+  });
+  nameRow.appendChild(nameInput);
+  row.appendChild(nameRow);
+  var grid = makeEl('div', 'vsGrid');
+  VERSUS_CHARS.filter(function (ch) {
+    return ctx.tab[owner] === 'human' ? !!ch.human : !ch.human;
+  }).forEach(function (ch) {
+    var card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'vsCard' +
+      (ctx.sel[owner] === ch.key ? ' sel' + owner : '');
+    card.setAttribute('aria-label', ch.name);
+    var cv = document.createElement('canvas');
+    cv.width = 72; cv.height = 96;
+    cv.getContext('2d').drawImage(
+      versusCharCanvas(ch.key, owner, 'stand', 0), 0, 0);
+    card.appendChild(cv);
+    card.appendChild(makeEl('span', 'vsCardName', ch.name));
+    card.addEventListener('click', function () {
+      this.blur(); audio();
+      ctx.sel[owner] = ch.key;
+      renderVersusSelect();
+    });
+    grid.appendChild(card);
+  });
+  row.appendChild(grid);
+  // 下部固定フッター: 全員プレビュー（押すとそのプレイヤーへ）
+  var prev = document.getElementById('vsPreview');
+  prev.className = 'vsPreview n' + ctx.count;
+  prev.innerHTML = '';
+  for (var j = 0; j < ctx.count; j++) {
+    (function (oi) {
+      if (ctx.count === 2 && oi === 1) {
+        prev.appendChild(makeEl('div', 'vsVs', 'VS'));
+      }
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'vsPrev vsPrevBtn p' + oi +
+        (oi === owner ? ' active' : '');
+      b.setAttribute('aria-label', (oi + 1) + 'Pを選ぶ（プレビュー）');
       var cv = document.createElement('canvas');
       cv.width = 72; cv.height = 96;
       cv.getContext('2d').drawImage(
-        versusCharCanvas(ch.key, owner, 'stand', 0), 0, 0);
-      card.appendChild(cv);
-      card.appendChild(makeEl('span', 'vsCardName', ch.name));
-      card.addEventListener('click', function () {
+        versusCharCanvas(ctx.sel[oi], oi, 'stand', 0), 0, 0);
+      b.appendChild(cv);
+      var prevName = makeEl('span', 'vsPrevName',
+        (oi + 1) + 'P ' +
+        (ctx.names[oi] || versusCharDef(ctx.sel[oi]).name));
+      prevName.setAttribute('data-vs-prev-name', oi);
+      b.appendChild(prevName);
+      b.addEventListener('click', function () {
         this.blur(); audio();
-        ctx.sel[owner] = ch.key;
+        ctx.owner = oi;
         renderVersusSelect();
       });
-      grid.appendChild(card);
-    });
-    row.appendChild(grid);
-    var prev = document.getElementById('vsPrev' + owner);
-    var pctx = prev.getContext('2d');
-    pctx.clearRect(0, 0, 72, 96);
-    pctx.drawImage(versusCharCanvas(ctx.sel[owner], owner, 'stand', 0), 0, 0);
-    document.getElementById('vsPrevName' + owner).textContent =
-      (owner + 1) + 'P ' + versusCharDef(ctx.sel[owner]).name;
-  });
+      prev.appendChild(b);
+    })(j);
+  }
 }
 document.getElementById('btnVersusStart').addEventListener('click', function () {
   this.blur(); audio();
   var ctx = versusSelectCtx;
   if (!ctx) return;
   S.versusChars = ctx.sel.slice();
+  S.versusCount = ctx.count;
+  S.versusNames = versusSanitizeNames(ctx.names);
   saveSelections();
   versusSelectCtx = null;
   document.getElementById('versusPanel').style.display = 'none';
@@ -10965,26 +11244,64 @@ function versusDrawTurnChar(canvasId, owner) {
   g.clearRect(0, 0, 72, 96);
   g.drawImage(versusCharCanvas(S.versusChars[owner], owner, 'stand', 0), 0, 0);
 }
-// 入口画面（的あて・ゴルフ設定）の対人キャラ表示。押すと選択シートが開く
-function renderVersusPairBtn(btnId, chars) {
+// 入口の人数選択（2人／3人／4人）。途中保存の再開時は固定表示
+function renderVersusCountRow(rowId, count, onPick, disabled) {
+  var row = document.getElementById(rowId);
+  if (!row) return;
+  row.innerHTML = '';
+  [2, 3, 4].forEach(function (n) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'segBtn' + (n === count ? ' active' : '');
+    b.textContent = n + '人';
+    b.disabled = !!disabled;
+    b.addEventListener('click', function () {
+      this.blur(); audio();
+      onPick(n);
+    });
+    row.appendChild(b);
+  });
+}
+// 入口画面（的あて・ゴルフ設定）の対人キャラ表示。押すと選択シートが開く。
+// 2人は横並び、3〜4人は絵＋名前を2×2で出す
+function renderVersusPairBtn(btnId, chars, count) {
   var btn = document.getElementById(btnId);
   if (!btn) return;
   var pair = versusSanitizeChars(chars || S.versusChars);
+  var n = versusSanitizeCount(count || S.versusCount);
   btn.innerHTML = '';
-  [0, 1].forEach(function (owner) {
-    if (owner === 1) btn.appendChild(makeEl('span', 'vsPairVs', 'VS'));
+  btn.classList.toggle('multi', n > 2);
+  function cell(owner) {
+    var wrap = makeEl('span', 'vsPairCell');
     var cv = document.createElement('canvas');
     cv.width = 72; cv.height = 96;
     cv.getContext('2d').drawImage(
       versusCharCanvas(pair[owner], owner, 'stand', 0), 0, 0);
-    btn.appendChild(cv);
-    btn.appendChild(makeEl('span', 'vsPairName p' + owner,
-      (owner + 1) + 'P ' + versusCharDef(pair[owner]).name));
-  });
+    wrap.appendChild(cv);
+    wrap.appendChild(makeEl('span', 'vsPairName p' + owner,
+      (owner + 1) + 'P ' +
+      (versusNameOf(owner) || versusCharDef(pair[owner]).name)));
+    return wrap;
+  }
+  if (n === 2) {
+    [0, 1].forEach(function (owner) {
+      if (owner === 1) btn.appendChild(makeEl('span', 'vsPairVs', 'VS'));
+      var c = cell(owner);
+      while (c.firstChild) btn.appendChild(c.firstChild);
+    });
+  } else {
+    for (var i = 0; i < n; i++) btn.appendChild(cell(i));
+  }
   btn.appendChild(makeEl('span', 'vsPairGo', '選ぶ ›'));
-  btn.setAttribute('aria-label', 'キャラクターを選ぶ（1P ' +
-    versusCharDef(pair[0]).name + '・2P ' +
-    versusCharDef(pair[1]).name + '）');
+  var labels = [];
+  for (var j = 0; j < n; j++) {
+    labels.push((j + 1) + 'P ' +
+      (versusNameOf(j)
+        ? versusNameOf(j) + '（' + versusCharDef(pair[j]).name + '）'
+        : versusCharDef(pair[j]).name));
+  }
+  btn.setAttribute('aria-label',
+    'キャラクターを選ぶ（' + labels.join('・') + '）');
 }
 
 function golfShapeMesh(hole, sh, mat, y, grow) {
@@ -12660,7 +12977,7 @@ function hideGolfScene() {
   golfGroup.visible = false;
   golfDynGroup.visible = false;
   golfBallShadow.visible = false;
-  hideOtherGolfBall();
+  hideWaitingGolfBalls();
   ballMesh.material.color.set(0xffffff);
 }
 function golfBallGroundH(ball) {
@@ -12718,6 +13035,40 @@ function golfSyncArrow() {
   golfBallRingEdge.visible = golfArrow.visible;
   golfBallRingEdge.scale.copy(golfBallRing.scale);
 }
+// 待つ側全員のボールを置く（延長で参加しない選手のボールは出さない）
+function golfSyncWaitingBalls() {
+  if (!S.golf || !golfIsVersus() || !S.golfPlayers) {
+    hideWaitingGolfBalls();
+    return;
+  }
+  var hole = golfHole();
+  waitingBallVis.forEach(function (vis, owner) {
+    var show = owner < S.golfPlayers.length && owner !== S.golfTurn &&
+      (!S.golfExtra || !S.golfExtraPlayers ||
+       S.golfExtraPlayers.indexOf(owner) >= 0);
+    if (!show) {
+      vis.group.visible = false;
+      vis.ring.visible = false;
+      return;
+    }
+    var other = S.golfPlayers[owner];
+    var op = golfBallVisualPos(hole, other.ball);
+    var olie = golfLieAt(hole, other.ball.u, other.ball.v, S.golfTide,
+      S.golfDiff, S.golfDynClock);
+    vis.mesh.material.color.set(golfBallTint(owner));
+    vis.group.position.set(op.x, op.y, op.z);
+    var odir = golfDefaultDirFor(hole, other.ball);
+    var oyaw = Math.atan2(golfDirWorld(odir).x, golfDirWorld(odir).z);
+    vis.group.quaternion.setFromEuler(
+      new THREE.Euler(0.52, oyaw + Math.PI, 0, 'YXZ'));
+    vis.group.visible = true;
+    vis.ring.material.color.set(golfBallTint(owner));
+    vis.ring.position.set(op.x, 0.07 + golfBallGroundH(other.ball), op.z);
+    var oScale = olie.sink > 0 ? 1.5 : 1;
+    vis.ring.scale.set(oScale, oScale, 1);
+    vis.ring.visible = true;
+  });
+}
 function golfPlaceBallVisual() {
   var hole = golfHole();
   var lie = golfLieAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide, S.golfDiff,
@@ -12734,28 +13085,8 @@ function golfPlaceBallVisual() {
   ballGroup.quaternion.setFromEuler(new THREE.Euler(0.52, yaw + Math.PI, 0, 'YXZ'));
   tee.visible = S.golfStrokes === 0;
   tee.position.set(p.x, 0.085 + gh, p.z);
-  // 待っている側のボールもコース上に置いたままにする（各自のボール）
-  if (S.golf && golfIsVersus() && S.golfPlayers) {
-    var otherOwner = 1 - S.golfTurn;
-    var other = S.golfPlayers[otherOwner];
-    var op = golfBallVisualPos(hole, other.ball);
-    var olie = golfLieAt(hole, other.ball.u, other.ball.v, S.golfTide, S.golfDiff,
-      S.golfDynClock);
-    otherBallMesh.material.color.set(golfBallTint(otherOwner));
-    otherBallGroup.position.set(op.x, op.y, op.z);
-    var odir = golfDefaultDirFor(hole, other.ball);
-    var oyaw = Math.atan2(golfDirWorld(odir).x, golfDirWorld(odir).z);
-    otherBallGroup.quaternion.setFromEuler(
-      new THREE.Euler(0.52, oyaw + Math.PI, 0, 'YXZ'));
-    otherBallGroup.visible = true;
-    otherBallRing.material.color.set(golfBallTint(otherOwner));
-    otherBallRing.position.set(op.x, 0.07 + golfBallGroundH(other.ball), op.z);
-    var oScale = olie.sink > 0 ? 1.5 : 1;
-    otherBallRing.scale.set(oScale, oScale, 1);
-    otherBallRing.visible = true;
-  } else {
-    hideOtherGolfBall();
-  }
+  // 待っている側全員のボールもコース上に置いたままにする（各自のボール）
+  golfSyncWaitingBalls();
   golfUpdateContactMark();
   golfSyncArrow();
   golfSyncBallShadow();
@@ -12792,40 +13123,68 @@ function golfRecordBucket(ci) {
 function golfIconsText() {
   return (S.golfWeather || []).slice(0, golfHoleCount()).map(golfWeatherIcon).join('');
 }
-// オナー: 前ホールで打数が少なかった側が先にティーショットを打つ（同点は前ホールのまま）
-function golfHonor(uptoHole) {
-  var honor = 0;
-  if (!S.golfPlayers) return honor;
-  var n = Math.min(uptoHole == null ? S.golfHole : uptoHole, golfHoleCount());
-  for (var i = 0; i < n; i++) {
-    var a = S.golfPlayers[0].scores[i], b = S.golfPlayers[1].scores[i];
-    if (a != null && b != null && a !== b) honor = a < b ? 0 : 1;
+// ティー順: 前ホール打数の少ない順。同点は前ホールのティー順を維持する。
+// 初ホールは1P→2P→3P→4P。スコアから決定的に求まる（途中保存にも残す）
+function golfTeeOrderFor(uptoHole) {
+  var n = S.golfPlayers ? S.golfPlayers.length : 2;
+  var order = [];
+  for (var i = 0; i < n; i++) order.push(i);
+  if (!S.golfPlayers) return order;
+  var holes = Math.min(uptoHole == null ? S.golfHole : uptoHole,
+    golfHoleCount());
+  for (var h = 0; h < holes; h++) {
+    var complete = order.every(function (o) {
+      return S.golfPlayers[o].scores[h] != null;
+    });
+    if (!complete) continue;
+    var prevPos = {};
+    order.forEach(function (o, idx) { prevPos[o] = idx; });
+    var players = S.golfPlayers;
+    order.sort(function (a, b) {
+      return (players[a].scores[h] - players[b].scores[h]) ||
+        (prevPos[a] - prevPos[b]);
+    });
   }
-  return honor;
+  return order;
+}
+// オナー（ティー順の先頭）。旧呼び出し互換
+function golfHonor(uptoHole) {
+  return golfTeeOrderFor(uptoHole)[0];
 }
 function golfDistToGoal(ball) {
   var hole = golfHole();
   return Math.hypot(hole.L - ball.u, ball.v);
 }
-// 打順はゴルフ通り: 両者ティーショットを終えたら、ゴールから遠い方のボールから打つ。
-// ホールアウトした側は打たず、残った側が続けて打つ。
-function golfChooseTurn(tieTurn) {
+// 打順はゴルフ通り: ティーショットはティー順、全員終えたら未終了者の中で
+// ゴールから最も遠いボールから打つ（距離差0.01m以内はティー順の早い方）。
+// ホールアウト／打ち切り／延長不参加者は飛ばす
+function golfChooseTurn() {
   if (!golfIsVersus() || !S.golfPlayers) return 0;
-  var alive = [0, 1].filter(function (i) { return !S.golfPlayers[i].done; });
+  var alive = S.golfPlayers.map(function (pl, i) { return i; })
+    .filter(function (i) { return !S.golfPlayers[i].done; });
   if (alive.length <= 1) return alive.length ? alive[0] : 0;
+  var order = golfTeeOrderFor(S.golfExtra ? golfHoleCount() : S.golfHole);
   var notTeed = alive.filter(function (i) {
     return S.golfPlayers[i].strokes === 0;
   });
   if (notTeed.length) {
-    var honor = golfHonor(S.golfExtra ? golfHoleCount() : S.golfHole);
-    return notTeed.indexOf(honor) >= 0 ? honor : notTeed[0];
+    for (var i = 0; i < order.length; i++) {
+      if (notTeed.indexOf(order[i]) >= 0) return order[i];
+    }
+    return notTeed[0];
   }
-  var d0 = golfDistToGoal(S.golfPlayers[0].ball);
-  var d1 = golfDistToGoal(S.golfPlayers[1].ball);
-  if (Math.abs(d0 - d1) <= 0.01) {
-    return tieTurn === 0 || tieTurn === 1 ? tieTurn : 0;
+  var maxD = -1;
+  alive.forEach(function (o) {
+    maxD = Math.max(maxD, golfDistToGoal(S.golfPlayers[o].ball));
+  });
+  for (var j = 0; j < order.length; j++) {
+    var owner = order[j];
+    if (alive.indexOf(owner) >= 0 &&
+        golfDistToGoal(S.golfPlayers[owner].ball) >= maxD - 0.01) {
+      return owner;
+    }
   }
-  return d0 > d1 ? 0 : 1;
+  return alive[0];
 }
 function golfSyncMirror() {
   if (!S.golfPlayers) return;
@@ -12855,6 +13214,8 @@ function golfSnapshot(turnOverride) {
     seed: S.golfSeed >>> 0, equip: S.golfEquip, cpuEquip: S.golfCpuEquip,
     hole: S.golfHole, extra: S.golfExtra, stage: S.golfStage,
     turn: turnOverride == null ? S.golfTurn : turnOverride,
+    teeOrder: golfTeeOrderFor(S.golfExtra ? golfHoleCount() : S.golfHole),
+    extraPlayers: S.golfExtra ? S.golfExtraPlayers : null,
     tide: S.golfTide, shotIndex: S.golfShotIndex,
     contactY: S.golfPlayerContactY,
     players: S.golfPlayers.map(function (pl) {
@@ -12936,12 +13297,16 @@ function startGolfCourse(ci, resume, diffKey, opts) {
     S.golfEquip = progress.equip;
     S.golfCpuEquip = golfCpuCharDef(S.golfCpuChar).equip;
     S.golfShotIndex = progress.shotIndex;
+    S.golfExtraPlayers = progress.extraPlayers || null;
     if (S.golfMode === 'pvp') {
-      // 再開前に選び直した場合はその組み合わせで続ける
+      // 人数は保存されたラウンドの人数で固定。再開前に選び直した
+      // 場合はその組み合わせで続ける
+      S.versusCount = progress.players.length;
       S.versusChars = versusSanitizeChars(opts.versusChars ||
-        [progress.players[0].char, progress.players[1].char]);
-      progress.players[0].char = S.versusChars[0];
-      progress.players[1].char = S.versusChars[1];
+        progress.players.map(function (pl) { return pl.char; }));
+      progress.players.forEach(function (pl, i) {
+        pl.char = S.versusChars[i];
+      });
     }
     S.golfPlayerContactY = progress.contactY;
     S.contact.y = progress.contactY;
@@ -12963,8 +13328,12 @@ function startGolfCourse(ci, resume, diffKey, opts) {
     S.golfEquip = golfEquipDef(opts.equip || S.golfEquipSel).key;
     S.golfCpuEquip = golfCpuCharDef(S.golfCpuChar).equip;
     S.golfShotIndex = 0;
-    if (S.golfMode === 'pvp' && opts.versusChars) {
-      S.versusChars = versusSanitizeChars(opts.versusChars);
+    S.golfExtraPlayers = null;
+    if (S.golfMode === 'pvp') {
+      S.versusCount = versusSanitizeCount(opts.versusCount || S.versusCount);
+      if (opts.versusChars) {
+        S.versusChars = versusSanitizeChars(opts.versusChars);
+      }
     }
     S.golfPlayerContactY = S.contact.y;
   }
@@ -13011,21 +13380,26 @@ function startGolfCourse(ci, resume, diffKey, opts) {
 }
 function golfFreshPlayers(hole, keepScores) {
   var teeV = golfCenterV(hole, 0);
-  return [0, 1].map(function (i) {
+  // 対人は人数ぶん、ひとり・CPUは2枠（CPUは2人目）
+  var n = S.golfMode === 'pvp' ? versusSanitizeCount(S.versusCount) : 2;
+  var out = [];
+  for (var i = 0; i < n; i++) {
     var old = keepScores && S.golfPlayers ? S.golfPlayers[i] : null;
-    // 対戦では各自のボールをティーに並べる（1P/あなた左・2P/CPU右）
-    var v = golfIsVersus() ? teeV + (i === 0 ? -0.55 : 0.55) : teeV;
-    return {
+    // 対戦では各自のボールをティーに等間隔1.1mで並べる
+    // （2人±0.55m、3人-1.1/0/+1.1m、4人-1.65/-0.55/+0.55/+1.65m）
+    var v = golfIsVersus() ? teeV + (i - (n - 1) / 2) * 1.1 : teeV;
+    out.push({
       ball: { u: 0, v: v }, prev: { u: 0, v: v },
       strokes: 0,
       contactY: old && old.contactY != null ? old.contactY : S.contact.y,
       scores: old ? old.scores.slice()
         : [null, null, null, null, null, null, null, null],
-      done: false,
+      done: false, cut: false,
       extraScore: old ? old.extraScore : null,
       char: old && old.char ? versusCharDef(old.char).key : S.versusChars[i]
-    };
-  });
+    });
+  }
+  return out;
 }
 function startGolfHole(idx, resume) {
   S.golfHole = idx;
@@ -13053,19 +13427,22 @@ function startGolfHole(idx, resume) {
     }
   }
   if (resume && golfIsVersus() &&
-      S.golfPlayers[0].strokes === 0 && S.golfPlayers[1].strokes === 0 &&
-      S.golfPlayers[0].ball.u === S.golfPlayers[1].ball.u &&
-      S.golfPlayers[0].ball.v === S.golfPlayers[1].ball.v) {
-    // 旧保存で重なったティーのボールを左右に分ける
+      S.golfPlayers.every(function (pl) { return pl.strokes === 0; }) &&
+      S.golfPlayers.every(function (pl) {
+        return pl.ball.u === S.golfPlayers[0].ball.u &&
+          pl.ball.v === S.golfPlayers[0].ball.v;
+      })) {
+    // 旧保存で重なったティーのボールを等間隔に分ける
     var cv = golfCenterV(hole, 0);
-    S.golfPlayers[0].ball = { u: 0, v: cv - 0.55 };
-    S.golfPlayers[0].prev = { u: 0, v: cv - 0.55 };
-    S.golfPlayers[1].ball = { u: 0, v: cv + 0.55 };
-    S.golfPlayers[1].prev = { u: 0, v: cv + 0.55 };
+    var pn = S.golfPlayers.length;
+    S.golfPlayers.forEach(function (pl, i) {
+      var v = cv + (i - (pn - 1) / 2) * 1.1;
+      pl.ball = { u: 0, v: v };
+      pl.prev = { u: 0, v: v };
+    });
   }
-  var firstTurn = resume && resume.stage === 'play'
-    ? golfChooseTurn(resume.turn)
-    : golfHonor(S.golfExtra ? golfHoleCount() : idx);
+  if (!S.golfExtra) S.golfExtraPlayers = null;
+  var firstTurn = golfChooseTurn();
   if (!golfIsVersus()) firstTurn = 0;
   golfLoadTurn(firstTurn);
   golfRelieveStuck();
@@ -13087,6 +13464,20 @@ function startGolfHole(idx, resume) {
   else golfBeginTurn(true);
 }
 function startGolfExtra() {
+  // 延長に参加するのは同点1位の選手だけ（CPU対戦は両者）
+  if (S.golfMode === 'pvp' && S.golfPlayers) {
+    var totals = S.golfPlayers.map(function (pl) {
+      var t = 0;
+      pl.scores.forEach(function (sc) { t += sc || 0; });
+      return t;
+    });
+    var bestTot = Math.min.apply(null, totals);
+    S.golfExtraPlayers = totals.map(function (t, i) { return i; })
+      .filter(function (i) { return totals[i] === bestTot; });
+    if (S.golfExtraPlayers.length < 2) S.golfExtraPlayers = null;
+  } else {
+    S.golfExtraPlayers = null;
+  }
   S.golfExtra = true;
   S.golfStage = 'play';
   if (S.golfRandom8) {
@@ -13100,13 +13491,19 @@ function startGolfExtra() {
   }
   var hole = golfHole();
   S.golfPlayers = golfFreshPlayers(hole, true);
-  S.golfPlayers.forEach(function (pl) { pl.extraScore = null; });
+  S.golfPlayers.forEach(function (pl, i) {
+    pl.extraScore = null;
+    // 参加しない選手は終了扱いで飛ばす（結果表には残る）
+    if (S.golfExtraPlayers && S.golfExtraPlayers.indexOf(i) < 0) {
+      pl.done = true;
+    }
+  });
   S.golfTide = 0;
   S.golfDynClock = 0;
   S.golfBridgeRolls = [];
   S.golfBridgeRollClock = 0;
   golfDynPushReset();
-  golfLoadTurn(golfHonor(golfHoleCount()));
+  golfLoadTurn(golfChooseTurn());
   var w = golfCurrentWeather();
   S.place = { x: 0, z: hole.L, wx: w.wx, wz: w.wz,
               rain: w.rain, night: w.night, cloud: w.cloud, snow: w.snow || 0 };
@@ -13390,9 +13787,14 @@ function openGolfSetup(ci, seedOverride, opts) {
 function golfSetupVersusChars(setup, progress) {
   if (progress && progress.mode === 'pvp' && !setup.charsPicked) {
     return versusSanitizeChars(
-      [progress.players[0].char, progress.players[1].char]);
+      progress.players.map(function (pl) { return pl.char; }));
   }
   return S.versusChars.slice();
+}
+// 設定画面の人数。途中保存が対人ならそのラウンドの人数で固定
+function golfSetupVersusCount(progress) {
+  return progress && progress.mode === 'pvp'
+    ? progress.players.length : versusSanitizeCount(S.versusCount);
 }
 function golfSetupBackToPanel() {
   renderGolfSetup();
@@ -13403,7 +13805,10 @@ function golfSetupStartFresh() {
   if (!setup) return;
   // 設定画面で選び済みならそのまま開始。未選択なら開始前に選択シート
   if (S.golfModeSel === 'pvp' && !setup.charsPicked) {
-    openVersusSelect(golfSetupBackToPanel, golfSetupStartFreshNow);
+    openVersusSelect(golfSetupBackToPanel, golfSetupStartFreshNow,
+      null, S.versusChars.slice(), golfSetupVersusCount(
+        setup.random8 ? S.stats.golf.random8.progress
+                      : golfCourseStats(setup.course).progress2));
     return;
   }
   golfSetupStartFreshNow();
@@ -13416,7 +13821,7 @@ function golfSetupResume() {
     : golfCourseStats(setup.course).progress2;
   if (progress && progress.mode === 'pvp' && !setup.charsPicked) {
     openVersusSelect(golfSetupBackToPanel, golfSetupResumeNow, '始める',
-      golfSetupVersusChars(setup, progress));
+      golfSetupVersusChars(setup, progress), progress.players.length);
     return;
   }
   golfSetupResumeNow();
@@ -13425,7 +13830,8 @@ function golfSetupResumeNow() {
   var setup = S.golfSetup;
   if (!setup) return;
   startGolfCourse(setup.course, true, null,
-    { random8: !!setup.random8, versusChars: S.versusChars.slice() });
+    { random8: !!setup.random8, versusChars: S.versusChars.slice(),
+      versusCount: S.versusCount });
 }
 function golfSetupStartFreshNow() {
   var setup = S.golfSetup;
@@ -13441,7 +13847,7 @@ function golfSetupStartFreshNow() {
     mode: S.golfModeSel, cpuChar: S.golfCpuSel,
     weatherMode: S.golfWeatherSel, seed: seed, equip: setup.equip,
     random8: !!setup.random8, holeList: setup.holeList,
-    versusChars: S.versusChars.slice()
+    versusChars: S.versusChars.slice(), versusCount: S.versusCount
   });
 }
 function renderGolfSetup() {
@@ -13463,7 +13869,7 @@ function renderGolfSetup() {
     (specMode === 'cpu'
       ? golfCpuCharDef(setupProgress ? setupProgress.cpuChar : S.golfCpuSel).name + 'と対戦'
       : specMode === 'pvp'
-        ? '対人'
+        ? '対人' + golfSetupVersusCount(setupProgress) + '人'
         : 'ひとり');
   // 対人は開始前に必ずキャラを選ぶ。現在の組み合わせと選択入口を出す
   var showVersusPick = S.golfModeSel === 'pvp' ||
@@ -13471,8 +13877,15 @@ function renderGolfSetup() {
   document.getElementById('golfVersusWrap').style.display =
     showVersusPick ? '' : 'none';
   if (showVersusPick) {
+    var vsCount = golfSetupVersusCount(setupProgress);
+    renderVersusCountRow('golfVersusCountRow', vsCount, function (n) {
+      S.versusCount = n;
+      setup.charsPicked = false;
+      saveSelections();
+      renderGolfSetup();
+    }, !!(setupProgress && setupProgress.mode === 'pvp'));
     renderVersusPairBtn('btnGolfVersusPick',
-      golfSetupVersusChars(setup, setupProgress));
+      golfSetupVersusChars(setup, setupProgress), vsCount);
   }
   golfSegRow('golfDiffRow', GOLF_DIFFS, S.golfDiffSel, function (key) {
     S.golfDiffSel = key;
@@ -13618,9 +14031,9 @@ function golfBeginTurnHold() {
   var hole = golfHole();
   var holes = golfCourseHoles();
   var name = golfPlayerName(S.golfTurn);
-  var tot = [0, 1].map(function (i) {
-    var t = S.golfPlayers[i].strokes;
-    S.golfPlayers[i].scores.forEach(function (sc, hi) {
+  var tot = S.golfPlayers.map(function (pl) {
+    var t = pl.strokes;
+    pl.scores.forEach(function (sc, hi) {
       if (sc != null && (S.golfExtra || hi !== S.golfHole)) t += sc;
     });
     return t;
@@ -13629,13 +14042,17 @@ function golfBeginTurnHold() {
   document.getElementById('golfTurnPanel').className =
     'panel turnP' + S.golfTurn;
   document.getElementById('golfTurnTitle').textContent =
-    name + ' ' + versusCharName(S.golfTurn) + 'の番';
+    versusPlayerFullLabel(S.golfTurn) + 'の番';
   document.getElementById('golfTurnDetail').textContent =
     (S.golfExtra ? '延長' : 'H' + (S.golfHole + 1) + '/' + holes.length) +
     '・パー' + hole.par + '・ポストまで ' + Math.round(golfRemaining()) + 'm・' +
     golfWeatherLabel(golfCurrentWeather()) + '\n' +
-    '1P ' + versusCharName(0) + '（白） 合計' + tot[0] +
-    '打・2P ' + versusCharName(1) + '（橙） 合計' + tot[1] + '打';
+    (tot.length === 2
+      ? versusPlayerFullLabel(0) + '（白） 合計' + tot[0] +
+        '打・' + versusPlayerFullLabel(1) + '（橙） 合計' + tot[1] + '打'
+      : versusRankText(tot.map(function (t, i) {
+          return { owner: i, total: t };
+        }), true, '打', '合計'));
   document.getElementById('btnGolfTurnStart').textContent = name + 'が蹴る';
   document.getElementById('golfTurnPanel').style.display = 'block';
   refreshHUD();
@@ -14100,11 +14517,13 @@ function golfScoreBody(holes, count, aScores, bScores, extra, metaItems) {
        { text: totA + '打', sub: '(' + golfParDiffText(totA - parTot) + ')' }];
   var cols = bScores
     ? [{ label: 'ホール', w: '26%' }, { label: 'パー', w: '18%' },
-       { label: golfPlayerName(0), w: '28%',
+       { label: S.golfMode === 'pvp'
+           ? (versusNameOf(0) || '1P') : golfPlayerName(0), w: '28%',
          cls: S.golfMode === 'pvp' ? 'vsP0' : null,
          icon: S.golfMode === 'pvp'
            ? { key: S.versusChars[0], owner: 0 } : null },
-       { label: golfPlayerName(1), w: '28%',
+       { label: S.golfMode === 'pvp'
+           ? (versusNameOf(1) || '2P') : golfPlayerName(1), w: '28%',
          cls: S.golfMode === 'pvp' ? 'vsP1' : null,
          icon: S.golfMode === 'pvp'
            ? { key: S.versusChars[1], owner: 1 } : null }]
@@ -14116,6 +14535,62 @@ function golfScoreBody(holes, count, aScores, bScores, extra, metaItems) {
     var tr = document.createElement('tr');
     ['延長', '―', extra.a + '打', extra.b + '打'].forEach(function (t, idx) {
       tr.appendChild(makeEl('td', idx === 1 ? 'par' : null, t));
+    });
+    tbody.appendChild(tr);
+  }
+  return resultWrap(table, metaItems);
+}
+// 対人3〜4人のスコア表: ホール／パー／1P〜4P。各ホールの最少打数を色付け、
+// パー差は合計行だけ。extraScores は参加者だけ打数、他は―
+function golfScoreBodyMulti(holes, count, players, extraScores, metaItems) {
+  var n = players.length;
+  var rows = [], parTot = 0;
+  var tots = players.map(function () { return 0; });
+  for (var i = 0; i < count; i++) {
+    parTot += holes[i].par;
+    var vals = players.map(function (pl) { return pl.scores[i]; });
+    vals.forEach(function (v, oi) { if (v != null) tots[oi] += v; });
+    var present = vals.filter(function (v) { return v != null; });
+    var minV = present.length ? Math.min.apply(null, present) : null;
+    var allEqual = present.length > 1 &&
+      present.every(function (v) { return v === present[0]; });
+    var holeLabel = 'H' + (i + 1);
+    if (S.golfRandom8 && S.golfHoleList && S.golfHoleList[i]) {
+      var lr = S.golfHoleList[i];
+      holeLabel = { text: holeLabel,
+                    sub: GOLF_COURSES[lr.ci].short + ' H' + (lr.hi + 1) };
+    }
+    var row = [holeLabel, { text: holes[i].par, cls: 'par' }];
+    vals.forEach(function (v) {
+      row.push({ text: v == null ? '―' : v,
+        cls: v != null && present.length > 1 && v === minV && !allEqual
+          ? 'win' : null });
+    });
+    rows.push(row);
+  }
+  var minTot = Math.min.apply(null, tots);
+  var totAllEqual = tots.every(function (t) { return t === tots[0]; });
+  var totalRow = ['合計', { text: parTot, cls: 'par' }];
+  tots.forEach(function (t) {
+    totalRow.push({ text: t + '打',
+      cls: t === minTot && !totAllEqual ? 'win' : null,
+      sub: '(' + golfParDiffText(t - parTot) + ')' });
+  });
+  var restW = ((100 - 22 - 12) / n).toFixed(1) + '%';
+  var cols = [{ label: 'ホール', w: '22%' }, { label: 'パー', w: '12%' }];
+  players.forEach(function (pl, oi) {
+    cols.push({ label: versusNameOf(oi) || (oi + 1) + 'P',
+      w: restW, cls: 'vsP' + oi,
+      icon: { key: S.versusChars[oi], owner: oi } });
+  });
+  var table = scoreTable(cols, rows, totalRow);
+  if (extraScores && extraScores.some(function (v) { return v != null; })) {
+    var tbody = table.querySelector('tbody');
+    var tr = document.createElement('tr');
+    tr.appendChild(makeEl('td', null, '延長'));
+    tr.appendChild(makeEl('td', 'par', '―'));
+    extraScores.forEach(function (v) {
+      tr.appendChild(makeEl('td', null, v == null ? '―' : v + '打'));
     });
     tbody.appendChild(tr);
   }
@@ -14177,11 +14652,14 @@ function golfAdvanceTide() {
     S.golfBall.v = dyn.levels[S.golfTide] - 0.6;
   }
   if (golfIsVersus() && S.golfPlayers) {
-    var other = S.golfPlayers[1 - S.golfTurn];
-    if (!other.done &&
-        golfTerrainAt(hole, other.ball.u, other.ball.v, S.golfTide, S.golfDiff).type === 'sea') {
-      other.ball.v = dyn.levels[S.golfTide] - 0.6;
-    }
+    // 待つ側全員も岸へ寄せる（置いていかれる選手を作らない）
+    S.golfPlayers.forEach(function (other, oi) {
+      if (oi === S.golfTurn || other.done) return;
+      if (golfTerrainAt(hole, other.ball.u, other.ball.v,
+          S.golfTide, S.golfDiff).type === 'sea') {
+        other.ball.v = dyn.levels[S.golfTide] - 0.6;
+      }
+    });
   }
 }
 function golfCap() { return golfHole().par + 4; }
@@ -14235,8 +14713,8 @@ function golfCheckBridgeRolls() {
   if (!S.golf || !S.golfPlayers || S.golfStage !== 'play') return;
   var hole = golfHole();
   if (!hole.land) return;
-  for (var owner = 0; owner < 2; owner++) {
-    if (!golfIsVersus() && owner === 1) continue;
+  var ownerCount = golfIsVersus() ? S.golfPlayers.length : 1;
+  for (var owner = 0; owner < ownerCount; owner++) {
     var pl = S.golfPlayers[owner];
     if (!pl || pl.done) continue;
     var isCurrent = owner === S.golfTurn;
@@ -14355,18 +14833,15 @@ function golfUpdateBridgeRolls() {
       break;
     }
   }
-  // 見た目: 飛行中は待つ側だけ、それ以外は両方を置き直して転がり回転を付ける
+  // 見た目: 飛行中は待つ側全員、それ以外は全員を置き直して転がり回転を付ける
   if (S.phase === 'flight') {
-    var other = S.golfPlayers[1 - S.golfTurn];
-    var op = golfBallVisualPos(hole, other.ball);
-    otherBallGroup.position.set(op.x, op.y, op.z);
-    otherBallRing.position.set(op.x,
-      0.07 + golfBallGroundH(other.ball), op.z);
+    golfSyncWaitingBalls();
   } else {
     golfPlaceBallVisual();
   }
   S.golfBridgeRolls.concat(ended).forEach(function (roll) {
-    var group = roll.owner === S.golfTurn ? ballGroup : otherBallGroup;
+    var group = roll.owner === S.golfTurn
+      ? ballGroup : waitingBallVis[roll.owner].group;
     if (S.phase === 'flight' && roll.owner === S.golfTurn) return;
     var dq = new THREE.Quaternion().setFromAxisAngle(
       new THREE.Vector3(1, 0, 0), roll.spin);
@@ -14407,7 +14882,7 @@ var GOLF_DYN_PUSH_HAZARD = {
 };
 function golfDynPushReset() {
   S.golfDynPushClock = 0;
-  S.golfDynPush = [0, 1].map(function () {
+  S.golfDynPush = [0, 1, 2, 3].map(function () {
     return { active: false, origin: null, dyn: -1, immuneDyn: -1 };
   });
 }
@@ -14596,8 +15071,8 @@ function golfUpdateDynPush() {
       S.golfDynPushClock + GOLF_DYN_PUSH_STEP <= S.golfDynClock + 1e-9) {
     S.golfDynPushClock += GOLF_DYN_PUSH_STEP;
     var t = S.golfDynPushClock;
-    for (var owner = 0; owner < 2; owner++) {
-      if (!golfIsVersus() && owner === 1) continue;
+    var ownerCount = golfIsVersus() ? S.golfPlayers.length : 1;
+    for (var owner = 0; owner < ownerCount; owner++) {
       var pl = S.golfPlayers[owner];
       if (!pl || pl.done) continue;
       var isCurrent = owner === S.golfTurn;
@@ -14618,11 +15093,7 @@ function golfUpdateDynPush() {
   }
   if (!events.length) return;
   if (S.phase === 'flight') {
-    var other = S.golfPlayers[1 - S.golfTurn];
-    var op = golfBallVisualPos(hole, other.ball);
-    otherBallGroup.position.set(op.x, op.y, op.z);
-    otherBallRing.position.set(op.x,
-      0.07 + golfBallGroundH(other.ball), op.z);
+    golfSyncWaitingBalls();
   } else {
     golfPlaceBallVisual();
   }
@@ -14702,9 +15173,7 @@ function golfApplyDynPushPenalty(ev) {
     S.golfStrokes = pl.strokes;
   }
   if (!wasCurrent && S.phase === 'flight') {
-    var op = golfBallVisualPos(hole, pl.ball);
-    otherBallGroup.position.set(op.x, op.y, op.z);
-    otherBallRing.position.set(op.x, 0.07 + golfBallGroundH(pl.ball), op.z);
+    golfSyncWaitingBalls();
   } else {
     golfPlaceBallVisual();
   }
@@ -14724,9 +15193,10 @@ function golfApplyDynPushPenalty(ev) {
   traceCurrent = null;
   traceFadeUntil = 0;
   flickDirty = true;
-  var nextTurn = golfChooseTurn(1 - owner);
+  var nextTurn = golfChooseTurn();
   golfSaveProgress(nextTurn);
-  var who = golfIsVersus() ? golfPlayerName(owner) + ' ' : '';
+  var who = S.golfMode === 'pvp' ? versusPlayerLabel(owner) + ' '
+    : golfIsVersus() ? golfPlayerName(owner) + ' ' : '';
   var label = GOLF_DYN_PUSH_HAZARD[ev.hazard];
   var detail = who + label + '、+1打罰。' + pl.strokes + '打。';
   var nextLabel = golfIsVersus() ? golfPlayerName(nextTurn) + 'の番' : '次へ';
@@ -14764,7 +15234,8 @@ function golfFinishShot() {
         restTerr.type === 'lava') st.outcome = restTerr.type;
   }
   var shooter = S.golfTurn;
-  var who = golfIsVersus() ? golfPlayerName(shooter) + ' ' : '';
+  var who = S.golfMode === 'pvp' ? versusPlayerLabel(shooter) + ' '
+    : golfIsVersus() ? golfPlayerName(shooter) + ' ' : '';
   var cap = golfCap();
   var holeDone = false, cut = false;
   var title, titleClass, detail;
@@ -14902,7 +15373,7 @@ function golfFinishShot() {
     return;
   }
   // 次の番はゴールから遠い方（同じ側が続けて打つこともある）
-  var nextTurn = golfChooseTurn(1 - shooter);
+  var nextTurn = golfChooseTurn();
   golfSaveProgress(nextTurn);
   var nextLabel = golfIsVersus() ? golfPlayerName(nextTurn) + 'の番' : '次へ';
   if (golfIsVersus()) {
@@ -14940,7 +15411,10 @@ function golfHoleEnd() {
   }
   var detail = '';
   var body;
-  if (golfIsVersus()) {
+  if (S.golfMode === 'pvp' && S.golfPlayers.length > 2) {
+    body = golfScoreBodyMulti(holes, S.golfHole + 1, S.golfPlayers,
+      null, null);
+  } else if (golfIsVersus()) {
     body = golfScoreBody(holes, S.golfHole + 1,
       S.golfPlayers[0].scores, S.golfPlayers[1].scores, null, null);
   } else {
@@ -14971,25 +15445,37 @@ function golfCourseEnd() {
   if (S.golfRandom8) S.stats.golf.random8.progress = null;
   else golfCourseStats(ci).progress2 = null;
   if (S.golfMode === 'pvp') {
-    var pTot = [0, 1].map(function (i) {
+    var pPlayers = S.golfPlayers;
+    var pCount = pPlayers.length;
+    var pTot = pPlayers.map(function (pl) {
       var t = 0;
-      S.golfPlayers[i].scores.forEach(function (sc) { t += sc || 0; });
+      pl.scores.forEach(function (sc) { t += sc || 0; });
       return t;
     });
-    var pEx = [S.golfPlayers[0].extraScore, S.golfPlayers[1].extraScore];
-    var pDetail = golfRoundName() + '（' + diffLabel + '）・対人\n' +
-      '1P ' + versusCharName(0) + '・2P ' + versusCharName(1);
+    var pEx = pPlayers.map(function (pl) { return pl.extraScore; });
+    var pExtraPlayed = pEx.some(function (v) { return v != null; });
+    var pBest = Math.min.apply(null, pTot);
+    var pTiedFirst = pTot.map(function (t, i) { return i; })
+      .filter(function (i) { return pTot[i] === pBest; });
+    var pDetail = golfRoundName() + '（' + diffLabel + '）・対人' +
+      pCount + '人\n' +
+      pPlayers.map(function (pl, i) {
+        return versusPlayerFullLabel(i);
+      }).join('・');
     var pMeta = [
-      { k: '装備 1P・2P', v: golfEquipDef(S.golfEquip).label },
+      { k: '装備 ' + pPlayers.map(function (pl, i) {
+          return (i + 1) + 'P';
+        }).join('・'), v: golfEquipDef(S.golfEquip).label },
       { k: '天候', v: S.golfWeatherMode === 'random'
           ? 'ランダム ' + golfIconsText() : '固定' }
     ];
-    var pBody = golfScoreBody(holes, holes.length,
-      S.golfPlayers[0].scores, S.golfPlayers[1].scores,
-      pEx[0] != null ? { a: pEx[0], b: pEx[1] } : null, pMeta);
-    var pTied = pTot[0] === pTot[1] &&
-      !(pEx[0] != null && pEx[1] != null && pEx[0] !== pEx[1]);
-    if (pTied && pEx[0] == null && !S.golfRecorded) {
+    var pBody = pCount > 2
+      ? golfScoreBodyMulti(holes, holes.length, pPlayers,
+          pExtraPlayed ? pEx : null, pMeta)
+      : golfScoreBody(holes, holes.length,
+          pPlayers[0].scores, pPlayers[1].scores,
+          pExtraPlayed ? { a: pEx[0], b: pEx[1] } : null, pMeta);
+    if (!pExtraPlayed && pTiedFirst.length >= 2 && !S.golfRecorded) {
       golfResult('同点', 'mid', pDetail, '延長1ホール', function () {
         S.golfFinished = false;
         startGolfExtra();
@@ -15004,24 +15490,39 @@ function golfCourseEnd() {
       saveData();
       return;
     }
-    var pWin = pEx[0] != null && pEx[1] != null && pTot[0] === pTot[1]
-      ? (pEx[0] < pEx[1] ? 0 : pEx[0] > pEx[1] ? 1 : -1)
-      : (pTot[0] < pTot[1] ? 0 : pTot[0] > pTot[1] ? 1 : -1);
+    // 勝者: 延長後は参加者の中で最少打数、延長なしは合計最少。
+    // 全員同点（引き分けで終了を選んだ場合含む）は引き分け
+    var pWinners;
+    if (pExtraPlayed) {
+      var exVals = pEx.filter(function (v) { return v != null; });
+      var exBest = Math.min.apply(null, exVals);
+      pWinners = pEx.map(function (v, i) { return i; })
+        .filter(function (i) { return pEx[i] === exBest; });
+    } else {
+      pWinners = pTiedFirst;
+    }
+    var pDraw = pWinners.length >= pCount ||
+      (!pExtraPlayed && pTiedFirst.length >= 2 && S.golfRecorded);
     saveData();
     var pWMode = S.golfWeatherMode, pEquip = S.golfEquip;
     var pRandom8 = S.golfRandom8;
-    if (pWin >= 0) {
-      versusSetPose(pWin, 'happy', 0);
-      versusSetPose(1 - pWin, 'sad', 0);
+    if (!pDraw) {
+      pPlayers.forEach(function (pl, i) {
+        versusSetPose(i,
+          pWinners.indexOf(i) >= 0 ? 'happy' : 'sad', 0);
+      });
     }
     var pChars = S.versusChars.slice();
-    golfResult(pWin >= 0
-        ? (pWin + 1) + 'P ' + versusCharName(pWin) + 'の勝ち' : '引き分け',
-      pWin >= 0 ? 'ok' : 'mid', pDetail,
+    golfResult(pDraw ? '引き分け'
+        : pWinners.map(function (i) {
+            return versusPlayerLabel(i);
+          }).join('・') + 'の勝ち',
+      pDraw ? 'mid' : 'ok', pDetail,
       'もう一度', function () {
         startGolfCourse(ci, false, diffKey,
           { mode: 'pvp', weatherMode: pWMode, equip: pEquip,
-            random8: pRandom8, versusChars: pChars });
+            random8: pRandom8, versusChars: pChars,
+            versusCount: pCount });
       }, [
         { label: 'キャラを変えてもう一度', fn: function () {
             openVersusSelect(function () {
@@ -15030,8 +15531,9 @@ function golfCourseEnd() {
               startGolfCourse(ci, false, diffKey,
                 { mode: 'pvp', weatherMode: pWMode, equip: pEquip,
                   random8: pRandom8,
-                  versusChars: S.versusChars.slice() });
-            }, '始める', pChars);
+                  versusChars: S.versusChars.slice(),
+                  versusCount: pCount });
+            }, '始める', pChars, pCount);
           } },
         { label: 'コース選択', fn: leaveGolfToCourseSelect },
         { label: 'ホーム', fn: goHome }
@@ -16419,13 +16921,18 @@ function updateTargetGuide() {
     }
     var bp2 = guidePt(targetLat(frame, f.b.p.x, f.b.p.z),
                       targetDepth(frame, f.b.p.x, f.b.p.z));
-    g.fillStyle = S.targetMode !== 'solo' && S.targetTurn === 1
-      ? '#ff7a1a' : '#ffffff';
+    g.fillStyle = S.targetMode !== 'solo'
+      ? VERSUS_OWNER_COLORS[S.targetTurn] : '#ffffff';
     g.beginPath(); g.arc(bp2.x, bp2.y, 6, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(0,0,0,.65)'; g.lineWidth = 2; g.stroke();
   }
 }
 function refreshHUD() {
+  document.body.classList.toggle('versusMulti',
+    !!((S.golf && S.golfMode === 'pvp' && S.golfPlayers &&
+        S.golfPlayers.length > 2) ||
+       (S.target && S.targetMode === 'pvp' && S.targetPlayers &&
+        S.targetPlayers.length > 2)));
   if (S.golf) {
     var hole = golfHole();
     var holes = golfCourseHoles();
@@ -16439,22 +16946,36 @@ function refreshHUD() {
     var aiming = S.phase === 'aim' || S.phase === 'cpuTrace';
     if (golfIsVersus() && S.golfPlayers) {
       var turnName = golfPlayerName(S.golfTurn);
-      elHudSub.textContent = turnName +
-        (S.golfMode === 'pvp' ? ' ' + versusCharName(S.golfTurn) : '') +
+      elHudSub.textContent = (S.golfMode === 'pvp'
+          ? versusPlayerFullLabel(S.golfTurn) : turnName) +
         '（' + golfBallColorName(S.golfTurn) + '） ' +
         (S.golfStrokes + (aiming ? 1 : 0)) + '打目';
-      var curA = S.golfTurn === 0 ? S.golfStrokes : S.golfPlayers[0].strokes;
-      var curB = S.golfTurn === 1 ? S.golfStrokes : S.golfPlayers[1].strokes;
-      var totA = curA, totB = curB;
-      S.golfPlayers[0].scores.forEach(function (sc, i) {
-        if (sc != null && (S.golfExtra || i !== S.golfHole)) totA += sc;
+      var hudEntries = S.golfPlayers.map(function (pl, oi) {
+        var cur = oi === S.golfTurn ? S.golfStrokes : pl.strokes;
+        var tot = cur;
+        pl.scores.forEach(function (sc, i) {
+          if (sc != null && (S.golfExtra || i !== S.golfHole)) tot += sc;
+        });
+        return { owner: oi, cur: cur, tot: tot };
       });
-      S.golfPlayers[1].scores.forEach(function (sc, i) {
-        if (sc != null && (S.golfExtra || i !== S.golfHole)) totB += sc;
-      });
-      elBest.textContent = golfPlayerName(0) + '（白） ' + curA + '打・合計' + totA +
-        '打／' + golfPlayerName(1) + '（橙） ' +
-        curB + '打・合計' + totB + '打';
+      if (hudEntries.length === 2) {
+        elBest.textContent = golfPlayerName(0) + '（白） ' +
+          hudEntries[0].cur + '打・合計' + hudEntries[0].tot +
+          '打／' + golfPlayerName(1) + '（橙） ' +
+          hudEntries[1].cur + '打・合計' + hudEntries[1].tot + '打';
+      } else {
+        // 3〜4人は2×2の小さい表示（1行に詰めない）
+        var hudLines = [];
+        for (var hi2 = 0; hi2 < hudEntries.length; hi2 += 2) {
+          hudLines.push(hudEntries.slice(hi2, hi2 + 2).map(function (e) {
+            return '<span style="color:' +
+              VERSUS_OWNER_COLORS[e.owner] + '">' +
+              (versusNameOf(e.owner) || (e.owner + 1) + 'P') +
+              '</span> ' + e.cur + '打・計' + e.tot;
+          }).join('　'));
+        }
+        elBest.innerHTML = hudLines.join('<br>');
+      }
     } else {
       elHudSub.textContent = (S.golfStrokes + (aiming ? 1 : 0)) + '打目';
       var doneDiff = 0;
@@ -16500,14 +17021,29 @@ function refreshHUD() {
     if (S.targetMode !== 'solo' && S.targetPlayers) {
       elStreak.textContent = S.targetMode === 'cpu'
         ? '的あて CPU対戦' : '的あて 対人';
-      elHudSub.textContent = targetPlayerName(S.targetTurn) +
-        (S.targetMode === 'pvp'
-          ? ' ' + versusCharName(S.targetTurn) : '') + '（' +
+      elHudSub.textContent = (S.targetMode === 'pvp'
+          ? versusPlayerFullLabel(S.targetTurn)
+          : targetPlayerName(S.targetTurn)) + '（' +
         golfBallColorName(S.targetTurn) + '） ' +
         (S.targetIdx + 1) + '/10本目';
-      elBest.textContent = targetPlayerName(0) + ' ' +
-        S.targetPlayers[0].score + '点／' + targetPlayerName(1) + ' ' +
-        S.targetPlayers[1].score + '点';
+      if (S.targetPlayers.length === 2) {
+        elBest.textContent = targetPlayerName(0) + ' ' +
+          S.targetPlayers[0].score + '点／' + targetPlayerName(1) + ' ' +
+          S.targetPlayers[1].score + '点';
+      } else {
+        var tLines = [];
+        for (var ti2 = 0; ti2 < S.targetPlayers.length; ti2 += 2) {
+          tLines.push(S.targetPlayers.slice(ti2, ti2 + 2)
+            .map(function (pl, k) {
+              var oi = ti2 + k;
+              return '<span style="color:' +
+                VERSUS_OWNER_COLORS[oi] + '">' +
+                (versusNameOf(oi) || (oi + 1) + 'P') +
+                '</span> ' + pl.score + '点';
+            }).join('　'));
+        }
+        elBest.innerHTML = tLines.join('<br>');
+      }
     } else {
       elStreak.textContent = '的あて 合計 ' + S.targetScore + '点';
       elHudSub.textContent = (S.targetIdx + 1) + '/10本目';
@@ -16968,7 +17504,14 @@ function openTargetPanel() {
   document.getElementById('targetVersusWrap').style.display =
     S.targetModeSel === 'pvp' ? '' : 'none';
   if (S.targetModeSel === 'pvp') {
-    renderVersusPairBtn('btnTargetVersusPick');
+    renderVersusCountRow('targetVersusCountRow', S.versusCount,
+      function (n) {
+        S.versusCount = n;
+        targetCharsPicked = false;
+        saveSelections();
+        openTargetPanel();
+      }, false);
+    renderVersusPairBtn('btnTargetVersusPick', null, S.versusCount);
   }
   if (S.targetModeSel === 'cpu') {
     renderCpuCharGrid('targetCpuCharGrid', S.targetCpuSel, function (key) {
@@ -16990,12 +17533,13 @@ function clearTargetMatch() {
   S.targetRecorded = false;
 }
 // 的あて: 10本制。ティーは各本の基準位置から前後調整可（既存の範囲・表示を使う）
-function startTarget(mode, cpuCharKey, versusChars) {
+function startTarget(mode, cpuCharKey, versusChars, versusCount) {
   hidePanels();
   S.cpuReact = null;
   versusResetPoses();
-  if (mode === 'pvp' && versusChars) {
-    S.versusChars = versusSanitizeChars(versusChars);
+  if (mode === 'pvp') {
+    S.versusCount = versusSanitizeCount(versusCount || S.versusCount);
+    if (versusChars) S.versusChars = versusSanitizeChars(versusChars);
   }
   S.target = true;
   S.practice = false;
@@ -17017,12 +17561,12 @@ function startTarget(mode, cpuCharKey, versusChars) {
     S.targetPlayers = null;
     setupTargetKick(false);
   } else {
-    S.targetPlayers = [
-      { score: 0, results: [], contactY: S.contact.y,
-        char: S.versusChars[0] },
-      { score: 0, results: [], contactY: S.contact.y,
-        char: S.versusChars[1] }
-    ];
+    var tpCount = S.targetMode === 'pvp' ? S.versusCount : 2;
+    S.targetPlayers = [];
+    for (var tpi = 0; tpi < tpCount; tpi++) {
+      S.targetPlayers.push({ score: 0, results: [],
+        contactY: S.contact.y, char: S.versusChars[tpi] });
+    }
     setupTargetKick(S.targetMode === 'pvp');
   }
 }
@@ -17077,16 +17621,20 @@ function beginTargetTurnHold() {
   document.getElementById('targetTurnPanel').className =
     'panel turnP' + S.targetTurn;
   document.getElementById('targetTurnTitle').textContent =
-    name + ' ' + versusCharName(S.targetTurn) + 'の番';
+    versusPlayerFullLabel(S.targetTurn) + 'の番';
   var kind = S.targetDef.type === 'ring'
     ? 'リング 高さ' + S.targetDef.cy.toFixed(1) + 'm' : '地面の的';
   document.getElementById('targetTurnDetail').textContent =
     (S.targetIdx + 1) + '本目・' + kind + '・' +
     Math.round(Math.hypot(S.place.x, S.teeZ)) + 'm・' +
     weatherLabel(S.targetDef) + '\n' +
-    '1P ' + versusCharName(0) + '（白） ' + S.targetPlayers[0].score +
-    '点・2P ' + versusCharName(1) + '（橙） ' +
-    S.targetPlayers[1].score + '点';
+    (S.targetPlayers.length === 2
+      ? versusPlayerFullLabel(0) + '（白） ' + S.targetPlayers[0].score +
+        '点・' + versusPlayerFullLabel(1) + '（橙） ' +
+        S.targetPlayers[1].score + '点'
+      : versusRankText(S.targetPlayers.map(function (pl, i) {
+          return { owner: i, total: pl.score };
+        }), false, '点', ''));
   document.getElementById('btnTargetTurnStart').textContent = name + 'が蹴る';
   document.getElementById('targetTurnPanel').style.display = 'block';
   refreshHUD();
@@ -17163,32 +17711,45 @@ function targetFinishCpuTrace() {
   S.phase = 'aim';
   doKick(tr.analysis, trace);
 }
-// 対戦のスコア表: 本ごとの点と合計
+// 対戦のスコア表: 本ごとの点と合計（対人は人数ぶんの列、各本の最高点を色付け）
 function targetScoreBody(metaItems) {
+  var players = S.targetPlayers;
+  var n = players.length;
   var rows = [];
   var lastRow = Math.min(TARGET_KICKS.length - 1, S.targetIdx);
   for (var i = 0; i <= lastRow; i++) {
-    var a = S.targetPlayers[0].results[i];
-    var b = S.targetPlayers[1].results[i];
-    rows.push([(i + 1) + '本目',
-      { text: a == null ? '―' : a + '点',
-        cls: a != null && b != null && a > b ? 'win' : null },
-      { text: b == null ? '―' : b + '点',
-        cls: a != null && b != null && b > a ? 'win' : null }]);
+    var vals = players.map(function (pl) { return pl.results[i]; });
+    var present = vals.filter(function (v) { return v != null; });
+    var maxV = present.length ? Math.max.apply(null, present) : null;
+    var allEqual = present.length > 1 &&
+      present.every(function (v) { return v === present[0]; });
+    var row = [(i + 1) + '本目'];
+    vals.forEach(function (v) {
+      row.push({ text: v == null ? '―' : v + '点',
+        cls: v != null && present.length > 1 && v === maxV && !allEqual
+          ? 'win' : null });
+    });
+    rows.push(row);
   }
-  var totA = S.targetPlayers[0].score, totB = S.targetPlayers[1].score;
-  var totalRow = ['合計',
-    { text: totA + '点', cls: totA > totB ? 'win' : null },
-    { text: totB + '点', cls: totB > totA ? 'win' : null }];
-  var cols = [{ label: '本', w: '20%' },
-    { label: targetPlayerName(0), w: '40%',
-      cls: S.targetMode === 'pvp' ? 'vsP0' : null,
+  var tots = players.map(function (pl) { return pl.score; });
+  var maxTot = Math.max.apply(null, tots);
+  var totAllEqual = tots.every(function (t) { return t === tots[0]; });
+  var totalRow = ['合計'];
+  tots.forEach(function (t) {
+    totalRow.push({ text: t + '点',
+      cls: t === maxTot && !totAllEqual ? 'win' : null });
+  });
+  var firstW = n === 2 ? 20 : n === 3 ? 16 : 14;
+  var restW = ((100 - firstW) / n).toFixed(1) + '%';
+  var cols = [{ label: '本', w: firstW + '%' }];
+  players.forEach(function (pl, oi) {
+    cols.push({ label: S.targetMode === 'pvp'
+        ? (versusNameOf(oi) || (oi + 1) + 'P') : targetPlayerName(oi),
+      w: restW,
+      cls: S.targetMode === 'pvp' ? 'vsP' + oi : null,
       icon: S.targetMode === 'pvp'
-        ? { key: S.versusChars[0], owner: 0 } : null },
-    { label: targetPlayerName(1), w: '40%',
-      cls: S.targetMode === 'pvp' ? 'vsP1' : null,
-      icon: S.targetMode === 'pvp'
-        ? { key: S.versusChars[1], owner: 1 } : null }];
+        ? { key: S.versusChars[oi], owner: oi } : null });
+  });
   return resultWrap(scoreTable(cols, rows, totalRow), metaItems);
 }
 function recordTargetCpuResult() {
@@ -17294,8 +17855,7 @@ function beginAim() {
     versusSetPose(S.targetTurn, 'stand', 0);
   }
   elHint.textContent = S.target && S.targetMode === 'pvp'
-    ? targetPlayerName(S.targetTurn) + ' ' +
-      versusCharName(S.targetTurn) + '・上へフリックして蹴る'
+    ? versusPlayerFullLabel(S.targetTurn) + '・上へフリックして蹴る'
     : (S.charge || S.practice) ? '指を置いて助走・踏み込みでフリック'
     : guideActive() ? '弧の回転方向へ曲がる' : '上へフリックして蹴る';
   drawPadDot();
@@ -17340,7 +17900,7 @@ function beginAim() {
 }
 function placeBallOnTee() {
   ballContactShadow.visible = false;
-  hideOtherGolfBall();
+  hideWaitingGolfBalls();
   ballMesh.material.color.set(
     S.target && S.targetMode !== 'solo' ? golfBallTint(S.targetTurn)
                                         : 0xffffff);
@@ -17761,7 +18321,7 @@ $('btnTargetVersusPick').addEventListener('click', function () {
   openVersusSelect(openTargetPanel, function () {
     targetCharsPicked = true;
     openTargetPanel();
-  }, '決定');
+  }, '決定', S.versusChars.slice(), S.versusCount);
 });
 $('btnTargetBack').addEventListener('click', function () {
   this.blur();
@@ -17774,8 +18334,9 @@ $('btnTargetStart').addEventListener('click', function () {
   // 入口で選び済みならそのまま開始。未選択なら開始前に選択シート
   if (S.targetModeSel === 'pvp' && !targetCharsPicked) {
     openVersusSelect(openTargetPanel, function () {
-      startTarget('pvp', S.targetCpuSel, S.versusChars.slice());
-    });
+      startTarget('pvp', S.targetCpuSel, S.versusChars.slice(),
+        S.versusCount);
+    }, null, S.versusChars.slice(), S.versusCount);
     return;
   }
   startTarget(S.targetModeSel, S.targetCpuSel);
@@ -17835,7 +18396,8 @@ $('btnGolfVersusPick').addEventListener('click', function () {
   openVersusSelect(golfSetupBackToPanel, function () {
     setup.charsPicked = true;
     golfSetupBackToPanel();
-  }, '決定', golfSetupVersusChars(setup, progress));
+  }, '決定', golfSetupVersusChars(setup, progress),
+    golfSetupVersusCount(progress));
 });
 $('btnGolfCam').addEventListener('click', function () {
   this.blur(); audio();
@@ -18784,9 +19346,14 @@ function decideResult() {
     saveData();
   }
   if (f.target && S.targetMode !== 'solo' && S.targetPlayers) {
-    var matchLast = S.targetTurn === 1 &&
+    var tpN = S.targetPlayers.length;
+    var matchLast = S.targetTurn === tpN - 1 &&
       S.targetIdx === TARGET_KICKS.length - 1;
     var totA = S.targetPlayers[0].score, totB = S.targetPlayers[1].score;
+    var tpTots = S.targetPlayers.map(function (pl) { return pl.score; });
+    var tpBest = Math.max.apply(null, tpTots);
+    var tpWinners = tpTots.map(function (t, i) { return i; })
+      .filter(function (i) { return tpTots[i] === tpBest; });
     if (S.targetMode === 'cpu') {
       if (matchLast) {
         cpuReact(totB > totA ? 'happy' : totA > totB ? 'sad' : 'bow',
@@ -18799,14 +19366,17 @@ function decideResult() {
     }
     if (S.targetMode === 'pvp') {
       if (matchLast) {
-        var winOwner = totA > totB ? 0 : totB > totA ? 1 : -1;
-        if (winOwner >= 0) {
-          versusSetPose(winOwner, 'happy', 0);
-          versusSetPose(1 - winOwner, 'sad', 0);
+        if (tpWinners.length < tpN) {
+          S.targetPlayers.forEach(function (pl, oi) {
+            versusSetPose(oi,
+              tpWinners.indexOf(oi) >= 0 ? 'happy' : 'sad', 0);
+          });
         }
-        // 小窓は相手表示。勝敗で反応させる
-        cpuReact(winOwner === 1 - S.targetTurn ? 'happy'
-          : winOwner >= 0 ? 'sad' : 'bow', 0, true);
+        // 小窓は次の番の選手表示。勝敗で反応させる
+        var windowOwner = (S.targetTurn + 1) % tpN;
+        cpuReact(tpWinners.length >= tpN ? 'bow'
+          : tpWinners.indexOf(windowOwner) >= 0 ? 'happy' : 'sad',
+          0, true);
       } else {
         versusSetPose(S.targetTurn,
           f.targetPoints >= 2 ? 'happy'
@@ -18824,16 +19394,18 @@ function decideResult() {
         resultTitle.className = totA > totB ? 'ok'
           : totA < totB ? 'ng' : 'mid';
       } else {
-        resultTitle.textContent = totA > totB
-          ? '1P ' + versusCharName(0) + 'の勝ち'
-          : totA < totB ? '2P ' + versusCharName(1) + 'の勝ち' : '引き分け';
-        resultTitle.className = totA === totB ? 'mid' : 'ok';
+        resultTitle.textContent = tpWinners.length >= tpN ? '引き分け'
+          : tpWinners.map(function (oi) {
+              return versusPlayerLabel(oi);
+            }).join('・') + 'の勝ち';
+        resultTitle.className = tpWinners.length >= tpN ? 'mid' : 'ok';
       }
-      resultDetail.textContent = targetPlayerName(0) +
-        (S.targetMode === 'pvp' ? ' ' + versusCharName(0) : '') + ' ' +
-        totA + '点・' + targetPlayerName(1) +
-        (S.targetMode === 'pvp' ? ' ' + versusCharName(1) : '') + ' ' +
-        totB + '点';
+      resultDetail.textContent = S.targetMode === 'pvp'
+        ? S.targetPlayers.map(function (pl, oi) {
+            return versusPlayerFullLabel(oi) + ' ' + pl.score + '点';
+          }).join('・')
+        : targetPlayerName(0) + ' ' + totA + '点・' +
+          targetPlayerName(1) + ' ' + totB + '点';
       var matchMeta = null;
       if (S.targetMode === 'cpu') {
         var mtot = S.stats.target.cpu;
@@ -18847,9 +19419,12 @@ function decideResult() {
       }
       setResultBody(targetScoreBody(matchMeta));
       var finishedMode = S.targetMode, finishedChar = S.targetCpuChar;
+      var finishedCount = tpN;
       btnNext.textContent = 'もう一度';
       btnNext.onclick = function () {
-        btnNext.blur(); startTarget(finishedMode, finishedChar);
+        btnNext.blur();
+        startTarget(finishedMode, finishedChar,
+          S.versusChars.slice(), finishedCount);
       };
       btnPractice.textContent = '的あて選択';
       btnPractice.style.display = 'block';
@@ -18869,25 +19444,26 @@ function decideResult() {
           openVersusSelect(function () {
             resultPanel.style.display = 'flex';
           }, function () {
-            startTarget('pvp', finishedChar, S.versusChars.slice());
-          });
+            startTarget('pvp', finishedChar, S.versusChars.slice(),
+              finishedCount);
+          }, '始める', S.versusChars.slice(), finishedCount);
         };
       }
     } else {
-      resultTitle.textContent = targetPlayerName(S.targetTurn) +
-        (S.targetMode === 'pvp'
-          ? ' ' + versusCharName(S.targetTurn) : '') + ' ' +
+      resultTitle.textContent = (S.targetMode === 'pvp'
+          ? versusPlayerFullLabel(S.targetTurn)
+          : targetPlayerName(S.targetTurn)) + ' ' +
         f.targetPoints + '点';
       resultTitle.className = f.targetPoints >= 2 ? 'ok'
         : (f.targetPoints === 1 ? 'mid' : 'ng');
       resultDetail.textContent = targetDetail(f);
       setResultBody(targetScoreBody(null));
-      var nextTurn = S.targetTurn === 0 ? 1 : 0;
+      var nextTurn = S.targetTurn + 1 < tpN ? S.targetTurn + 1 : 0;
       btnNext.textContent = targetPlayerName(nextTurn) + 'の番';
       btnNext.onclick = function () {
         btnNext.blur();
-        if (S.targetTurn === 0) {
-          S.targetTurn = 1;
+        if (S.targetTurn + 1 < tpN) {
+          S.targetTurn += 1;
         } else {
           S.targetTurn = 0;
           S.targetIdx += 1;
@@ -19555,6 +20131,9 @@ window.__conversionKick = {
   targetFrameOf: targetFrameOf,
   startTarget: startTarget,
   openTargetPanel: openTargetPanel,
+  openVersusSelect: openVersusSelect,
+  versusSanitizeChars: versusSanitizeChars,
+  golfTeeOrderFor: golfTeeOrderFor,
   targetCpuPlan: targetCpuPlan,
   updateTargetGuide: updateTargetGuide,
   startCharge: startCharge,
@@ -19673,8 +20252,10 @@ window.__conversionKick = {
              targetPlayers: S.targetPlayers
                ? S.targetPlayers.map(function (pl) {
                    return { score: pl.score, results: pl.results.slice(),
-                            contactY: pl.contactY };
+                            contactY: pl.contactY, char: pl.char };
                  }) : null,
+             versusCount: S.versusCount, versusChars: S.versusChars.slice(),
+             versusNames: S.versusNames.slice(),
              targetCpuChar: S.targetCpuChar, targetSeed: S.targetSeed,
              targetRecorded: S.targetRecorded,
              golf: S.golf, golfCourse: S.golfCourse, golfHole: S.golfHole,
@@ -19690,16 +20271,22 @@ window.__conversionKick = {
              golfWeather: S.golfWeather, golfEquip: S.golfEquip,
              golfCpuEquip: S.golfCpuEquip, golfTurn: S.golfTurn,
              golfPlayers: S.golfPlayers, golfShotIndex: S.golfShotIndex,
-             golfBallVisuals: [
-               { owner: golfIsVersus() ? S.golfTurn : 0, visible: true,
-                 color: ballMesh.material.color.getHex(),
-                 pos: { x: ballGroup.position.x, y: ballGroup.position.y,
-                        z: ballGroup.position.z } },
-               { owner: 1 - S.golfTurn, visible: otherBallGroup.visible,
-                 color: otherBallMesh.material.color.getHex(),
-                 pos: { x: otherBallGroup.position.x, y: otherBallGroup.position.y,
-                        z: otherBallGroup.position.z } }
-             ],
+             golfTeeOrder: S.golfPlayers
+               ? golfTeeOrderFor(S.golfExtra ? golfHoleCount()
+                                             : S.golfHole) : null,
+             golfExtraPlayers: S.golfExtraPlayers,
+             golfBallVisuals: [{
+               owner: golfIsVersus() ? S.golfTurn : 0, visible: true,
+               color: ballMesh.material.color.getHex(),
+               pos: { x: ballGroup.position.x, y: ballGroup.position.y,
+                      z: ballGroup.position.z }
+             }].concat(waitingBallVis.map(function (vis, oi) {
+               return { owner: oi, visible: vis.group.visible,
+                 color: vis.mesh.material.color.getHex(),
+                 pos: { x: vis.group.position.x,
+                        y: vis.group.position.y,
+                        z: vis.group.position.z } };
+             })),
              golfStage: S.golfStage, golfExtra: S.golfExtra,
              golfBridgeRolls: S.golfBridgeRolls.length,
              golfDynPush: S.golfDynPush,
