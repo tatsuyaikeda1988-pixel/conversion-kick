@@ -10416,6 +10416,17 @@ GOLF_COURSES.forEach(function (course, ci) {
     hazardH: br.hazardH || 0,
     drop: { u: br.u1 - (br.dropBack || 8), v: br.detourV * 0.55 }
   };
+  if (ci === 1) {
+    // 離島・海 H6: 分岐帯は2つ目の島の上に重なる。旧島の楕円を
+    // 残すと帯の海が島を矩形に切り取り、砂浜の縁だけが残って
+    // 「島のはずが海」になる。島そのものを近道・迂回の2つの
+    // 土手島に置き換え、海は島の間の水路だけにする
+    // （土手島の面は分岐帯の描画で砂浜の縁付きで描く）
+    fin.land = (fin.land || []).filter(function (sh) {
+      return !(sh.shape === 'ellipse' &&
+               sh.u > br.u1 - 10 && sh.u < br.u2 + 15);
+    });
+  }
   // 帯の中の壁・障害物・バンカーは分岐の読みを邪魔するので外す
   // （町の橋の欄干だけは近道の縁として残す）
   var removedWalls = [];
@@ -10439,8 +10450,14 @@ GOLF_COURSES.forEach(function (course, ci) {
     });
   }
   fin.obstacles = fin.obstacles.filter(function (o) {
-    return !(o.u > br.u1 - 2 && o.u < br.u2 + 2 &&
-             Math.abs(o.v - br.shortcutV) < 5);
+    if (o.u <= br.u1 - 2 || o.u >= br.u2 + 2) return true;
+    // 近道を塞ぐ障害物は外す
+    if (Math.abs(o.v - br.shortcutV) < 5) return false;
+    // 帯の罰地形の上に浮く障害物（海に浮く木箱など）は置かない。
+    // 迂回の帯の上に乗るものだけ残す
+    if (o.u >= br.u1 && o.u <= br.u2 &&
+        Math.abs(o.v - br.detourV) > 6.5) return false;
+    return true;
   });
   fin.bunker = fin.bunker.filter(function (b) {
     return b.goalGuard || !(b.u > br.u1 - 4 && b.u < br.u2 + 4);
@@ -15781,9 +15798,21 @@ function buildGolfHole(hole) {
         golfPlane(hole, (u1 + u2) / 2, v, half * 2, u2 - u1, mat, 0.07);
       }
     }
-    branchPlane(br.u1, br.u2, 0, 27, hazardColors[br.hazard], br.hazardH, 0.96, 3);
+    // 海の帯は周りも海なので罰地形の面は描かない（矩形の継ぎ目が
+    // 見えるだけになる）。水路は素の海面、近道・迂回は砂浜の縁を
+    // 付けた土手島として描く
+    if (br.hazard !== 'sea') {
+      branchPlane(br.u1, br.u2, 0, 27, hazardColors[br.hazard],
+        br.hazardH, 0.96, 3);
+    }
     var scHalfVis = br.shortcutHalf *
       (S.golfDiff === 'easy' ? 1.3 : S.golfDiff === 'hard' ? 0.75 : 1);
+    if (br.hazard === 'sea') {
+      branchPlane(br.u1 - 7.1, br.u2 + 13.1, br.shortcutV,
+        scHalfVis + 1.1, 0xe3d29b, 0, null, 3.5);
+      branchPlane(br.u1 - 11.1, br.u2 + 11.1, br.detourV,
+        br.detourHalf + 1.1, 0xe3d29b, 0, null, 3.5);
+    }
     branchPlane(br.u1 - 6, br.u2 + 12, br.shortcutV, scHalfVis,
       stripColors[br.shortcutType], br.shortcutH, null, 5);
     branchPlane(br.u1 - 10, br.u2 + 10, br.detourV, br.detourHalf,
