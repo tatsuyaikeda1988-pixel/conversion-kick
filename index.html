@@ -10617,7 +10617,8 @@ function cpuWindowSync(nowMs) {
 }
 
 /* 対人キャラの描画: 72×96px（18×24グリッド）。人型は横向き寄りの新規ドット絵、
-   既存キャラは正面絵に所有者色のサッシュを重ねる。構え／助走2コマ／キック／
+   既存キャラは正面絵そのままに、右下へ所有者色の番号バッジだけ付ける
+   （体に帯を重ねるとタスキ／包帯に見えるため）。構え／助走2コマ／キック／
    喜び／落胆の差分を持ち、性能差は付けない */
 var VERSUS_OWNER_COLORS = ['#ffffff', '#ff7a1a', '#37c8d8', '#a06ee8'];
 var VERSUS_POSES = {
@@ -10804,15 +10805,22 @@ function versusAnimalCanvas(def, owner, pose, frame) {
   g.imageSmoothingEnabled = false;
   g.drawImage(src, -dw / 2, -dh, dw, dh);
   g.restore();
-  // 所有者色サッシュ（絵の不透明部分だけに重ねる）
+  // 所有者バッジ: 右下の小さい丸に所有者色と番号。体の絵には重ねない
+  // （斜め帯にするとタスキ／包帯に見えるため）。足元リング・名前札と
+  // 合わせて同キャラ同士でも見分けられる
   g.save();
-  g.translate(36, 94 - dh * 0.48);
-  g.rotate(-0.48);
-  g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = 'rgba(20,18,24,0.92)';
-  g.fillRect(-42, -6.5, 84, 13);
+  g.beginPath();
+  g.arc(60, 84, 10, 0, Math.PI * 2);
   g.fillStyle = VERSUS_OWNER_COLORS[owner];
-  g.fillRect(-42, -5, 84, 10);
+  g.fill();
+  g.lineWidth = 2.5;
+  g.strokeStyle = 'rgba(20,18,24,0.92)';
+  g.stroke();
+  g.fillStyle = '#1a1200';
+  g.font = '900 13px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(String(owner + 1), 60, 85);
   g.restore();
   if (pose === 'happy') {
     g.strokeStyle = '#ffd34d';
