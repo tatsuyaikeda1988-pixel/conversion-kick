@@ -193,6 +193,10 @@
   .scoreTable th:first-child, .scoreTable td:first-child { text-align: left; font-weight: 800; padding-left: 8px; }
   .scoreTable td.par { color: #cfe3d4; font-weight: 600; }
   .scoreTable td.win { color: #ffd34d; font-weight: 900; }
+  .scoreTable th canvas { width: 22px; height: 29px; vertical-align: middle;
+    image-rendering: pixelated; margin-right: 4px; }
+  .scoreTable th.vsP0 { color: #ffffff; }
+  .scoreTable th.vsP1 { color: #ffb066; }
   .scoreTable td .pd { font-size: 11.5px; font-weight: 700; color: #cfe3d4; margin-left: 3px; }
   .scoreTable tr.total td { border-top: 1.5px solid rgba(255,255,255,.4); border-bottom: 0;
     font-size: 17px; font-weight: 900; padding-top: 7px; }
@@ -224,6 +228,76 @@
     top: 50%; transform: translate(-50%, -50%); display: none; text-align: left;
     width: min(94vw, 470px); max-height: calc(100dvh - 24px); overflow-y: auto;
   }
+  /* 記録・設定は下部バーぶんを差し引いた範囲の中央に置く */
+  #settingsPanel, #recordsPanel {
+    top: calc(50% - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) / 2);
+    max-height: calc(100dvh - 24px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    padding: 0;
+  }
+  /* 記録・設定の固定ヘッダー: 左に戻る、中央に画面名、下にタブ */
+  .panelTop {
+    position: sticky; top: 0; z-index: 5; background: #0a1710;
+    padding: 10px 14px 12px; border-bottom: 1px solid rgba(255,255,255,.18);
+    border-radius: 16px 16px 0 0;
+  }
+  .panelHead { display: grid; grid-template-columns: 88px 1fr 88px; align-items: center; }
+  .panelHead h1 { margin: 0; text-align: center; font-size: 21px; }
+  .backBtn {
+    min-width: 88px; min-height: 48px; padding: 8px 10px; border-radius: 12px; cursor: pointer;
+    background: #12261b; color: #fff; border: 1.5px solid rgba(255,255,255,.55);
+    font: inherit; font-size: 16px; font-weight: 800; white-space: nowrap;
+  }
+  .backBtn:active { background: rgba(255,255,255,.18); }
+  .tabRow { display: flex; gap: 8px; margin-top: 10px; }
+  .tabBtn {
+    flex: 1; min-height: 46px; padding: 8px 6px; border-radius: 11px; cursor: pointer;
+    background: rgba(255,255,255,.07); color: #cfe3d4;
+    border: 1.5px solid rgba(255,255,255,.35);
+    font: inherit; font-size: 15px; font-weight: 800; white-space: nowrap;
+  }
+  .tabBtn.active { background: #ffb300; color: #1a1200; border-color: #ffb300; }
+  .panelBody { padding: 14px 16px 18px; }
+  .bestCards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .bestCard {
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.22);
+    border-radius: 12px; padding: 10px 4px; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .bestCard .bcLabel { display: block; font-size: 13px; font-weight: 800; color: #cfe3d4; }
+  .bestCard .bcVal { display: block; font-size: 26px; font-weight: 900; line-height: 1.3; }
+  .bestCard .bcVal small { font-size: 13px; font-weight: 800; color: #cfe3d4; margin-left: 2px; }
+  .golfRecBtn {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 54px;
+    padding: 10px 2px; background: transparent; border: 0;
+    border-bottom: 1px solid rgba(255,255,255,.12);
+    color: #fff; font: inherit; text-align: left; cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .golfRecBtn .grName { flex: 1; min-width: 0; font-size: 15px; font-weight: 900; }
+  .golfRecBtn .grName small { font-size: 13px; font-weight: 700; color: #8fb59c; margin-left: 6px; }
+  .golfRecBtn .grBest { font-size: 15px; font-weight: 900; color: #ffd34d; white-space: nowrap; }
+  .golfRecBtn .grMedal { font-size: 13px; font-weight: 800; color: #cfe3d4; white-space: nowrap; }
+  .golfRecBtn .grChev { font-size: 14px; font-weight: 900; color: #8fb59c; transition: transform .15s; }
+  .golfRecBtn[aria-expanded="true"] .grChev { transform: rotate(90deg); }
+  .golfRecDetail { padding: 4px 2px 12px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .recDetailRow {
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: 14px; font-weight: 700; line-height: 1.5; padding: 4px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .recDetailRow .k { color: #cfe3d4; }
+  .recDetailRow .v { color: #fff; font-weight: 800; white-space: nowrap; }
+  .cpuRecRow { padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,.12);
+    font-variant-numeric: tabular-nums; }
+  .cpuRecRow .crHead { display: flex; align-items: baseline; gap: 8px; }
+  .cpuRecRow .crName { flex: 1; min-width: 0; font-size: 15px; font-weight: 900; }
+  .cpuRecRow .crBest { font-size: 14px; font-weight: 800; color: #ffd34d; white-space: nowrap; }
+  .cpuRecRow .crStats { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 3px;
+    font-size: 14px; font-weight: 700; color: #cfe3d4; }
+  .menuBtn.confirm { background: #7a1f14; border-color: #ff8a7a; color: #fff; }
+  @media (max-width: 560px), (pointer: coarse) and (max-width: 900px) {
+    #settingsPanel .pc { display: none; }
+  }
   #practicePanel h1, #settingsPanel h1, #recordsPanel h1, #golfCoursePanel h1, #golfSetupPanel h1, #targetPanel h1 { text-align: center; font-size: 21px; }
   /* 一覧をスクロールしても開始・戻るが常に見える（遷移にスクロール不要） */
   #targetPanel #btnTargetStart, #golfSetupPanel #btnGolfSetupStart,
@@ -231,15 +305,65 @@
     position: sticky; bottom: 62px; z-index: 3;
     box-shadow: 0 6px 18px rgba(0,0,0,.45); }
   #targetPanel #btnTargetBack, #golfSetupPanel #btnGolfSetupBack,
-  #practicePanel #btnPracticeBack, #golfCoursePanel #btnGolfCourseBack,
-  #settingsPanel #btnSettingsBack, #recordsPanel #btnRecordsBack,
+  #practicePanel #btnPracticeBack, #golfCoursePanel #btnGolfCourseBack {
+    position: sticky; bottom: 0; z-index: 3;
+    background: #0a1710; color: #fff; }
   #detailPanel #btnDetailClose {
     position: sticky; bottom: 0; z-index: 3;
-    background: #0a1710; }
+    background: #0a1710; color: #fff;
+    border: 1.5px solid rgba(255,255,255,.55); }
   /* 対人の番交代: 結果パネルと同じ下部に置く */
   #targetTurnPanel, #golfTurnPanel { bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     display: none; max-height: calc(100dvh - 110px); overflow-y: auto; }
   #targetTurnTitle, #golfTurnTitle { font-size: 30px; font-weight: 900; margin: 0 0 4px; color: #ffd34d; }
+  .turnChar { display: block; width: 72px; height: 96px; margin: 0 auto 2px;
+    image-rendering: pixelated; }
+  #targetTurnPanel.turnP0 #targetTurnTitle, #golfTurnPanel.turnP0 #golfTurnTitle { color: #ffffff; }
+  #targetTurnPanel.turnP1 #targetTurnTitle, #golfTurnPanel.turnP1 #golfTurnTitle { color: #ff9a3d; }
+  /* 対人キャラ選択シート: 上段1P・下段2P、下部に両プレビューと開始を固定 */
+  #versusPanel { top: 50%; transform: translate(-50%, -50%); display: none;
+    text-align: left; width: min(94vw, 470px);
+    max-height: calc(100dvh - 24px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    overflow-y: auto; padding-bottom: 14px; }
+  #versusPanel h1 { text-align: center; font-size: 21px; margin-bottom: 8px; }
+  .vsHead { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; }
+  .vsBadge { flex: 0 0 auto; min-width: 44px; text-align: center; padding: 4px 8px;
+    border-radius: 8px; font-size: 15px; font-weight: 900; }
+  .vsBadge.p0 { background: #ffffff; color: #1a1200; }
+  .vsBadge.p1 { background: #ff7a1a; color: #1a1200; }
+  .vsHead .vsName { flex: 1; min-width: 0; font-size: 16px; font-weight: 900;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vsTabs { display: flex; gap: 6px; flex: 0 0 auto; }
+  .vsTab { min-height: 38px; padding: 5px 12px; border-radius: 9px; cursor: pointer;
+    background: rgba(255,255,255,.07); color: #cfe3d4;
+    border: 1.5px solid rgba(255,255,255,.35); font: inherit;
+    font-size: 14px; font-weight: 800; }
+  .vsTab.active { background: #ffb300; color: #1a1200; border-color: #ffb300; }
+  .vsGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .vsCard { min-width: 0; padding: 4px 2px 5px; border-radius: 10px;
+    cursor: pointer;
+    background: rgba(255,255,255,.07); color: #fff;
+    border: 2px solid rgba(255,255,255,.25); font: inherit; text-align: center; }
+  .vsCard canvas { display: block; width: 36px; height: 48px; margin: 0 auto;
+    image-rendering: pixelated; }
+  .vsCard .vsCardName { display: block; font-size: 10.5px; font-weight: 800;
+    line-height: 1.25; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .vsCard.sel0 { border-color: #ffffff; background: rgba(255,255,255,.18); }
+  .vsCard.sel1 { border-color: #ff7a1a; background: rgba(255,122,26,.20); }
+  .vsFoot { position: sticky; bottom: -14px; z-index: 3; background: #0a1710;
+    margin: 12px -20px -14px; padding: 8px 20px 14px;
+    border-top: 1px solid rgba(255,255,255,.18); border-radius: 0 0 16px 16px; }
+  .vsPreview { display: flex; align-items: flex-end; justify-content: center;
+    gap: 14px; margin-bottom: 8px; }
+  .vsPrev { text-align: center; }
+  .vsPrev canvas { display: block; width: 54px; height: 72px; margin: 0 auto;
+    image-rendering: pixelated; }
+  .vsPrev .vsPrevName { display: block; font-size: 13px; font-weight: 900;
+    margin-top: 2px; }
+  .vsPrev.p0 .vsPrevName { color: #ffffff; }
+  .vsPrev.p1 .vsPrevName { color: #ffb066; }
+  .vsVs { font-size: 18px; font-weight: 900; color: #ffd34d; padding-bottom: 26px; }
   #targetTurnDetail, #golfTurnDetail { white-space: pre-line; font-size: 15px; font-weight: 700;
     margin: 0 0 12px; line-height: 1.6; font-variant-numeric: tabular-nums; }
   /* 地面の的サブ画面: 右端の俯瞰図。操作は受け付けない */
@@ -262,12 +386,15 @@
   .courseCard .cBtns { display: flex; gap: 8px; margin-top: 10px; }
   .courseCard .cBtns .menuBtn, .courseCard .cBtns .bigBtn { margin-top: 0; flex: 1; min-height: 48px; font-size: 16px; }
   .courseCard .cBtns button:disabled { opacity: .4; }
-  #settingsPanel h2, #recordsPanel h2 { font-size: 15px; margin: 13px 0 6px; color: #ffd34d; }
-  #recordsPanel .recRow { font-size: 12.5px; font-weight: 700; color: #cfe3d4;
-    line-height: 1.55; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.12);
+  #settingsPanel h2, #recordsPanel h2 { font-size: 15px; margin: 16px 0 6px; color: #ffd34d; }
+  #recordsPanel .recRow { font-size: 14px; font-weight: 700; color: #cfe3d4;
+    line-height: 1.55; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,.12);
     font-variant-numeric: tabular-nums; }
-  #recordsPanel .recRow b { color: #fff; }
-  #settingsPanel .segLabel { margin: 9px 0 5px; }
+  #recordsPanel .recRow b { color: #fff; font-size: 15px; }
+  #recordsPanel .statsTable { font-size: 14px; }
+  #recordsPanel .statsTable th { font-size: 13px; }
+  #settingsPanel .segLabel { margin: 12px 0 6px; font-size: 14px; }
+  #settingsPanel .segLabel:first-child { margin-top: 0; }
   #settingsPanel .segBtn { min-height: 42px; }
   #settingsPanel .statsTable th, #settingsPanel .statsTable td { padding: 4px; }
   #settingsPanel .codeArea { min-height: 52px; }
@@ -320,9 +447,11 @@
     white-space: nowrap; font-variant-numeric: tabular-nums; }
   .courseCard .cLock { width: 16px; height: 16px; align-self: center; color: #cfe3d4; }
   /* 長押しの詳細シート */
-  #detailPanel { top: 50%; transform: translate(-50%, -50%); display: none;
+  #detailPanel { top: calc(50% - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) / 2);
+    transform: translate(-50%, -50%); display: none;
     z-index: 40; text-align: left; width: min(92vw, 400px);
-    max-height: calc(100dvh - 40px); overflow-y: auto; }
+    max-height: calc(100dvh - 40px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    overflow-y: auto; }
   #detailPanel h1 { font-size: 19px; text-align: center; }
   #detailBody .dRow { display: flex; gap: 10px; font-size: 13.5px; font-weight: 700;
     line-height: 1.5; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.12);
@@ -606,6 +735,7 @@
 </div>
 
 <div class="panel" id="targetTurnPanel">
+  <canvas class="turnChar" id="targetTurnChar" width="72" height="96"></canvas>
   <p id="targetTurnTitle">1Pの番</p>
   <p id="targetTurnDetail"></p>
   <button class="bigBtn" id="btnTargetTurnStart" type="button">1Pが蹴る</button>
@@ -613,10 +743,26 @@
 </div>
 
 <div class="panel" id="golfTurnPanel">
+  <canvas class="turnChar" id="golfTurnChar" width="72" height="96"></canvas>
   <p id="golfTurnTitle">1Pの番</p>
   <p id="golfTurnDetail"></p>
   <button class="bigBtn" id="btnGolfTurnStart" type="button">1Pが蹴る</button>
   <button class="subBtn" id="btnGolfTurnHome" type="button" style="display:block">ホームへ</button>
+</div>
+
+<div class="panel" id="versusPanel" style="display:none">
+  <h1>キャラクター</h1>
+  <div id="vsRow0"></div>
+  <div id="vsRow1"></div>
+  <div class="vsFoot">
+    <div class="vsPreview">
+      <div class="vsPrev p0"><canvas id="vsPrev0" width="72" height="96"></canvas><span class="vsPrevName" id="vsPrevName0"></span></div>
+      <div class="vsVs">VS</div>
+      <div class="vsPrev p1"><canvas id="vsPrev1" width="72" height="96"></canvas><span class="vsPrevName" id="vsPrevName1"></span></div>
+    </div>
+    <button class="bigBtn" id="btnVersusStart" type="button">始める</button>
+    <button class="menuBtn" id="btnVersusBack" type="button">戻る</button>
+  </div>
 </div>
 
 <div class="panel" id="practicePanel">
@@ -635,48 +781,81 @@
 </div>
 
 <div class="panel" id="settingsPanel">
-  <h1>設定</h1>
-  <h2>操作</h2>
-  <div class="segLabel">フリック横感度</div>
-  <div class="segRow" id="setLateral"></div>
-  <div class="segLabel">ブレ感度</div>
-  <div class="segRow" id="setBlur"></div>
-  <div class="segLabel">蹴る高さのボール位置</div>
-  <div class="segRow" id="setPad"></div>
-  <div class="segLabel">フリックの線の濃さ</div>
-  <div class="segRow" id="setTrace"></div>
-  <div class="pc" style="margin:12px 0 0">PC：←→ 狙い　↑↓ 強さ　A/D 曲がり　Space 蹴る</div>
-  <h2>データ</h2>
-  <div class="segLabel">セーブコード</div>
-  <textarea class="codeArea" id="saveCode" placeholder="セーブコード" spellcheck="false"></textarea>
-  <div class="btnRow">
-    <button class="menuBtn" id="btnCodeExport" type="button">書き出す</button>
-    <button class="menuBtn" id="btnCodeCopy" type="button">コピー</button>
-    <button class="menuBtn" id="btnCodeImport" type="button">読み込む</button>
+  <div class="panelTop">
+    <div class="panelHead">
+      <button class="backBtn" id="btnSettingsBack" type="button">← 戻る</button>
+      <h1>設定</h1>
+      <span></span>
+    </div>
+    <div class="tabRow">
+      <button class="tabBtn active" type="button" data-settings-tab="op" aria-pressed="true">操作</button>
+      <button class="tabBtn" type="button" data-settings-tab="data" aria-pressed="false">データ</button>
+    </div>
   </div>
-  <div class="panelMsg" id="settingsMsg"></div>
-  <button class="bigBtn" id="btnSettingsBack" type="button">戻る</button>
+  <div class="panelBody">
+    <div id="settingsTabOp">
+      <div class="segLabel">フリック横感度</div>
+      <div class="segRow" id="setLateral"></div>
+      <div class="segLabel">ブレ感度</div>
+      <div class="segRow" id="setBlur"></div>
+      <div class="segLabel">蹴る高さのボール位置</div>
+      <div class="segRow" id="setPad"></div>
+      <div class="segLabel">フリックの線の濃さ</div>
+      <div class="segRow" id="setTrace"></div>
+      <div class="pc" style="margin:14px 0 0">PC：←→ 狙い　↑↓ 強さ　A/D 曲がり　Space 蹴る</div>
+    </div>
+    <div id="settingsTabData" style="display:none">
+      <div class="segLabel">セーブコード</div>
+      <textarea class="codeArea" id="saveCode" placeholder="セーブコード" spellcheck="false"></textarea>
+      <div class="btnRow">
+        <button class="menuBtn" id="btnCodeExport" type="button">書き出す</button>
+        <button class="menuBtn" id="btnCodeCopy" type="button">コピー</button>
+        <button class="menuBtn" id="btnCodeImport" type="button">読み込む</button>
+      </div>
+      <div class="panelMsg" id="settingsMsg"></div>
+    </div>
+  </div>
 </div>
 
 <div class="panel" id="recordsPanel">
-  <h1>記録</h1>
-  <div class="homeStats" id="recordSummary" style="margin:0 0 8px"></div>
-  <h2>配置ごとの成功率</h2>
-  <table class="statsTable">
-    <thead><tr><th>配置</th><th>本編 成功/試行</th><th>練習 成功/試行</th></tr></thead>
-    <tbody id="recordsBody"></tbody>
-  </table>
-  <h2>ゴルフ</h2>
-  <div id="recordsGolf"></div>
-  <h2>CPU対戦</h2>
-  <div id="recordsCpu"></div>
-  <button class="bigBtn" id="btnRecordsBack" type="button" style="margin-top:14px">戻る</button>
+  <div class="panelTop">
+    <div class="panelHead">
+      <button class="backBtn" id="btnRecordsBack" type="button">← 戻る</button>
+      <h1>記録</h1>
+      <span></span>
+    </div>
+    <div class="tabRow">
+      <button class="tabBtn active" type="button" data-records-tab="main" aria-pressed="true">本編</button>
+      <button class="tabBtn" type="button" data-records-tab="golf" aria-pressed="false">ゴルフ</button>
+      <button class="tabBtn" type="button" data-records-tab="cpu" aria-pressed="false">CPU対戦</button>
+    </div>
+  </div>
+  <div class="panelBody">
+    <div id="recordsTabMain">
+      <div class="bestCards">
+        <div class="bestCard"><span class="bcLabel">自己ベスト</span><span class="bcVal" id="recBestMain">0<small>本</small></span></div>
+        <div class="bestCard"><span class="bcLabel">的あて</span><span class="bcVal" id="recBestTarget">0<small>点</small></span></div>
+        <div class="bestCard"><span class="bcLabel">チャージ</span><span class="bcVal" id="recBestCharge">0<small>点</small></span></div>
+      </div>
+      <h2>配置ごとの成功率</h2>
+      <table class="statsTable">
+        <thead><tr><th>配置</th><th>本編 成功/試行</th><th>練習 成功/試行</th></tr></thead>
+        <tbody id="recordsBody"></tbody>
+      </table>
+    </div>
+    <div id="recordsTabGolf" style="display:none">
+      <div id="recordsGolf"></div>
+    </div>
+    <div id="recordsTabCpu" style="display:none">
+      <div id="recordsCpu"></div>
+    </div>
+  </div>
 </div>
 
 <div class="panel" id="detailPanel">
   <h1 id="detailTitle"></h1>
   <div id="detailBody"></div>
-  <button class="bigBtn" id="btnDetailClose" type="button" style="margin-top:14px">閉じる</button>
+  <button class="menuBtn" id="btnDetailClose" type="button" style="margin-top:14px">閉じる</button>
 </div>
 
 <div class="panel" id="resultPanel">
@@ -850,6 +1029,58 @@ function golfCpuCharDef(key) {
     if (GOLF_CPU_CHARS[i].key === key) return GOLF_CPU_CHARS[i];
   }
   return GOLF_CPU_CHARS[3];
+}
+/* 対人戦のキャラクター: 人型ラグビー選手8人＋既存の動物・ロボット・骸骨8体。
+   対人では見た目だけの差で、性能・装備・物理は両者同一（CPU性能は使わない）。
+   1P白／2P橙のアクセント・足元リング・名前札で見分ける。同キャラ選択可。 */
+var VERSUS_HUMANS = [
+  { key: 'sora', name: 'ソラ', hair: 'short', hairColor: '#23202a',
+    skin: '#f2c49b', build: 1, jersey: ['#d43a2e', '#f6f0e4'], pattern: 'hoops',
+    shorts: '#232a35', socks: '#d43a2e' },
+  { key: 'ren', name: 'レン', hair: 'spike', hairColor: '#e8b93a',
+    skin: '#d99a63', build: 0, jersey: ['#2a6fd4', '#ffd34d'], pattern: 'sash',
+    shorts: '#f6f0e4', socks: '#2a6fd4' },
+  { key: 'kai', name: 'カイ', hair: 'mohawk', hairColor: '#1c1c22',
+    skin: '#8a5a34', build: 2, jersey: ['#2e9e4f', '#14532d'], pattern: 'plain',
+    shorts: '#14532d', socks: '#f6f0e4' },
+  { key: 'yuu', name: 'ユウ', hair: 'long', hairColor: '#4a2e1c',
+    skin: '#f6cfa8', build: 0, jersey: ['#f2c230', '#232a35'], pattern: 'hoops',
+    shorts: '#232a35', socks: '#232a35' },
+  { key: 'taku', name: 'タク', hair: 'buzz', hairColor: '#2e2a26',
+    skin: '#c98a54', build: 2, jersey: ['#7a4fd0', '#3a2a6e'], pattern: 'half',
+    shorts: '#f6f0e4', socks: '#7a4fd0' },
+  { key: 'shou', name: 'ショウ', hair: 'bun', hairColor: '#17141c',
+    skin: '#7a4a2a', build: 1, jersey: ['#232a35', '#e8e8e8'], pattern: 'stripes',
+    shorts: '#232a35', socks: '#e8e8e8' },
+  { key: 'dai', name: 'ダイ', hair: 'afro', hairColor: '#241a12',
+    skin: '#6e4023', build: 2, jersey: ['#37c8d8', '#14506e'], pattern: 'hoops',
+    shorts: '#14506e', socks: '#37c8d8' },
+  { key: 'riku', name: 'リク', hair: 'cap', hairColor: '#5a3a22',
+    skin: '#f2c49b', build: 0, jersey: ['#e87aa8', '#7a2a4a'], pattern: 'sash',
+    shorts: '#7a2a4a', socks: '#e87aa8' }
+];
+var VERSUS_CHARS = VERSUS_HUMANS.map(function (h) {
+  return { key: h.key, name: h.name, human: h };
+}).concat(GOLF_CPU_CHARS.map(function (ch) {
+  return { key: ch.key, name: ch.name, sprite: ch.sprite };
+}));
+function versusCharDef(key) {
+  for (var i = 0; i < VERSUS_CHARS.length; i++) {
+    if (VERSUS_CHARS[i].key === key) return VERSUS_CHARS[i];
+  }
+  return VERSUS_CHARS[0];
+}
+function versusSanitizeChars(arr) {
+  var def = ['sora', 'ren'];
+  if (!Array.isArray(arr)) return def.slice();
+  return [0, 1].map(function (i) {
+    return typeof arr[i] === 'string' &&
+      VERSUS_CHARS.some(function (c) { return c.key === arr[i]; })
+      ? arr[i] : def[i];
+  });
+}
+function versusCharName(owner) {
+  return versusCharDef(S.versusChars[owner]).name;
 }
 // バーは実パラメータ由来（飛距離=装備×強さ上限、カーブ=装備×好む量、
 // 風読み=補正率。重いボールは風の影響減を上乗せ）
@@ -1092,6 +1323,7 @@ var S = {
   golfDynPushClock: 0,      // 静止ボール押し出しの処理済み時刻（1/240秒刻み）
   golfDynPush: [null, null],// 押し出し中/罰打後の再接触待ち（各自）
   cpuReact: null,           // CPU小窓の反応 {kind, at, dur, loop}
+  versusChars: ['sora', 'ren'], // 対人の選択キャラ [1P, 2P]（見た目のみ）
   golfPlayerContactY: -0.25,// CPUの番で接触点を借りる前の自分の指定
   golfSetup: null,          // 予報・装備画面の状態
   golfAutoToken: 0,         // CPU対戦の結果自動送りの無効化用
@@ -1121,7 +1353,8 @@ var S = {
   settings: { lateralScale: 1, blurScale: 1, padSide: 'left', trace: 1,
               golfDiff: 'normal', golfMode: 'solo', golfCpu: 'kon',
               golfWeather: 'random', golfEquip: 'none',
-              targetMode: 'solo', targetCpu: 'kon' },
+              targetMode: 'solo', targetCpu: 'kon',
+              versusChars: ['sora', 'ren'] },
   stats: null,              // 配置別成功率・累計（本編と練習を分ける）
   practiceSel: { x: -20, dist: 20, weather: 'sun', wind: 'none' },
   practiceReturn: 'start'   // 練習パネルから戻る先: start | result | aim
@@ -1261,7 +1494,7 @@ function sanitizeGolfBall(b) {
     ? { u: Math.max(-10, Math.min(220, +b.u)), v: Math.max(-40, Math.min(40, +b.v)) }
     : { u: 0, v: 0 };
 }
-function sanitizeGolfPlayer(pl) {
+function sanitizeGolfPlayer(pl, idx) {
   pl = (pl && typeof pl === 'object') ? pl : {};
   var scores = [null, null, null, null, null, null, null, null];
   if (Array.isArray(pl.scores)) {
@@ -1277,7 +1510,9 @@ function sanitizeGolfPlayer(pl) {
     scores: scores, done: !!pl.done, cut: !!pl.cut,
     contactY: isFinite(+pl.contactY) && pl.contactY != null
       ? Math.max(-1, Math.min(1, +pl.contactY)) : null,
-    extraScore: extra > 0 && extra <= 99 ? extra : null
+    extraScore: extra > 0 && extra <= 99 ? extra : null,
+    char: versusSanitizeChars([pl.char, null])[0] === pl.char
+      ? pl.char : (idx === 1 ? 'ren' : 'sora')
   };
 }
 function sanitizeGolfHoleRef(r) {
@@ -1304,8 +1539,8 @@ function sanitizeGolfProgress2(pr) {
   if (!(hole >= 0 && hole <= 7)) return null;
   var holeList = sanitizeGolfHoleList(pr.holeList);
   var mode = pr.mode === 'cpu' || pr.mode === 'pvp' ? pr.mode : 'solo';
-  var players = [sanitizeGolfPlayer(Array.isArray(pr.players) ? pr.players[0] : null),
-                 sanitizeGolfPlayer(Array.isArray(pr.players) ? pr.players[1] : null)];
+  var players = [sanitizeGolfPlayer(Array.isArray(pr.players) ? pr.players[0] : null, 0),
+                 sanitizeGolfPlayer(Array.isArray(pr.players) ? pr.players[1] : null, 1)];
   return {
     course: Math.max(0, Math.min(7, Math.floor(+pr.course) || 0)),
     random8: !!pr.random8 && !!holeList,
@@ -1641,7 +1876,8 @@ function sanitizeData(d) {
       golfWeather: set.golfWeather === 'fixed' ? 'fixed' : 'random',
       golfEquip: typeof set.golfEquip === 'string' ? set.golfEquip : 'none',
       targetMode: ['solo', 'cpu', 'pvp'].indexOf(set.targetMode) >= 0 ? set.targetMode : 'solo',
-      targetCpu: typeof set.targetCpu === 'string' ? set.targetCpu : 'kon'
+      targetCpu: typeof set.targetCpu === 'string' ? set.targetCpu : 'kon',
+      versusChars: versusSanitizeChars(set.versusChars)
     }
   };
 }
@@ -1723,6 +1959,7 @@ function syncSelFromSettings() {
   S.golfEquipSel = golfEquipDef(S.settings.golfEquip).key;
   S.targetModeSel = S.settings.targetMode;
   S.targetCpuSel = golfCpuCharDef(S.settings.targetCpu).key;
+  S.versusChars = versusSanitizeChars(S.settings.versusChars);
 }
 function saveSelections() {
   S.settings.golfDiff = S.golfDiffSel;
@@ -1732,6 +1969,7 @@ function saveSelections() {
   S.settings.golfEquip = S.golfEquipSel;
   S.settings.targetMode = S.targetModeSel;
   S.settings.targetCpu = S.targetCpuSel;
+  S.settings.versusChars = versusSanitizeChars(S.versusChars);
   saveData();
 }
 loadData();
@@ -5506,41 +5744,43 @@ var GOLF_X = 190;
 // 障害物: kind=ドット絵（bag はタックルバッグ）、h=高さ(m)。
 // 判定半径 r は絵の横幅の半分（下の PG_KINDS から自動計算）で、影の円と一致させる
 var PG_KINDS = {
-  broadleaf: { aspect: 0.967, bbox: [9, 8, 67, 68], canvas: 75 },
-  pinetree:  { aspect: 1.089, bbox: [8, 10, 69, 66], canvas: 76 },
-  rock:      { aspect: 1.239, bbox: [7, 13, 64, 59], canvas: 71 },
-  barrel:    { aspect: 0.875, bbox: [11, 7, 60, 63], canvas: 70 },
-  crate:     { aspect: 1.018, bbox: [8, 9, 64, 64], canvas: 71 },
-  haybale:   { aspect: 1.191, bbox: [7, 12, 63, 59], canvas: 70 },
-  cow:       { aspect: 1.173, bbox: [7, 12, 68, 64], canvas: 75 },
-  sheep:     { aspect: 1.071, bbox: [8, 10, 68, 66], canvas: 75 },
-  bear:      { aspect: 1.118, bbox: [7, 10, 64, 61], canvas: 71 },
-  scarecrow: { aspect: 1.038, bbox: [7, 8, 62, 61], canvas: 69 },
-  penguin:   { aspect: 0.964, bbox: [8, 7, 62, 63], canvas: 70 },
-  monkey:    { aspect: 1.5, bbox: [0, 0, 96, 64], canvas: 96 },
-  cat:       { aspect: 1.69, bbox: [0, 0, 88, 52], canvas: 88 },
-  cart:      { aspect: 1.67, bbox: [0, 0, 120, 72], canvas: 120 },
-  bus:       { aspect: 2.2, bbox: [0, 0, 176, 80], canvas: 176 },
-  tram:      { aspect: 2.18, bbox: [0, 0, 192, 88], canvas: 192 },
-  bag:       { aspect: 0.564, bbox: null, canvas: 0 },
-  golem:     { aspect: 0.95, bbox: [0, 0, 96, 96], canvas: 96 },
-  dragon:    { aspect: 2.25, bbox: [0, 0, 144, 64], canvas: 144 },
-  guard:     { aspect: 0.667, bbox: [0, 0, 64, 96], canvas: 64 },
-  sheep2:    { aspect: 1.5, bbox: [0, 0, 96, 64], canvas: 96 },
-  cow2:      { aspect: 1.556, bbox: [0, 0, 112, 72], canvas: 112 },
-  penguin2:  { aspect: 0.8, bbox: [0, 0, 64, 80], canvas: 64 },
-  crab:      { aspect: 1.667, bbox: [0, 0, 80, 48], canvas: 80 },
-  turtle:    { aspect: 1.714, bbox: [0, 0, 96, 56], canvas: 96 },
-  gull:      { aspect: 2.0, bbox: [0, 0, 96, 48], canvas: 96 },
-  dog:       { aspect: 1.714, bbox: [0, 0, 96, 56], canvas: 96 },
-  bat:       { aspect: 2.0, bbox: [0, 0, 96, 48], canvas: 96 },
-  slime:     { aspect: 1.286, bbox: [0, 0, 72, 56], canvas: 72 },
-  skeleton:  { aspect: 0.667, bbox: [0, 0, 64, 96], canvas: 64 },
-  lantern:   { aspect: 0.667, bbox: [0, 0, 64, 96], canvas: 64 },
-  torch:     { aspect: 0.5, bbox: [0, 0, 48, 96], canvas: 48 },
-  snowman:   { aspect: 0.75, bbox: [0, 0, 72, 96], canvas: 72 },
-  sign:      { aspect: 0.8, bbox: [0, 0, 64, 80], canvas: 64 },
-  lighthouse: { aspect: 0.246, bbox: null, canvas: 0 }   // r=1.6m（h=13）
+  // bbox はドット絵の不透明範囲の実測。aspect は bbox 横幅/高さで、
+  // 障害物の判定半径は絵の実幅の半分になる
+  broadleaf: { aspect: 0.967, bbox: [9, 8, 67, 68], canvas: 75, canvasH: 75 },
+  pinetree:  { aspect: 1.089, bbox: [8, 10, 69, 66], canvas: 76, canvasH: 76 },
+  rock:      { aspect: 1.239, bbox: [7, 13, 64, 59], canvas: 71, canvasH: 71 },
+  barrel:    { aspect: 0.875, bbox: [11, 7, 60, 63], canvas: 70, canvasH: 70 },
+  crate:     { aspect: 1.018, bbox: [7, 8, 64, 64], canvas: 71, canvasH: 71 },
+  haybale:   { aspect: 1.191, bbox: [7, 12, 63, 59], canvas: 70, canvasH: 70 },
+  cow:       { aspect: 1.173, bbox: [7, 12, 68, 64], canvas: 75, canvasH: 75 },
+  sheep:     { aspect: 1.071, bbox: [8, 10, 68, 66], canvas: 75, canvasH: 75 },
+  bear:      { aspect: 1.118, bbox: [7, 10, 64, 61], canvas: 71, canvasH: 71 },
+  scarecrow: { aspect: 1.038, bbox: [7, 8, 62, 61], canvas: 69, canvasH: 69 },
+  penguin:   { aspect: 0.982, bbox: [7, 6, 63, 63], canvas: 70, canvasH: 70 },
+  monkey:    { aspect: 1.4, bbox: [4, 4, 88, 64], canvas: 96, canvasH: 64 },
+  cat:       { aspect: 1.538, bbox: [4, 0, 84, 52], canvas: 88, canvasH: 52 },
+  cart:      { aspect: 1.6, bbox: [4, 8, 100, 68], canvas: 120, canvasH: 72 },
+  bus:       { aspect: 2.353, bbox: [8, 12, 168, 80], canvas: 176, canvasH: 80 },
+  tram:      { aspect: 2.0, bbox: [8, 0, 184, 88], canvas: 192, canvasH: 88 },
+  bag:       { aspect: 0.564, bbox: null, canvas: 0, canvasH: 0 },
+  golem:     { aspect: 0.957, bbox: [4, 4, 92, 96], canvas: 96, canvasH: 96 },
+  dragon:    { aspect: 2.4, bbox: [0, 0, 144, 60], canvas: 144, canvasH: 64 },
+  guard:     { aspect: 0.625, bbox: [0, 0, 60, 96], canvas: 64, canvasH: 96 },
+  sheep2:    { aspect: 1.615, bbox: [8, 8, 92, 60], canvas: 96, canvasH: 64 },
+  cow2:      { aspect: 1.647, bbox: [0, 4, 112, 72], canvas: 112, canvasH: 72 },
+  penguin2:  { aspect: 0.941, bbox: [0, 8, 64, 76], canvas: 64, canvasH: 80 },
+  crab:      { aspect: 1.818, bbox: [0, 4, 80, 48], canvas: 80, canvasH: 48 },
+  turtle:    { aspect: 1.667, bbox: [12, 8, 92, 56], canvas: 96, canvasH: 56 },
+  gull:      { aspect: 2.182, bbox: [0, 0, 96, 44], canvas: 96, canvasH: 48 },
+  dog:       { aspect: 1.846, bbox: [0, 4, 96, 56], canvas: 96, canvasH: 56 },
+  bat:       { aspect: 2.0, bbox: [0, 0, 96, 48], canvas: 96, canvasH: 48 },
+  slime:     { aspect: 1.273, bbox: [8, 8, 64, 52], canvas: 72, canvasH: 56 },
+  skeleton:  { aspect: 0.636, bbox: [4, 4, 60, 92], canvas: 64, canvasH: 96 },
+  lantern:   { aspect: 0.5, bbox: [8, 0, 56, 96], canvas: 64, canvasH: 96 },
+  torch:     { aspect: 0.25, bbox: [12, 0, 36, 96], canvas: 48, canvasH: 96 },
+  snowman:   { aspect: 0.857, bbox: [0, 8, 72, 92], canvas: 72, canvasH: 96 },
+  sign:      { aspect: 0.833, bbox: [0, 8, 60, 80], canvas: 64, canvasH: 80 },
+  lighthouse: { aspect: 0.246, bbox: null, canvas: 0, canvasH: 0 }
 };
 var GOLF_HOLES = [
   { // H1 直線
@@ -7483,10 +7723,26 @@ GOLF_COURSES.forEach(function (course, ci) {
   };
   // 帯の中の壁・障害物・バンカーは分岐の読みを邪魔するので外す
   // （町の橋の欄干だけは近道の縁として残す）
+  var removedWalls = [];
   fin.walls = (fin.walls || []).filter(function (w) {
     if (w.u2 < br.u1 || w.u1 > br.u2) return true;
-    return w.h <= 1.0;
+    if (w.h <= 1.0) return true;
+    removedWalls.push(w);
+    return false;
   });
+  // 消した壁の屋根地形が残ると見えない屋根になるので、一致する roof も消す
+  if (removedWalls.length) {
+    fin.land = (fin.land || []).filter(function (sh) {
+      if (sh.type !== 'roof') return true;
+      return !removedWalls.some(function (w) {
+        return Math.abs(sh.u1 - w.u1) < 0.01 &&
+               Math.abs(sh.u2 - w.u2) < 0.01 &&
+               Math.abs(sh.v1 - w.v1) < 0.01 &&
+               Math.abs(sh.v2 - w.v2) < 0.01 &&
+               (sh.h || 0) === (w.h || 0);
+      });
+    });
+  }
   fin.obstacles = fin.obstacles.filter(function (o) {
     return !(o.u > br.u1 - 2 && o.u < br.u2 + 2 &&
              Math.abs(o.v - br.shortcutV) < 5);
@@ -7514,7 +7770,8 @@ GOLF_COURSES.forEach(function (course, ci) {
     var steamWall = course.holes[4].walls[0];
     steamWall.v2 = 11; steamWall.h = 6;
     course.holes[4].land.forEach(function (sh) {
-      if (sh.type === 'roof' && sh.u1 > 50 && sh.u1 < 60 && sh.v2 > 14) {
+      if (sh.type === 'roof' && sh.u1 > 50 && sh.u1 < 60 && sh.v2 > 14 &&
+          sh.v1 < 0) {
         sh.v2 = 11; sh.h = 6;
       }
     });
@@ -8104,27 +8361,53 @@ function golfDynBoxes(dyn, t, diffKey, hole) {
   if (!st) return [];
   var baseH = golfDynBaseH(hole, dyn, st);
   if (dyn.type === 'cross') {
+    // 船体は描画寸法（長さ len・幅 beam・船室天面3.75m）まで当たる。
     // 船首は進行方向へ船体より張り出すので、その分まで箱を伸ばす
-    var stern = dyn.len * 0.44, bow = dyn.len / 2 + 2.0;
-    return [{ u1: dyn.u - dyn.beam * 0.44, u2: dyn.u + dyn.beam * 0.44,
+    var stern = dyn.len * 0.5, bow = dyn.len / 2 + 2.0;
+    return [{ u1: dyn.u - dyn.beam / 2, u2: dyn.u + dyn.beam / 2,
               v1: st.v - (st.dir > 0 ? stern : bow),
-              v2: st.v + (st.dir > 0 ? bow : stern), h: dyn.h * 0.92 }];
+              v2: st.v + (st.dir > 0 ? bow : stern), y0: 0, h: 3.75 }];
   }
   if (dyn.type === 'sprite') {
-    // 判定は見た目より少し小さい。動物・像（soft）は柔らかく止まる。
-    // 飛ぶもの（ドラゴン・カモメ・コウモリ）は flyY の高さに判定があり、下は通れる
+    // 判定は絵の不透明範囲の実寸に合わせる（横幅・上端・下端・中心ずれ）。
+    // 動物・像（soft）は柔らかく止まる。飛ぶものは flyY の高さに判定があり、
+    // 絵の下端より下は通れる。直径0.15m未満の竿・鎖・ケーブルは判定なし
     var softKinds = { dragon: 1, gull: 1, bat: 1, guard: 1, haybale: 1 };
-    var boxes = [{ u1: st.u - dyn.halfU, u2: st.u + dyn.halfU,
-              v1: st.v - dyn.halfV, v2: st.v + dyn.halfV,
-              y0: baseH + (dyn.flyY || 0),
-              h: baseH + (dyn.flyY || 0) + dyn.h * 0.92,
-              soft: !!dyn.soft || !!softKinds[dyn.kind] }];
+    var fit = golfSpriteFit(dyn.kind);
+    var halfV = dyn.halfV;
+    var y0 = baseH + (dyn.flyY || 0);
+    var top = y0 + dyn.h * 0.92;
+    var cv = st.v;
+    if (fit) {
+      halfV = Math.max(dyn.halfV, dyn.w * fit.wRatio / 2);
+      y0 = baseH + (dyn.flyY || 0) + dyn.h * fit.botRatio;
+      top = baseH + (dyn.flyY || 0) + dyn.h * fit.topRatio;
+      cv = st.v + fit.centerRatio * dyn.w * (st.dir < 0 ? -1 : 1);
+    }
+    var soft = !!dyn.soft || !!softKinds[dyn.kind];
+    var boxes;
+    if (dyn.kind === 'dragon' && halfV > 1.8) {
+      // 翼端まで硬くすると安全窓が痩せるので、中心部は通常の soft、
+      // 翼部は反発・速度減衰の弱い soft にする（判定自体は翼端まで）
+      boxes = [{ u1: st.u - dyn.halfU, u2: st.u + dyn.halfU,
+                 v1: cv - 1.8, v2: cv + 1.8, y0: y0, h: top, soft: true },
+               { u1: st.u - dyn.halfU, u2: st.u + dyn.halfU,
+                 v1: cv - halfV, v2: cv - 1.8, y0: y0, h: top,
+                 soft: true, rest: 0.05, velMul: 0.35 },
+               { u1: st.u - dyn.halfU, u2: st.u + dyn.halfU,
+                 v1: cv + 1.8, v2: cv + halfV, y0: y0, h: top,
+                 soft: true, rest: 0.05, velMul: 0.35 }];
+    } else {
+      boxes = [{ u1: st.u - dyn.halfU, u2: st.u + dyn.halfU,
+                 v1: cv - halfV, v2: cv + halfV,
+                 y0: y0, h: top, soft: soft }];
+    }
     if (dyn.signal) {
       // 路面電車の信号: 竿と信号機の箱（描画位置 u-8, v=11.5）
       boxes.push({ u1: dyn.u - 8.08, u2: dyn.u - 7.92,
-                   v1: 11.42, v2: 11.58, y0: 0, h: 4.35 });
+                   v1: 11.42, v2: 11.58, y0: 0, h: 4.35, signal: true });
       boxes.push({ u1: dyn.u - 8.18, u2: dyn.u - 7.82,
-                   v1: 10.65, v2: 12.35, y0: 4.02, h: 4.68 });
+                   v1: 10.65, v2: 12.35, y0: 4.02, h: 4.68, signal: true });
     }
     return boxes;
   }
@@ -8133,20 +8416,20 @@ function golfDynBoxes(dyn, t, diffKey, hole) {
     // 両脇の塔・屋根と上部の梁も描画通りに当たる
     var portBoxes = [{ u1: dyn.u - dyn.thick / 2, u2: dyn.u + dyn.thick / 2,
               v1: -dyn.halfW, v2: dyn.halfW,
-              y0: baseH + Math.max(0, st.bottom - 0.45),
+              y0: baseH + Math.max(0, st.bottom - 0.52),
               h: baseH + dyn.topH },
-            { u1: dyn.u - 0.85, u2: dyn.u + 0.85,
-              v1: -dyn.halfW - 1.55, v2: dyn.halfW + 1.55,
+            { u1: dyn.u - 0.95, u2: dyn.u + 0.95,
+              v1: -dyn.halfW - 1.7, v2: dyn.halfW + 1.7,
               y0: baseH + dyn.topH, h: baseH + dyn.topH + 1.5 }];
     [-1, 1].forEach(function (side) {
       var tv = side * (dyn.halfW + 1.2);
-      portBoxes.push({ u1: dyn.u - 1.35, u2: dyn.u + 1.35,
-                       v1: tv - 1.35, v2: tv + 1.35,
-                       y0: baseH, h: baseH + dyn.topH + 2.0 });
-      portBoxes.push({ u1: dyn.u - 1.5, u2: dyn.u + 1.5,
-                       v1: tv - 1.5, v2: tv + 1.5,
+      portBoxes.push({ u1: dyn.u - 1.66, u2: dyn.u + 1.66,
+                       v1: tv - 1.66, v2: tv + 1.66,
+                       y0: baseH, h: baseH + dyn.topH + 2.2 });
+      portBoxes.push({ u1: dyn.u - 1.84, u2: dyn.u + 1.84,
+                       v1: tv - 1.84, v2: tv + 1.84,
                        y0: baseH + dyn.topH + 2.2,
-                       h: baseH + dyn.topH + 4.4 });
+                       h: baseH + dyn.topH + 4.6 });
     });
     return portBoxes;
   }
@@ -8156,25 +8439,34 @@ function golfDynBoxes(dyn, t, diffKey, hole) {
     var bridgeBoxes = [];
     [-1, 1].forEach(function (side) {
       var tv2 = side * (dyn.halfW + 1.6);
-      bridgeBoxes.push({ u1: dyn.hingeU + 1.2 - 1.25,
-                         u2: dyn.hingeU + 1.2 + 1.25,
-                         v1: tv2 - 1.25, v2: tv2 + 1.25, y0: 0, h: 8.3 });
-      bridgeBoxes.push({ u1: dyn.hingeU + 1.2 - 1.5,
-                         u2: dyn.hingeU + 1.2 + 1.5,
-                         v1: tv2 - 1.5, v2: tv2 + 1.5, y0: 8.5, h: 10.6 });
+      bridgeBoxes.push({ u1: dyn.hingeU + 1.2 - 1.56,
+                         u2: dyn.hingeU + 1.2 + 1.56,
+                         v1: tv2 - 1.56, v2: tv2 + 1.56, y0: 0, h: 8.5 });
+      bridgeBoxes.push({ u1: dyn.hingeU + 1.2 - 1.75,
+                         u2: dyn.hingeU + 1.2 + 1.75,
+                         v1: tv2 - 1.75, v2: tv2 + 1.75, y0: 8.5, h: 10.7 });
     });
     if (st.lift <= GOLF_BRIDGE_UP_LIFT) {
       [-1, 1].forEach(function (side) {
         var rv = side * (dyn.halfW - 0.15);
         bridgeBoxes.push({ u1: dyn.hingeU - dyn.len, u2: dyn.hingeU,
-                           v1: rv - 0.1, v2: rv + 0.1,
-                           y0: 0.4, h: 1.55, rail: true });
+                           v1: rv - 0.11, v2: rv + 0.11,
+                           y0: 0.4, h: 1.16, rail: true });
       });
     } else {
-      bridgeBoxes.push({ u1: dyn.hingeU - dyn.len * (1 - st.lift * 0.85),
-              u2: dyn.hingeU + 0.6,
-              v1: -dyn.halfW, v2: dyn.halfW, y0: 0,
-              h: 0.6 + st.lift * dyn.len * 0.55, deck: true });
+      // 上がった床は傾斜に沿った段箱列で近似する（床面 0.45 + s*sin(ang)）
+      var ang = st.lift * GOLF_BRIDGE_ANGLE;
+      var segN = 10;
+      for (var segI = 0; segI < segN; segI++) {
+        var s0 = dyn.len * segI / segN, s1 = dyn.len * (segI + 1) / segN;
+        var sMid = (s0 + s1) / 2;
+        var deckTop = 0.45 + sMid * Math.sin(ang);
+        bridgeBoxes.push({
+          u1: dyn.hingeU - s1 * Math.cos(ang) - 0.2,
+          u2: dyn.hingeU - s0 * Math.cos(ang) + 0.2,
+          v1: -dyn.halfW, v2: dyn.halfW,
+          y0: Math.max(0, deckTop - 0.55), h: deckTop, deck: true });
+      }
     }
     return bridgeBoxes;
   }
@@ -8184,56 +8476,82 @@ function golfDynBoxes(dyn, t, diffKey, hole) {
     var liftBoxes = [];
     [[dyn.u1, dyn.v1], [dyn.u1, dyn.v2], [dyn.u2, dyn.v1], [dyn.u2, dyn.v2]]
       .forEach(function (corner) {
-        liftBoxes.push({ u1: corner[0] - 0.14, u2: corner[0] + 0.14,
-                         v1: corner[1] - 0.14, v2: corner[1] + 0.14,
+        liftBoxes.push({ u1: corner[0] - 0.16, u2: corner[0] + 0.16,
+                         v1: corner[1] - 0.16, v2: corner[1] + 0.16,
                          y0: 0, h: dyn.hHigh + 2.2 });
       });
-    liftBoxes.push({ u1: (dyn.u1 + dyn.u2) / 2 - 0.18,
-                     u2: (dyn.u1 + dyn.u2) / 2 + 0.18,
-                     v1: dyn.v1 - 0.2, v2: dyn.v2 + 0.2,
+    liftBoxes.push({ u1: (dyn.u1 + dyn.u2) / 2 - 0.2,
+                     u2: (dyn.u1 + dyn.u2) / 2 + 0.2,
+                     v1: dyn.v1 - 0.3, v2: dyn.v2 + 0.3,
                      y0: dyn.hHigh + 2.0, h: dyn.hHigh + 2.4 });
     return liftBoxes;
   }
   if (dyn.type === 'windmill') {
-    // 塔・屋根と4枚の帆（見た目より少し小さい箱）。当たると弾かれる。
+    // 塔（裾が太い円錐台を3段で近似）・屋根・帆・芯棒・ハブを描画寸法で当てる。
     // 帆の面は塔中心から手前（u小さい側）へ0.75mずれて描かれるので箱も合わせる
-    var wmBoxes = [{ u1: dyn.u - 0.75, u2: dyn.u + 0.75,
-                     v1: dyn.v - 0.85, v2: dyn.v + 0.85,
-                     y0: baseH, h: baseH + dyn.hubH },
-                   { u1: dyn.u - 0.95, u2: dyn.u + 0.95,
-                     v1: dyn.v - 0.95, v2: dyn.v + 0.95,
-                     y0: baseH + dyn.hubH, h: baseH + dyn.hubH + 1.5 }];
+    var wmBoxes = [];
+    for (var ti = 0; ti < 3; ti++) {
+      var towerHalf = (1.35 - 0.5 * (ti + 0.5) / 3) * 0.92;
+      wmBoxes.push({ u1: dyn.u - towerHalf, u2: dyn.u + towerHalf,
+                     v1: dyn.v - towerHalf, v2: dyn.v + towerHalf,
+                     y0: baseH + dyn.hubH * ti / 3,
+                     h: baseH + dyn.hubH * (ti + 1) / 3 });
+    }
+    wmBoxes.push({ u1: dyn.u - 1.15, u2: dyn.u + 1.15,
+                   v1: dyn.v - 1.15, v2: dyn.v + 1.15,
+                   y0: baseH + dyn.hubH, h: baseH + dyn.hubH + 1.6 });
+    wmBoxes.push({ u1: dyn.u - 0.75 - 0.35, u2: dyn.u - 0.75 + 0.35,
+                   v1: dyn.v - 0.42, v2: dyn.v + 0.42,
+                   y0: baseH + dyn.hubH - 0.42,
+                   h: baseH + dyn.hubH + 0.42 });
     for (var bi = 0; bi < 4; bi++) {
-      // 帆の中心（羽根ローカル x=0.30R, y=0.58R）を回転させた位置
       var phi = -st.angle + bi * Math.PI / 2;
+      var cosP = Math.cos(phi), sinP = Math.sin(phi);
+      // 帆の中心（羽根ローカル x=0.30R, y=0.58R）を回転させた位置
       var cx = dyn.bladeR * 0.30, cy = dyn.bladeR * 0.58;
-      var bcv = dyn.v + cx * Math.cos(phi) - cy * Math.sin(phi);
-      var bcy = baseH + dyn.hubH + cx * Math.sin(phi) + cy * Math.cos(phi);
+      var bcv = dyn.v + cx * cosP - cy * sinP;
+      var bcy = baseH + dyn.hubH + cx * sinP + cy * cosP;
       var hx = dyn.bladeR * 0.26, hy = dyn.bladeR * 0.39;
-      var ev = (Math.abs(Math.cos(phi)) * hx +
-                Math.abs(Math.sin(phi)) * hy) * 0.92;
-      var ey = (Math.abs(Math.sin(phi)) * hx +
-                Math.abs(Math.cos(phi)) * hy) * 0.92;
+      var ev = Math.abs(cosP) * hx + Math.abs(sinP) * hy;
+      var ey = Math.abs(sinP) * hx + Math.abs(cosP) * hy;
       wmBoxes.push({ u1: dyn.u - 0.75 - 0.3, u2: dyn.u - 0.75 + 0.3,
                      v1: bcv - ev, v2: bcv + ev,
                      y0: bcy - ey, h: bcy + ey });
+      // 芯棒（中心ローカル x=0, y=R/2、幅0.22・長さR）の外接箱
+      var scv = dyn.v - (dyn.bladeR / 2) * sinP;
+      var scy = baseH + dyn.hubH + (dyn.bladeR / 2) * cosP;
+      var sev = Math.abs(cosP) * 0.11 +
+        Math.abs(sinP) * dyn.bladeR / 2;
+      var sey = Math.abs(sinP) * 0.11 +
+        Math.abs(cosP) * dyn.bladeR / 2;
+      wmBoxes.push({ u1: dyn.u - 0.75 - 0.3, u2: dyn.u - 0.75 + 0.3,
+                     v1: scv - sev, v2: scv + sev,
+                     y0: scy - sey, h: scy + sey });
     }
     return wmBoxes;
   }
-  // gate: 左右パネル＋両端の支柱
+  // gate: 左右パネル（上部の帯含む）＋両端の支柱。描画高さまで当たる
   var gateBoxes = [
     { u1: dyn.u - dyn.thick / 2, u2: dyn.u + dyn.thick / 2,
       v1: dyn.vCenter - dyn.maxHalf, v2: dyn.vCenter - st.half,
-      y0: baseH, h: baseH + dyn.h * 0.92 },
+      y0: baseH, h: baseH + dyn.h },
     { u1: dyn.u - dyn.thick / 2, u2: dyn.u + dyn.thick / 2,
       v1: dyn.vCenter + st.half, v2: dyn.vCenter + dyn.maxHalf,
-      y0: baseH, h: baseH + dyn.h * 0.92 }
+      y0: baseH, h: baseH + dyn.h },
+    { u1: dyn.u - (dyn.thick + 0.15) / 2,
+      u2: dyn.u + (dyn.thick + 0.15) / 2,
+      v1: dyn.vCenter - dyn.maxHalf, v2: dyn.vCenter - st.half,
+      y0: baseH + dyn.h - 0.5, h: baseH + dyn.h },
+    { u1: dyn.u - (dyn.thick + 0.15) / 2,
+      u2: dyn.u + (dyn.thick + 0.15) / 2,
+      v1: dyn.vCenter + st.half, v2: dyn.vCenter + dyn.maxHalf,
+      y0: baseH + dyn.h - 0.5, h: baseH + dyn.h }
   ];
   [-1, 1].forEach(function (side) {
     var pv = dyn.vCenter + side * dyn.maxHalf;
-    gateBoxes.push({ u1: dyn.u - 0.4, u2: dyn.u + 0.4,
-                     v1: pv - 0.4, v2: pv + 0.4,
-                     y0: baseH, h: baseH + dyn.h + 1.0 });
+    gateBoxes.push({ u1: dyn.u - 0.5, u2: dyn.u + 0.5,
+                     v1: pv - 0.5, v2: pv + 0.5,
+                     y0: baseH, h: baseH + dyn.h + 1.2 });
   });
   return gateBoxes;
 }
@@ -8246,7 +8564,11 @@ function golfDynSafeWindow(dyn, laneV, laneU, diffKey) {
     var t = dyn.period * golfDiffDef(diffKey || S.golfDiff).periodMul * i / n;
     var st = golfDynState(dyn, t, diffKey);
     var ok;
-    if (dyn.type === 'cross') ok = Math.abs(st.v - (laneV || 0)) > dyn.len * 0.44 + BALL_R;
+    if (dyn.type === 'cross') {
+      var crossBox = golfDynBoxes(dyn, t, diffKey, null)[0];
+      ok = (laneV || 0) < crossBox.v1 - BALL_R ||
+           (laneV || 0) > crossBox.v2 + BALL_R;
+    }
     else if (dyn.type === 'gate') ok = st.half >= 4.5;
     else if (dyn.type === 'portcullis') ok = st.bottom >= 3.0;
     else if (dyn.type === 'bridge') ok = st.lift <= GOLF_BRIDGE_UP_LIFT;
@@ -8263,8 +8585,18 @@ function golfDynSafeWindow(dyn, laneV, laneU, diffKey) {
       }
     }
     else if (dyn.type === 'sprite') {
-      ok = Math.abs(st.u - (laneU != null ? laneU : st.u)) > dyn.halfU + BALL_R ||
-           Math.abs(st.v - (laneV || 0)) > dyn.halfV + BALL_R;
+      // 実効判定箱（信号箱を除く）で測る。laneU が無ければ v のみ
+      ok = true;
+      var spBoxes = golfDynBoxes(dyn, t, diffKey, null);
+      for (var si = 0; si < spBoxes.length; si++) {
+        var sb = spBoxes[si];
+        if (sb.signal) continue;
+        var inV = (laneV || 0) >= sb.v1 - BALL_R &&
+                  (laneV || 0) <= sb.v2 + BALL_R;
+        var inU = laneU == null ||
+          (laneU >= sb.u1 - BALL_R && laneU <= sb.u2 + BALL_R);
+        if (inV && inU) { ok = false; break; }
+      }
     } else ok = true;
     if (ok) safe++;
   }
@@ -8275,14 +8607,14 @@ function golfBoxCollide(st, hole, boxes) {
   var uv = golfUV(hole, st.b.p);
   for (var j = 0; j < boxes.length; j++) {
     var bx = boxes[j];
-    if (st.b.p.y >= bx.h) continue;
+    if (st.b.p.y - BALL_R >= bx.h) continue;   // 上端かすめも当てる
     if (bx.y0 && st.b.p.y + BALL_R <= bx.y0) continue;   // 格子門・ドラゴンの下
     if (uv.u <= bx.u1 - BALL_R || uv.u >= bx.u2 + BALL_R ||
         uv.v <= bx.v1 - BALL_R || uv.v >= bx.v2 + BALL_R) continue;
     var du1 = uv.u - (bx.u1 - BALL_R), du2 = (bx.u2 + BALL_R) - uv.u;
     var dv1 = uv.v - (bx.v1 - BALL_R), dv2 = (bx.v2 + BALL_R) - uv.v;
     var vu = -st.b.v.z, vv = st.b.v.x;
-    var rest = bx.soft ? 0.18 : 0.45;
+    var rest = bx.rest != null ? bx.rest : bx.soft ? 0.18 : 0.45;
     var minPen = Math.min(du1, du2, dv1, dv2);
     if (minPen === du1 || minPen === du2) {
       if ((minPen === du1 && vu > 0) || (minPen === du2 && vu < 0)) vu = -vu * rest;
@@ -8291,7 +8623,8 @@ function golfBoxCollide(st, hole, boxes) {
       if ((minPen === dv1 && vv > 0) || (minPen === dv2 && vv < 0)) vv = -vv * rest;
       uv.v = minPen === dv1 ? bx.v1 - BALL_R : bx.v2 + BALL_R;
     }
-    if (bx.soft) { vu *= 0.55; vv *= 0.55; }
+    var velMul = bx.velMul != null ? bx.velMul : bx.soft ? 0.55 : 1;
+    if (velMul !== 1) { vu *= velMul; vv *= velMul; }
     st.b.v.z = -vu; st.b.v.x = vv;
     if (st.mode === 'air') st.b.v.y *= bx.soft ? 0.35 : 0.6;
     st.hitObstacle = true;
@@ -8327,21 +8660,108 @@ function golfDynCollide(st, hole, t) {
     golfBoxCollide(st, hole, boxes);
   }
 }
-// 建物の壁（町・温泉街）: 屋根の高さ未満では箱として当たる。
-// 低天井（鉱山）の四隅の柱も描画通りに当たる（天井自体は飛行側で判定）
-function golfWallCollide(st, hole) {
-  var boxes = (hole.walls || []).map(function (w) {
-    return { u1: w.u1, u2: w.u2, v1: w.v1, v2: w.v2,
-             y0: w.baseH || 0, h: (w.baseH || 0) + w.h };
+// 静的な固体箱: 壁・牧場の柵（横木＋支柱）・低天井の柱と縁帯・
+// 魔王城の胸壁と装飾松明の柱・山城の櫓・吊り橋の塔。描画寸法に合わせる。
+// 直径0.15m未満の竿・鎖・ケーブル（旗竿・跳ね橋の鎖・吊り橋ケーブル・
+// 昇降機ケーブル）は判定なし。炎は気体として判定なし
+function golfStaticBoxes(hole) {
+  if (hole._staticBoxes) return hole._staticBoxes;
+  var boxes = [];
+  (hole.walls || []).forEach(function (w) {
+    var baseH = w.baseH || 0;
+    if (hole.farmCourse && w.h <= 1.3 && !w.baseH) {
+      // 牧場の柵: 横木2本（中心0.45/0.95・厚さ0.14）と支柱だけが当たる。
+      // 転がりは下の横木で止まり、チップは隙間と上を抜けられる
+      var alongU = (w.u2 - w.u1) > (w.v2 - w.v1);
+      var cu = (w.u1 + w.u2) / 2, cv2 = (w.v1 + w.v2) / 2;
+      [0.45, 0.95].forEach(function (ry) {
+        boxes.push(alongU
+          ? { u1: w.u1, u2: w.u2, v1: cv2 - 0.07, v2: cv2 + 0.07,
+              y0: ry - 0.07, h: ry + 0.07 }
+          : { u1: cu - 0.07, u2: cu + 0.07, v1: w.v1, v2: w.v2,
+              y0: ry - 0.07, h: ry + 0.07 });
+      });
+      var len = alongU ? w.u2 - w.u1 : w.v2 - w.v1;
+      var n = Math.max(2, Math.round(len / 3));
+      for (var i = 0; i <= n; i++) {
+        var k = i / n;
+        var pu = alongU ? w.u1 + len * k : cu;
+        var pv = alongU ? cv2 : w.v1 + len * k;
+        boxes.push({ u1: pu - 0.1, u2: pu + 0.1,
+                     v1: pv - 0.1, v2: pv + 0.1, y0: 0, h: 1.25 });
+      }
+      return;
+    }
+    boxes.push({ u1: w.u1, u2: w.u2, v1: w.v1, v2: w.v2,
+                 y0: baseH, h: baseH + w.h });
+    if (hole.castleCourse && w.h >= 4) {
+      // 胸壁ブロック列（長い辺沿い・高さ0.85m）
+      var alongU2 = (w.u2 - w.u1) > (w.v2 - w.v1);
+      var len2 = alongU2 ? w.u2 - w.u1 : w.v2 - w.v1;
+      var n2 = Math.max(2, Math.floor(len2 / 2.4));
+      for (var ci = 0; ci < n2; ci++) {
+        var kk = (ci + 0.5) / n2;
+        var bu = alongU2 ? w.u1 + (w.u2 - w.u1) * kk : (w.u1 + w.u2) / 2;
+        var bv = alongU2 ? (w.v1 + w.v2) / 2 : w.v1 + (w.v2 - w.v1) * kk;
+        var hu = alongU2 ? 0.5 : Math.min(2.2, w.v2 - w.v1) / 2;
+        var hv = alongU2 ? Math.min(2.2, w.u2 - w.u1) / 2 : 0.5;
+        boxes.push({ u1: bu - hu, u2: bu + hu,
+                     v1: bv - hv, v2: bv + hv,
+                     y0: w.h, h: w.h + 0.85 });
+      }
+    }
+  });
+  if (hole.castleCourse) {
+    // 装飾松明の柱（直径0.14〜0.18mなので固体化。炎は判定なし）
+    [6, hole.L * 0.34, hole.L * 0.67, hole.L - 6].forEach(function (tu) {
+      [-15, 15].forEach(function (tv) {
+        if (golfTerrainAt(hole, tu, tv, 0, 'normal').type === 'lava') return;
+        boxes.push({ u1: tu - 0.09, u2: tu + 0.09,
+                     v1: tv - 0.09, v2: tv + 0.09, y0: 0, h: 1.7 });
+      });
+    });
+  }
+  if (hole.yagura) {
+    var goalH = golfGoalH(hole);
+    [-15, 15].forEach(function (pv) {
+      boxes.push({ u1: hole.L + 16 - 1.5, u2: hole.L + 16 + 1.5,
+                   v1: pv - 1.5, v2: pv + 1.5,
+                   y0: 0, h: goalH + 5 });
+    });
+    boxes.push({ u1: hole.L + 16 - 4.2, u2: hole.L + 16 + 4.2,
+                 v1: -12.3, v2: 12.3,
+                 y0: goalH + 4.9, h: goalH + 8.3 });
+  }
+  (hole.land || []).forEach(function (sh) {
+    if (!sh.deck) return;
+    // 吊り橋の塔（床の両端・両側）
+    [sh.v1 + 0.15, sh.v2 - 0.15].forEach(function (cv3) {
+      [sh.u1, sh.u2].forEach(function (tu) {
+        boxes.push({ u1: tu - 0.26, u2: tu + 0.26,
+                     v1: cv3 - 0.26, v2: cv3 + 0.26,
+                     y0: sh.h - 0.3, h: sh.h + 3.1 });
+      });
+    });
   });
   (hole.ceilings || []).forEach(function (ce) {
     [[ce.u1, ce.v1], [ce.u1, ce.v2], [ce.u2, ce.v1], [ce.u2, ce.v2]]
       .forEach(function (corner) {
-        boxes.push({ u1: corner[0] - 0.38, u2: corner[0] + 0.38,
-                     v1: corner[1] - 0.38, v2: corner[1] + 0.38,
+        boxes.push({ u1: corner[0] - 0.46, u2: corner[0] + 0.46,
+                     v1: corner[1] - 0.46, v2: corner[1] + 0.46,
                      y0: 0, h: ce.h });
       });
+    // 手前端の縁帯（天井板自体は飛行側の判定と二重にしない）
+    boxes.push({ u1: ce.u1 - 0.175, u2: ce.u1 + 0.175,
+                 v1: ce.v1, v2: ce.v2,
+                 y0: ce.h - 0.275, h: ce.h + 0.075 });
   });
+  hole._staticBoxes = boxes;
+  return boxes;
+}
+// 建物の壁（町・温泉街）: 屋根の高さ未満では箱として当たる。
+// 装飾固体も golfStaticBoxes で描画通りに当たる
+function golfWallCollide(st, hole) {
+  var boxes = golfStaticBoxes(hole);
   if (boxes.length) golfBoxCollide(st, hole, boxes);
 }
 
@@ -8351,6 +8771,46 @@ function golfObstacleBaseH(hole, ob) {
       ? (golfTerrainAt(hole, ob.u, ob.v, 0, 'normal').h || 0) : 0;
   }
   return ob.baseH;
+}
+// 描画形状に合わせた高さ別の判定半径（localY は障害物下端からの高さ）。
+// 灯台は段ごとに細くなり、タックルバッグは上端が細い
+function golfObstacleRadiusAt(ob, localY) {
+  if (ob.kind === 'lighthouse') {
+    var y = Math.max(0, localY);
+    if (y < ob.h - 1.6) {
+      var segH = (ob.h - 1.6) / 5;
+      var seg = Math.min(4, Math.floor(y / segH));
+      var k = (y - seg * segH) / segH;
+      return (1.4 - seg * 0.09) + ((1.25 - seg * 0.09) -
+        (1.4 - seg * 0.09)) * k;
+    }
+    if (y < ob.h - 0.5) return 0.85;
+    return Math.max(0, 1.15 * (1 - (y - (ob.h - 0.5)) / 0.9));
+  }
+  if (ob.kind === 'bag') {
+    var t = Math.max(0, Math.min(1, localY / ob.h));
+    var r = ob.r * (1 - 0.1 * t);
+    if (Math.abs(localY - ob.h * 0.72) <= 0.15) {
+      r = Math.max(r, ob.r * 0.94);
+    }
+    return r;
+  }
+  return ob.r;
+}
+function golfObstacleTop(ob) {
+  return ob.kind === 'lighthouse' ? ob.h + 0.4 : ob.h;
+}
+// ドット絵の不透明範囲から、描画寸法に対する判定の実寸比を求める
+function golfSpriteFit(kind) {
+  var info = PG_KINDS[kind];
+  if (!info || !info.bbox) return null;
+  return {
+    wRatio: (info.bbox[2] - info.bbox[0]) / info.canvas,
+    topRatio: (info.canvasH - info.bbox[1]) / info.canvasH,
+    botRatio: (info.canvasH - info.bbox[3]) / info.canvasH,
+    centerRatio: ((info.bbox[0] + info.bbox[2]) / 2 -
+      info.canvas / 2) / info.canvas
+  };
 }
 function golfDirWorld(dir) { return { x: Math.sin(dir), z: -Math.cos(dir) }; }
 function golfRightWorld(dir) { return { x: Math.cos(dir), z: Math.sin(dir) }; }
@@ -8507,14 +8967,16 @@ function golfStepShot(st, dtReal, stepHz) {
           }
         }
       }
-      // 障害物: 低い弾道を遮る円柱（半径は絵の横幅の半分、影の円と一致）
+      // 障害物: 低い弾道を遮る円柱（半径は絵の横幅の半分、影の円と一致。
+      // 上端はボール半径分のかすめまで当てる）
       for (var i = 0; i < st.obstacles.length; i++) {
         var tr = st.obstacles[i];
-        if (st.b.p.y >= golfObstacleBaseH(hole, tr) + tr.h) continue;
+        var trBaseH = golfObstacleBaseH(hole, tr);
+        if (st.b.p.y - BALL_R >= trBaseH + golfObstacleTop(tr)) continue;
         var dx = uv.u - tr.u, dy = uv.v - tr.v;
-        var d = Math.hypot(dx, dy), rr = tr.r + BALL_R;
-        if (d < rr && d > 0.001 &&
-            st.b.p.y >= golfObstacleBaseH(hole, tr) - BALL_R) {
+        var d = Math.hypot(dx, dy);
+        var rr = golfObstacleRadiusAt(tr, st.b.p.y - trBaseH) + BALL_R;
+        if (d < rr && d > 0.001 && st.b.p.y >= trBaseH - BALL_R) {
           // uv座標で反射してからワールド速度へ戻す（vu: u方向, vv: v方向）
           var vu = -st.b.v.z, vv = st.b.v.x;
           var nx = dx / d, ny = dy / d;
@@ -8909,7 +9371,9 @@ function golfStepShot(st, dtReal, stepHz) {
         for (var oi = 0; oi < st.obstacles.length; oi++) {
           var ob = st.obstacles[oi];
           var odx = uvR.u - ob.u, ody = uvR.v - ob.v;
-          var od = Math.hypot(odx, ody), orr = ob.r + BALL_R;
+          var od = Math.hypot(odx, ody);
+          var orr = golfObstacleRadiusAt(ob,
+            st.b.p.y - golfObstacleBaseH(hole, ob)) + BALL_R;
           if (od < orr && od > 0.001 &&
               st.b.p.y < golfObstacleBaseH(hole, ob) + ob.h + BALL_R &&
               st.b.p.y >= golfObstacleBaseH(hole, ob) - BALL_R) {
@@ -9828,6 +10292,11 @@ function cpuWindowChar() {
   if (S.target && S.targetMode === 'cpu') {
     return golfCpuCharDef(S.targetCpuChar);
   }
+  // 的あて対人は相手を小窓に出す（ゴルフ対人はフィールド表示のみ）
+  if (S.target && S.targetMode === 'pvp') {
+    var opp = 1 - S.targetTurn;
+    return { versusKey: S.versusChars[opp], owner: opp };
+  }
   return null;
 }
 function cpuWindowSync(nowMs) {
@@ -9842,6 +10311,8 @@ function cpuWindowSync(nowMs) {
   }
   var cls = S.golf ? 'golf' : 'target';
   if (cpuWindowEl.className !== cls) cpuWindowEl.className = cls;
+  cpuWindowEl.style.borderColor = ch.versusKey
+    ? VERSUS_OWNER_COLORS[ch.owner] : '';
   if (cpuWindowEl.style.display !== 'block') {
     cpuWindowEl.style.display = 'block';
   }
@@ -9908,7 +10379,12 @@ function cpuWindowSync(nowMs) {
   ctx.beginPath();
   ctx.ellipse(44, 87, 20, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
-  var src = PG_SPRITES[ch.sprite](Math.floor(nowMs / (1000 / 12)));
+  var src = ch.versusKey
+    ? versusCharCanvas(ch.versusKey, ch.owner,
+        kind === 'kick' ? 'kick' : kind === 'happy' ? 'happy'
+        : kind === 'sad' || kind === 'shock' ? 'sad' : 'stand',
+        Math.floor(nowMs / (1000 / 12)))
+    : PG_SPRITES[ch.sprite](Math.floor(nowMs / (1000 / 12)));
   var fit = Math.min(76 / src.width, 78 / src.height);
   var dw = src.width * fit, dh = src.height * fit;
   ctx.imageSmoothingEnabled = false;
@@ -9959,6 +10435,508 @@ function cpuWindowSync(nowMs) {
       ctx.fill();
     }
   }
+}
+
+/* 対人キャラの描画: 72×96px（18×24グリッド）。人型は横向き寄りの新規ドット絵、
+   既存キャラは正面絵に白／橙のサッシュを重ねる。構え／助走2コマ／キック／
+   喜び／落胆の差分を持ち、性能差は付けない */
+var VERSUS_OWNER_COLORS = ['#ffffff', '#ff7a1a'];
+var VERSUS_POSES = {
+  stand: { hip: [8.7, 13.4], sho: [9.3, 8.8], head: [9.7, 5.4],
+    legB: [[7.7, 17.8], [7.3, 23.3]], legF: [[10.3, 17.9], [10.8, 23.3]],
+    armB: [[7.5, 11.6], [7.9, 14.4]], armF: [[11.0, 11.5], [10.6, 14.2]] },
+  run0: { hip: [8.5, 12.9], sho: [10.0, 8.5], head: [10.6, 5.1],
+    legB: [[6.9, 16.9], [5.5, 22.7]], legF: [[11.9, 15.9], [13.0, 19.6]],
+    armB: [[9.8, 11.1], [11.3, 12.8]], armF: [[10.9, 11.2], [8.8, 13.9]] },
+  run1: { hip: [8.9, 13.5], sho: [10.1, 8.9], head: [10.7, 5.5],
+    legB: [[7.1, 15.7], [5.9, 18.9]], legF: [[11.2, 17.9], [12.0, 23.1]],
+    armB: [[8.0, 11.7], [7.2, 14.3]], armF: [[11.4, 11.4], [12.2, 13.7]] },
+  kick: { hip: [8.3, 12.7], sho: [8.9, 8.3], head: [9.3, 4.9],
+    legB: [[8.1, 17.9], [7.9, 23.3]], legF: [[12.0, 13.9], [15.4, 11.7]],
+    armB: [[6.9, 10.9], [5.3, 10.3]], armF: [[10.9, 10.6], [12.3, 9.4]] },
+  happy: { hip: [8.7, 11.9], sho: [9.3, 7.4], head: [9.7, 4.0],
+    legB: [[7.6, 16.2], [7.2, 20.6]], legF: [[10.5, 16.0], [11.4, 20.2]],
+    armB: [[7.3, 5.6], [6.2, 3.4]], armF: [[11.3, 5.4], [12.6, 3.2]] },
+  sad: { hip: [8.7, 13.9], sho: [9.9, 9.9], head: [10.6, 7.1],
+    legB: [[7.8, 18.2], [7.4, 23.3]], legF: [[10.4, 18.3], [10.9, 23.3]],
+    armB: [[8.3, 12.8], [8.4, 15.7]], armF: [[11.3, 12.7], [11.2, 15.5]] }
+};
+function versusHumanCanvas(h, owner, pose) {
+  var c = document.createElement('canvas');
+  c.width = 72; c.height = 96;
+  var g = c.getContext('2d');
+  var P = VERSUS_POSES[pose] || VERSUS_POSES.stand;
+  var accent = VERSUS_OWNER_COLORS[owner];
+  var torsoHalf = [1.85, 2.3, 2.9][h.build];
+  var limb = [1.3, 1.5, 1.85][h.build];
+  var thigh = limb + 0.4;
+  var OUT = 'rgba(20,18,24,0.92)';
+  function R(x, y, w, hh, col) {
+    g.fillStyle = col;
+    g.fillRect(Math.round(x * 4), Math.round(y * 4),
+      Math.max(1, Math.round(w * 4)), Math.max(1, Math.round(hh * 4)));
+  }
+  function seg(x1, y1, x2, y2, w, col) {
+    var d = Math.hypot(x2 - x1, y2 - y1);
+    var n = Math.max(1, Math.ceil(d * 2.2));
+    for (var i = 0; i <= n; i++) {
+      var k = i / n;
+      R(x1 + (x2 - x1) * k - w / 2, y1 + (y2 - y1) * k - w / 2, w, w, col);
+    }
+  }
+  function segO(x1, y1, x2, y2, w, col) {
+    seg(x1, y1, x2, y2, w + 0.42, OUT);
+    seg(x1, y1, x2, y2, w, col);
+  }
+  function lerpPt(a, b, k) {
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  }
+  function drawArm(arm) {
+    var elb = arm[0], hand = arm[1];
+    var sleeveEnd = lerpPt(P.sho, elb, 0.72);
+    segO(P.sho[0], P.sho[1], sleeveEnd[0], sleeveEnd[1], limb + 0.25,
+      h.jersey[0]);
+    segO(sleeveEnd[0], sleeveEnd[1], hand[0], hand[1], limb * 0.85, h.skin);
+    R(hand[0] - 0.45, hand[1] - 0.45, 0.95, 0.95, h.skin);
+  }
+  function drawLeg(leg) {
+    var knee = leg[0], foot = leg[1];
+    var ankle = [foot[0] - 0.15, foot[1] - 0.75];
+    var shortEnd = lerpPt(P.hip, knee, 0.58);
+    segO(P.hip[0], P.hip[1] + 0.5, shortEnd[0], shortEnd[1], thigh, h.shorts);
+    var skinStart = lerpPt(P.hip, knee, 0.5);
+    segO(skinStart[0], skinStart[1], knee[0], knee[1], thigh * 0.82, h.skin);
+    var sockStart = lerpPt(knee, ankle, 0.32);
+    segO(knee[0], knee[1], sockStart[0], sockStart[1], limb, h.skin);
+    segO(sockStart[0], sockStart[1], ankle[0], ankle[1], limb, h.socks);
+    R(foot[0] - 0.55, foot[1] - 0.8, 2.15, 0.8, '#232a35');
+    R(foot[0] - 0.55, foot[1] - 0.28, 2.15, 0.3, '#f6f0e4');
+  }
+  function jerseyColor(x, y, cx, half) {
+    var a = h.jersey[0], b = h.jersey[1];
+    if (h.pattern === 'hoops') {
+      return Math.floor((y - P.sho[1]) / 1.5) % 2 ? b : a;
+    }
+    if (h.pattern === 'sash') {
+      return Math.abs((y - P.sho[1]) - (x - cx) * 0.85 - 2.1) < 0.85 ? b : a;
+    }
+    if (h.pattern === 'half') return x < cx ? a : b;
+    if (h.pattern === 'stripes') {
+      return Math.floor((x - cx + half) / 0.95) % 2 ? b : a;
+    }
+    return y > P.hip[1] - 0.7 ? b : a;
+  }
+  drawArm(P.armB);
+  drawLeg(P.legB);
+  // 胴（ジャージ柄）
+  for (var y = P.sho[1] - 0.3; y < P.hip[1] + 0.7; y += 0.5) {
+    var k = Math.max(0, Math.min(1, (y - P.sho[1]) / (P.hip[1] - P.sho[1])));
+    var cx = P.sho[0] + (P.hip[0] - P.sho[0]) * k;
+    var half = torsoHalf * (0.92 + 0.16 * k);
+    R(cx - half - 0.22, y, (half + 0.22) * 2, 0.56, OUT);
+    for (var x = cx - half; x < cx + half; x += 0.5) {
+      R(x, y, 0.56, 0.56, jerseyColor(x + 0.25, y, cx, half));
+    }
+  }
+  // 胸の白／橙帯（1P／2P識別）
+  var bandY = P.sho[1] + 1.15;
+  var bk = (bandY - P.sho[1]) / (P.hip[1] - P.sho[1]);
+  var bcx = P.sho[0] + (P.hip[0] - P.sho[0]) * bk;
+  var bhalf = torsoHalf * (0.92 + 0.16 * bk) + 0.06;
+  R(bcx - bhalf, bandY - 0.22, bhalf * 2, 1.34, OUT);
+  R(bcx - bhalf, bandY, bhalf * 2, 0.9, accent);
+  R(bcx - 0.35, bandY + 0.22, 0.7, 0.46, '#1a1200');
+  // ショーツ
+  R(P.hip[0] - torsoHalf - 0.34, P.hip[1] + 0.35,
+    (torsoHalf + 0.34) * 2, 2.15, OUT);
+  R(P.hip[0] - torsoHalf - 0.12, P.hip[1] + 0.5,
+    (torsoHalf + 0.12) * 2, 1.85, h.shorts);
+  drawLeg(P.legF);
+  drawArm(P.armF);
+  // 首・頭
+  R(P.sho[0] - 0.55, P.head[1] + 1.7, 1.25,
+    Math.max(0.6, P.sho[1] - P.head[1] - 1.5), h.skin);
+  var hx = P.head[0], hy = P.head[1];
+  R(hx - 1.95, hy - 2.15, 3.9, 4.15, OUT);
+  R(hx - 1.7, hy - 1.9, 3.4, 3.65, h.skin);
+  R(hx - 1.15, hy + 1.7, 2.55, 0.65, h.skin);
+  R(hx + 0.85, hy - 0.15, 0.5, 0.75, '#1c1a20');
+  if (pose === 'happy') R(hx + 0.65, hy + 0.95, 0.95, 0.45, '#7a3a2a');
+  else if (pose === 'sad') R(hx + 0.75, hy + 1.25, 0.8, 0.35, '#7a3a2a');
+  else R(hx + 0.8, hy + 1.05, 0.7, 0.3, '#8a4a3a');
+  // 髪型
+  var hc = h.hairColor;
+  if (h.hair === 'short') {
+    R(hx - 1.95, hy - 2.75, 3.9, 1.5, hc);
+    R(hx - 1.95, hy - 1.4, 1.1, 1.6, hc);
+    R(hx + 0.9, hy - 1.5, 1.05, 0.8, hc);
+  } else if (h.hair === 'spike') {
+    R(hx - 1.95, hy - 2.5, 3.9, 1.1, hc);
+    [1.6, 2.3, 2.7, 2.2, 1.5].forEach(function (sh, i) {
+      R(hx - 1.8 + i * 0.85, hy - 2.4 - sh, 0.7, sh + 0.4, hc);
+    });
+  } else if (h.hair === 'mohawk') {
+    R(hx - 0.45, hy - 3.6, 0.9, 1.5, hc);
+    R(hx - 0.9, hy - 2.6, 2.0, 0.9, hc);
+  } else if (h.hair === 'long') {
+    R(hx - 2.5, hy - 2.8, 4.3, 1.6, hc);
+    R(hx - 2.7, hy - 1.6, 1.5, 6.2, hc);
+    R(hx + 1.35, hy - 1.4, 0.75, 3.2, hc);
+  } else if (h.hair === 'buzz') {
+    R(hx - 1.85, hy - 2.55, 3.7, 0.85, hc);
+  } else if (h.hair === 'bun') {
+    R(hx - 1.95, hy - 2.7, 3.9, 1.35, hc);
+    R(hx - 3.1, hy - 3.7, 1.9, 1.9, hc);
+    R(hx - 1.95, hy - 1.5, 1.0, 1.4, hc);
+  } else if (h.hair === 'afro') {
+    R(hx - 2.9, hy - 4.3, 5.9, 3.4, hc);
+    R(hx - 3.3, hy - 3.5, 6.7, 2.2, hc);
+    R(hx - 2.5, hy - 1.6, 1.2, 1.8, hc);
+  } else if (h.hair === 'cap') {
+    R(hx - 2.0, hy - 3.1, 4.0, 1.7, h.jersey[0]);
+    R(hx - 1.6, hy - 3.7, 3.2, 0.8, h.jersey[0]);
+    R(hx + 1.2, hy - 1.75, 2.9, 0.55, h.jersey[1]);
+    R(hx - 2.0, hy - 1.5, 0.9, 1.6, hc);
+  }
+  // ヘッドバンド（白／橙）
+  if (h.hair === 'afro') {
+    R(hx - 3.0, hy - 1.95, 6.1, 0.8, accent);
+  } else if (h.hair === 'cap') {
+    R(hx - 2.05, hy - 2.0, 4.1, 0.6, accent);
+  } else {
+    R(hx - 2.0, hy - 1.8, 4.0, 0.8, accent);
+  }
+  return c;
+}
+function versusAnimalCanvas(def, owner, pose, frame) {
+  var c = document.createElement('canvas');
+  c.width = 72; c.height = 96;
+  var g = c.getContext('2d');
+  var src = PG_SPRITES[def.sprite](frame || 0);
+  var fit = Math.min(68 / src.width, 92 / src.height);
+  var dw = src.width * fit, dh = src.height * fit;
+  g.save();
+  g.translate(36, 94);
+  if (pose === 'run0') { g.rotate(-0.07); g.translate(0, -3); }
+  else if (pose === 'run1') { g.rotate(0.07); }
+  else if (pose === 'kick') { g.rotate(-0.13); g.translate(0, -5); }
+  else if (pose === 'happy') { g.translate(0, -11); }
+  else if (pose === 'sad') { g.scale(1, 0.92); }
+  g.imageSmoothingEnabled = false;
+  g.drawImage(src, -dw / 2, -dh, dw, dh);
+  g.restore();
+  // 白／橙サッシュ（絵の不透明部分だけに重ねる）
+  g.save();
+  g.translate(36, 94 - dh * 0.48);
+  g.rotate(-0.48);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(20,18,24,0.92)';
+  g.fillRect(-42, -6.5, 84, 13);
+  g.fillStyle = VERSUS_OWNER_COLORS[owner];
+  g.fillRect(-42, -5, 84, 10);
+  g.restore();
+  if (pose === 'happy') {
+    g.strokeStyle = '#ffd34d';
+    g.lineWidth = 2;
+    [[10, 16], [62, 12], [58, 34], [14, 38]].forEach(function (pt) {
+      g.beginPath();
+      g.moveTo(pt[0] - 4, pt[1]); g.lineTo(pt[0] + 4, pt[1]);
+      g.moveTo(pt[0], pt[1] - 4); g.lineTo(pt[0], pt[1] + 4);
+      g.stroke();
+    });
+  } else if (pose === 'sad') {
+    g.fillStyle = 'rgba(126,200,227,.95)';
+    [[8, 22], [64, 18], [60, 36]].forEach(function (pt) {
+      g.beginPath();
+      g.ellipse(pt[0], pt[1], 2.4, 3.8, 0, 0, Math.PI * 2);
+      g.fill();
+    });
+  }
+  return c;
+}
+function versusCharCanvas(key, owner, pose, frame) {
+  var def = versusCharDef(key);
+  return def.human
+    ? versusHumanCanvas(def.human, owner, pose)
+    : versusAnimalCanvas(def, owner, pose, frame);
+}
+var versusTexCache = {};
+function versusTexture(key, owner, pose, frameVar) {
+  var ck = key + '|' + owner + '|' + pose + '|' + frameVar;
+  if (!versusTexCache[ck]) {
+    var tex = new THREE.CanvasTexture(
+      versusCharCanvas(key, owner, pose, frameVar));
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    versusTexCache[ck] = tex;
+  }
+  return versusTexCache[ck];
+}
+var versusPlateCache = {};
+function versusPlateTexture(owner, key) {
+  var ck = owner + '|' + key;
+  if (!versusPlateCache[ck]) {
+    var c = document.createElement('canvas');
+    c.width = 192; c.height = 56;
+    var g = c.getContext('2d');
+    g.fillStyle = VERSUS_OWNER_COLORS[owner];
+    if (g.roundRect) {
+      g.beginPath(); g.roundRect(3, 3, 186, 50, 14); g.fill();
+      g.lineWidth = 5; g.strokeStyle = 'rgba(20,18,24,0.9)'; g.stroke();
+    } else {
+      g.fillRect(3, 3, 186, 50);
+    }
+    g.fillStyle = '#1a1200';
+    g.font = '900 30px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText((owner + 1) + 'P ' + versusCharDef(key).name, 96, 30);
+    var tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    versusPlateCache[ck] = tex;
+  }
+  return versusPlateCache[ck];
+}
+/* フィールド表示: 番の選手をボール左後方に、ゴルフは待つ側も自分のボール横に。
+   的あては番の選手のみ。飛行開始後は蹴った側を半透明にする */
+var versusVis = [null, null];
+var versusPoseState = [{ pose: 'stand', until: 0, at: 0 },
+                       { pose: 'stand', until: 0, at: 0 }];
+var versusKickSpot = [null, null];
+var versusOpacity = [1, 1];
+function versusSetPose(owner, pose, dur) {
+  versusPoseState[owner] = { pose: pose,
+    until: dur ? performance.now() + dur : 0, at: performance.now() };
+}
+function versusResetPoses() {
+  [0, 1].forEach(function (i) {
+    versusSetPose(i, 'stand', 0);
+    versusKickSpot[i] = null;
+    versusOpacity[i] = 1;
+  });
+}
+function versusPoseNow(owner, now) {
+  var st = versusPoseState[owner];
+  if (st.until && now > st.until) { st.pose = 'stand'; st.until = 0; }
+  if (st.pose === 'run') {
+    return Math.floor((now - st.at) / 170) % 2 ? 'run1' : 'run0';
+  }
+  return st.pose;
+}
+function versusEnsureVis(owner) {
+  if (versusVis[owner]) return versusVis[owner];
+  var group = new THREE.Group();
+  var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.52, 28),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true,
+      opacity: 0.30, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.scale.set(1, 0.55, 1);
+  shadow.position.y = 0.045;
+  shadow.renderOrder = 1;
+  group.add(shadow);
+  var ring = new THREE.Mesh(new THREE.RingGeometry(0.40, 0.54, 36),
+    new THREE.MeshBasicMaterial({ color: owner === 1 ? 0xff7a1a : 0xffffff,
+      transparent: true, opacity: 0.95, depthWrite: false,
+      side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  ring.renderOrder = 2;
+  group.add(ring);
+  var mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false });
+  var sprite = new THREE.Sprite(mat);
+  sprite.center.set(0.5, 0);
+  sprite.scale.set(1.31, 1.75, 1);
+  sprite.renderOrder = 3;
+  group.add(sprite);
+  var plateMat = new THREE.SpriteMaterial({ transparent: true,
+    depthWrite: false });
+  var plate = new THREE.Sprite(plateMat);
+  plate.center.set(0.5, 0);
+  plate.scale.set(0.70, 0.205, 1);
+  plate.position.y = 1.68;
+  plate.renderOrder = 4;
+  group.add(plate);
+  group.visible = false;
+  scene.add(group);
+  versusVis[owner] = { group: group, sprite: sprite, mat: mat,
+    ring: ring, shadow: shadow, plate: plate, plateMat: plateMat,
+    texKey: '', plateKey: '' };
+  return versusVis[owner];
+}
+function versusSyncVis(now) {
+  var golfPvp = !!(S.golf && S.golfMode === 'pvp' && S.golfPlayers);
+  var targetPvp = !!(S.target && S.targetMode === 'pvp');
+  var phaseOk = S.phase === 'aim' || S.phase === 'turn' ||
+    S.phase === 'flight' || S.phase === 'result';
+  var turn = golfPvp ? S.golfTurn : S.targetTurn;
+  [0, 1].forEach(function (owner) {
+    var vis = versusEnsureVis(owner);
+    var show = phaseOk && (golfPvp || (targetPvp && owner === turn));
+    if (!show) { vis.group.visible = false; return; }
+    var ballPos, dir, groundH;
+    var spot = versusKickSpot[owner];
+    if ((S.phase === 'flight' || S.phase === 'result') &&
+        owner === turn && spot) {
+      ballPos = spot.pos; dir = spot.dir; groundH = spot.groundH;
+    } else if (golfPvp) {
+      var hole = golfHole();
+      var ballUV = owner === S.golfTurn
+        ? S.golfBall : S.golfPlayers[owner].ball;
+      var wp = golfWorld(hole, ballUV.u, ballUV.v, 0);
+      ballPos = { x: wp.x, z: wp.z };
+      dir = golfDirWorld(owner === S.golfTurn
+        ? S.golfDir : golfDefaultDirFor(hole, ballUV));
+      groundH = golfBallGroundH(ballUV);
+    } else {
+      var bp = ballAimPos();
+      ballPos = { x: bp.x, z: bp.z };
+      dir = aimFrame().dir;
+      groundH = 0;
+    }
+    var right = { x: -dir.z, z: dir.x };
+    // 番の選手はボール左後方。ゴルフで待つ側のボールが近いときは
+    // 重ならないよう反対側に立つ
+    var side = -1;
+    if (golfPvp && owner !== turn && S.golfPlayers[0] && S.golfPlayers[1]) {
+      var b0 = S.golfPlayers[0].ball, b1 = S.golfPlayers[1].ball;
+      if (Math.hypot(b0.u - b1.u, b0.v - b1.v) < 2.5) side = 1;
+    }
+    var backOff = golfPvp ? 0.30 : -0.15;
+    var sideOff = golfPvp ? 0.58 : 0.52;
+    vis.group.position.set(
+      ballPos.x - dir.x * backOff + right.x * side * sideOff, groundH,
+      ballPos.z - dir.z * backOff + right.z * side * sideOff);
+    var charH = golfPvp ? 1.52 : 1.38;
+    vis.sprite.scale.set(charH * 0.75, charH, 1);
+    vis.plate.position.y = charH + 0.05;
+    vis.group.visible = true;
+    var pose = versusPoseNow(owner, now);
+    var frameVar = pose === 'stand' ? Math.floor(now / 420) % 4 : 0;
+    var key = S.versusChars[owner];
+    var texKey = key + '|' + owner + '|' + pose + '|' + frameVar;
+    if (vis.texKey !== texKey) {
+      vis.mat.map = versusTexture(key, owner, pose, frameVar);
+      vis.mat.needsUpdate = true;
+      vis.texKey = texKey;
+    }
+    var plateKey = owner + '|' + key;
+    if (vis.plateKey !== plateKey) {
+      vis.plateMat.map = versusPlateTexture(owner, key);
+      vis.plateMat.needsUpdate = true;
+      vis.plateKey = plateKey;
+    }
+    vis.sprite.position.y = pose === 'stand'
+      ? Math.sin(now / 430 + owner * 1.7) * 0.025
+      : pose === 'run0' ? 0.05
+      : pose === 'happy' ? Math.abs(Math.sin(now / 160)) * 0.08 : 0;
+    var wantOpacity = S.phase === 'flight' && owner === turn ? 0.35 : 1;
+    versusOpacity[owner] +=
+      (wantOpacity - versusOpacity[owner]) * 0.14;
+    var op = versusOpacity[owner];
+    vis.mat.opacity = op;
+    vis.plateMat.opacity = op;
+    vis.ring.material.opacity = 0.95 * op;
+    vis.shadow.material.opacity = 0.30 * op;
+  });
+}
+/* 共通キャラ選択シート: 上段1P・下段2P、人型／どうぶつのタブ、
+   下部に両プレビューと「始める」。前回選択を保存して次回そのまま開始できる */
+var versusSelectCtx = null;
+function versusTabOf(key) {
+  return versusCharDef(key).human ? 'human' : 'animal';
+}
+function openVersusSelect(backFn, startFn) {
+  versusSelectCtx = { back: backFn, start: startFn,
+    sel: S.versusChars.slice(),
+    tab: [versusTabOf(S.versusChars[0]), versusTabOf(S.versusChars[1])] };
+  hidePanels();
+  resultPanel.style.display = 'none';
+  renderVersusSelect();
+  var panel = document.getElementById('versusPanel');
+  panel.style.display = 'block';
+  panel.scrollTop = 0;
+  refreshHUD();
+}
+function renderVersusSelect() {
+  var ctx = versusSelectCtx;
+  if (!ctx) return;
+  [0, 1].forEach(function (owner) {
+    var row = document.getElementById('vsRow' + owner);
+    row.innerHTML = '';
+    var head = makeEl('div', 'vsHead');
+    head.appendChild(makeEl('span', 'vsBadge p' + owner, (owner + 1) + 'P'));
+    head.appendChild(makeEl('span', 'vsName',
+      versusCharDef(ctx.sel[owner]).name));
+    var tabs = makeEl('div', 'vsTabs');
+    [['human', '人型'], ['animal', 'どうぶつ']].forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'vsTab' + (ctx.tab[owner] === t[0] ? ' active' : '');
+      b.textContent = t[1];
+      b.addEventListener('click', function () {
+        this.blur(); audio();
+        ctx.tab[owner] = t[0];
+        renderVersusSelect();
+      });
+      tabs.appendChild(b);
+    });
+    head.appendChild(tabs);
+    row.appendChild(head);
+    var grid = makeEl('div', 'vsGrid');
+    VERSUS_CHARS.filter(function (ch) {
+      return ctx.tab[owner] === 'human' ? !!ch.human : !ch.human;
+    }).forEach(function (ch) {
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'vsCard' +
+        (ctx.sel[owner] === ch.key ? ' sel' + owner : '');
+      card.setAttribute('aria-label', ch.name);
+      var cv = document.createElement('canvas');
+      cv.width = 72; cv.height = 96;
+      cv.getContext('2d').drawImage(
+        versusCharCanvas(ch.key, owner, 'stand', 0), 0, 0);
+      card.appendChild(cv);
+      card.appendChild(makeEl('span', 'vsCardName', ch.name));
+      card.addEventListener('click', function () {
+        this.blur(); audio();
+        ctx.sel[owner] = ch.key;
+        renderVersusSelect();
+      });
+      grid.appendChild(card);
+    });
+    row.appendChild(grid);
+    var prev = document.getElementById('vsPrev' + owner);
+    var pctx = prev.getContext('2d');
+    pctx.clearRect(0, 0, 72, 96);
+    pctx.drawImage(versusCharCanvas(ctx.sel[owner], owner, 'stand', 0), 0, 0);
+    document.getElementById('vsPrevName' + owner).textContent =
+      (owner + 1) + 'P ' + versusCharDef(ctx.sel[owner]).name;
+  });
+}
+document.getElementById('btnVersusStart').addEventListener('click', function () {
+  this.blur(); audio();
+  var ctx = versusSelectCtx;
+  if (!ctx) return;
+  S.versusChars = ctx.sel.slice();
+  saveSelections();
+  versusSelectCtx = null;
+  document.getElementById('versusPanel').style.display = 'none';
+  ctx.start();
+});
+document.getElementById('btnVersusBack').addEventListener('click', function () {
+  this.blur(); audio();
+  var ctx = versusSelectCtx;
+  if (!ctx) return;
+  versusSelectCtx = null;
+  document.getElementById('versusPanel').style.display = 'none';
+  ctx.back();
+});
+function versusDrawTurnChar(canvasId, owner) {
+  var cv = document.getElementById(canvasId);
+  if (!cv) return;
+  var g = cv.getContext('2d');
+  g.clearRect(0, 0, 72, 96);
+  g.drawImage(versusCharCanvas(S.versusChars[owner], owner, 'stand', 0), 0, 0);
 }
 
 function golfShapeMesh(hole, sh, mat, y, grow) {
@@ -10854,7 +11832,10 @@ function buildGolfDynVis(hole) {
       // 飛ぶものは影で位置を読むので、判定より少し大きく濃くする
       var shadowK = dyn.flyY ? 1.35 : 1;
       if (dyn.flyY) shadow2.material.opacity = 0.45;
-      shadow2.scale.set((dyn.halfV + 0.25) * shadowK,
+      var dynFit = golfSpriteFit(dyn.kind);
+      var effHalfV = dynFit
+        ? Math.max(dyn.halfV, dyn.w * dynFit.wRatio / 2) : dyn.halfV;
+      shadow2.scale.set((effHalfV + 0.25) * shadowK,
         (dyn.halfU + 0.25) * shadowK, 1);
       golfGroup.add(shadow2);
       var vis = { dyn: dyn, hole: hole, sprite: spr, shadow: shadow2 };
@@ -11190,7 +12171,10 @@ function golfUpdateDynVis() {
       var sprBaseH = golfDynBaseH(hole, dyn, sst2);
       vis.sprite.position.set(sp3.x, sprBaseH + (dyn.flyY || 0), sp3.z);
       vis.sprite.scale.x = dyn.w * (sst2.dir < 0 ? -1 : 1);
-      vis.shadow.position.set(sp3.x, sprBaseH + 0.10, sp3.z);
+      var shFit = golfSpriteFit(dyn.kind);
+      var shOffV = shFit
+        ? shFit.centerRatio * dyn.w * (sst2.dir < 0 ? -1 : 1) : 0;
+      vis.shadow.position.set(sp3.x + shOffV, sprBaseH + 0.10, sp3.z);
       if (vis.signalLamps) {
         var av = Math.abs(sst2.v);
         var active = av < 7 ? 0 : av < 13 ? 1 : 2;   // 赤・黄・青
@@ -11528,7 +12512,8 @@ function buildGolfHole(hole) {
   golfObstaclesFor(hole, S.golfDiff).forEach(function (ob) {
     var obBaseH = golfObstacleBaseH(hole, ob);
     var p = golfWorld(hole, ob.u, ob.v, 0);
-    var shadow = new THREE.Mesh(new THREE.CircleGeometry(ob.r, 36), shadowMat);
+    var shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(golfObstacleRadiusAt(ob, 0), 36), shadowMat);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.set(p.x, obBaseH + 0.09, p.z);
     golfGroup.add(shadow);
@@ -11567,9 +12552,10 @@ function buildGolfHole(hole) {
       var bw = info.bbox[2] - info.bbox[0], bh = info.bbox[3] - info.bbox[1];
       var spr = new THREE.Sprite(pgMaterial(ob.kind).mat);
       // 絵の実寸（bbox）が高さ h・横幅 2r になるよう拡大し、足元を地面に合わせる
-      spr.scale.set((ob.r * 2) / (bw / info.canvas), ob.h / (bh / info.canvas), 1);
+      spr.scale.set((ob.r * 2) / (bw / info.canvas),
+                    ob.h / (bh / info.canvasH), 1);
       spr.center.set((info.bbox[0] + info.bbox[2]) / 2 / info.canvas,
-                     1 - info.bbox[3] / info.canvas);
+                     1 - info.bbox[3] / info.canvasH);
       spr.position.set(p.x, obBaseH, p.z);
       golfGroup.add(spr);
     }
@@ -11829,7 +12815,8 @@ function golfSnapshot(turnOverride) {
                strokes: pl.strokes, scores: pl.scores.slice(),
                done: pl.done, cut: !!pl.cut,
                contactY: pl.contactY != null ? pl.contactY : null,
-               extraScore: pl.extraScore };
+               extraScore: pl.extraScore,
+               char: versusCharDef(pl.char).key };
     })
   };
 }
@@ -11901,6 +12888,10 @@ function startGolfCourse(ci, resume, diffKey, opts) {
     S.golfEquip = progress.equip;
     S.golfCpuEquip = golfCpuCharDef(S.golfCpuChar).equip;
     S.golfShotIndex = progress.shotIndex;
+    if (S.golfMode === 'pvp') {
+      S.versusChars = versusSanitizeChars(
+        [progress.players[0].char, progress.players[1].char]);
+    }
     S.golfPlayerContactY = progress.contactY;
     S.contact.y = progress.contactY;
     drawPadDot();
@@ -11921,8 +12912,12 @@ function startGolfCourse(ci, resume, diffKey, opts) {
     S.golfEquip = golfEquipDef(opts.equip || S.golfEquipSel).key;
     S.golfCpuEquip = golfCpuCharDef(S.golfCpuChar).equip;
     S.golfShotIndex = 0;
+    if (S.golfMode === 'pvp' && opts.versusChars) {
+      S.versusChars = versusSanitizeChars(opts.versusChars);
+    }
     S.golfPlayerContactY = S.contact.y;
   }
+  versusResetPoses();
   S.golfDiffSel = S.golfDiff;
   S.golfModeSel = S.golfMode;
   S.golfCpuSel = S.golfCpuChar;
@@ -11976,7 +12971,8 @@ function golfFreshPlayers(hole, keepScores) {
       scores: old ? old.scores.slice()
         : [null, null, null, null, null, null, null, null],
       done: false,
-      extraScore: old ? old.extraScore : null
+      extraScore: old ? old.extraScore : null,
+      char: old && old.char ? versusCharDef(old.char).key : S.versusChars[i]
     };
   });
 }
@@ -12341,6 +13337,18 @@ function openGolfSetup(ci, seedOverride, opts) {
 function golfSetupStartFresh() {
   var setup = S.golfSetup;
   if (!setup) return;
+  if (S.golfModeSel === 'pvp') {
+    openVersusSelect(function () {
+      renderGolfSetup();
+      document.getElementById('golfSetupPanel').style.display = 'block';
+    }, golfSetupStartFreshNow);
+    return;
+  }
+  golfSetupStartFreshNow();
+}
+function golfSetupStartFreshNow() {
+  var setup = S.golfSetup;
+  if (!setup) return;
   // ランダム天候は「始める」を押した瞬間に抽選する。開始画面では決まって
   // いないので、見て引き直すこともできない。ランダム8ホールだけはホール
   // 構成とパーがシードで決まるため、開始画面を開いた時の抽選を使う
@@ -12351,7 +13359,8 @@ function golfSetupStartFresh() {
   startGolfCourse(setup.course, false, S.golfDiffSel, {
     mode: S.golfModeSel, cpuChar: S.golfCpuSel,
     weatherMode: S.golfWeatherSel, seed: seed, equip: setup.equip,
-    random8: !!setup.random8, holeList: setup.holeList
+    random8: !!setup.random8, holeList: setup.holeList,
+    versusChars: S.versusChars.slice()
   });
 }
 function renderGolfSetup() {
@@ -12372,7 +13381,9 @@ function renderGolfSetup() {
     'パー' + setupPar + '・' +
     (specMode === 'cpu'
       ? golfCpuCharDef(setupProgress ? setupProgress.cpuChar : S.golfCpuSel).name + 'と対戦'
-      : specMode === 'pvp' ? '対人' : 'ひとり');
+      : specMode === 'pvp'
+        ? '対人（1P ' + versusCharName(0) + '・2P ' + versusCharName(1) + '）'
+        : 'ひとり');
   golfSegRow('golfDiffRow', GOLF_DIFFS, S.golfDiffSel, function (key) {
     S.golfDiffSel = key;
     saveSelections();
@@ -12524,12 +13535,17 @@ function golfBeginTurnHold() {
     });
     return t;
   });
-  document.getElementById('golfTurnTitle').textContent = name + 'の番';
+  versusDrawTurnChar('golfTurnChar', S.golfTurn);
+  document.getElementById('golfTurnPanel').className =
+    'panel turnP' + S.golfTurn;
+  document.getElementById('golfTurnTitle').textContent =
+    name + ' ' + versusCharName(S.golfTurn) + 'の番';
   document.getElementById('golfTurnDetail').textContent =
     (S.golfExtra ? '延長' : 'H' + (S.golfHole + 1) + '/' + holes.length) +
     '・パー' + hole.par + '・ポストまで ' + Math.round(golfRemaining()) + 'm・' +
     golfWeatherLabel(golfCurrentWeather()) + '\n' +
-    '1P（白） 合計' + tot[0] + '打・2P（橙） 合計' + tot[1] + '打';
+    '1P ' + versusCharName(0) + '（白） 合計' + tot[0] +
+    '打・2P ' + versusCharName(1) + '（橙） 合計' + tot[1] + '打';
   document.getElementById('btnGolfTurnStart').textContent = name + 'が蹴る';
   document.getElementById('golfTurnPanel').style.display = 'block';
   refreshHUD();
@@ -12544,6 +13560,7 @@ function golfBeginTurn(snap) {
 }
 function golfBeginAim(cam, snap) {
   S.golfAutoToken++;
+  if (S.golfMode === 'pvp') versusSetPose(S.golfTurn, 'stand', 0);
   // CPUの番で借りた接触点を自分の指定に戻す。対人は各自の指定に戻す
   if (S.golfMode === 'pvp' && S.golfPlayers &&
       S.golfPlayers[S.golfTurn].contactY != null) {
@@ -12777,6 +13794,15 @@ function golfKick(input, trace) {
   st.cpu = isCpu;
   st.speedMul = isCpu ? 1.8 : 1;   // CPUの1打全体を約3〜3.5秒に収める
   S.golfFlight = st;
+  if (S.golfMode === 'pvp') {
+    var spotP = golfWorld(hole, S.golfBall.u, S.golfBall.v, 0);
+    versusKickSpot[S.golfTurn] = {
+      pos: { x: spotP.x, z: spotP.z },
+      dir: golfDirWorld(S.golfDir),
+      groundH: golfBallGroundH(S.golfBall)
+    };
+    versusSetPose(S.golfTurn, 'kick', 700);
+  }
   S.lastFlick = trace || null;
   traceCurrent = trace || null;
   traceAlpha = 0.35;
@@ -12901,7 +13927,18 @@ function scoreTable(cols, rows, totalRow) {
   table.appendChild(cg);
   var thead = document.createElement('thead');
   var hr = document.createElement('tr');
-  cols.forEach(function (c) { hr.appendChild(makeEl('th', null, c.label)); });
+  cols.forEach(function (c) {
+    var th = makeEl('th', c.cls || null);
+    if (c.icon) {
+      var ic = document.createElement('canvas');
+      ic.width = 72; ic.height = 96;
+      ic.getContext('2d').drawImage(
+        versusCharCanvas(c.icon.key, c.icon.owner, 'stand', 0), 0, 0);
+      th.appendChild(ic);
+    }
+    th.appendChild(document.createTextNode(c.label));
+    hr.appendChild(th);
+  });
   thead.appendChild(hr);
   table.appendChild(thead);
   var tbody = document.createElement('tbody');
@@ -12973,8 +14010,14 @@ function golfScoreBody(holes, count, aScores, bScores, extra, metaItems) {
        { text: totA + '打', sub: '(' + golfParDiffText(totA - parTot) + ')' }];
   var cols = bScores
     ? [{ label: 'ホール', w: '26%' }, { label: 'パー', w: '18%' },
-       { label: golfPlayerName(0), w: '28%' },
-       { label: golfPlayerName(1), w: '28%' }]
+       { label: golfPlayerName(0), w: '28%',
+         cls: S.golfMode === 'pvp' ? 'vsP0' : null,
+         icon: S.golfMode === 'pvp'
+           ? { key: S.versusChars[0], owner: 0 } : null },
+       { label: golfPlayerName(1), w: '28%',
+         cls: S.golfMode === 'pvp' ? 'vsP1' : null,
+         icon: S.golfMode === 'pvp'
+           ? { key: S.versusChars[1], owner: 1 } : null }]
     : [{ label: 'ホール', w: '34%' }, { label: 'パー', w: '24%' },
        { label: '打数', w: '42%' }];
   var table = scoreTable(cols, rows, totalRow);
@@ -13293,7 +14336,7 @@ function golfDynPushBoxes(dyn, t, hole) {
   return boxes;
 }
 function golfDynBoxOverlap(ball, ballY, bx) {
-  if (ballY >= bx.h) return false;
+  if (ballY - BALL_R >= bx.h) return false;
   if (bx.y0 && ballY + BALL_R <= bx.y0) return false;
   return ball.u > bx.u1 - BALL_R && ball.u < bx.u2 + BALL_R &&
          ball.v > bx.v1 - BALL_R && ball.v < bx.v2 + BALL_R;
@@ -13317,25 +14360,16 @@ function golfDynPushResolveBoxes(ball, ballY, boxes) {
 }
 // 押し出し先の壁・障害物へめり込ませない（挟まれたらその場で止まる）
 function golfDynPushStatic(hole, ball, ballY) {
-  var boxes = (hole.walls || []).map(function (w) {
-    return { u1: w.u1, u2: w.u2, v1: w.v1, v2: w.v2,
-             y0: w.baseH || 0, h: (w.baseH || 0) + w.h };
-  });
-  (hole.ceilings || []).forEach(function (ce) {
-    [[ce.u1, ce.v1], [ce.u1, ce.v2], [ce.u2, ce.v1], [ce.u2, ce.v2]]
-      .forEach(function (corner) {
-        boxes.push({ u1: corner[0] - 0.38, u2: corner[0] + 0.38,
-                     v1: corner[1] - 0.38, v2: corner[1] + 0.38,
-                     y0: 0, h: ce.h });
-      });
-  });
+  var boxes = golfStaticBoxes(hole);
   var moved = boxes.length
     ? golfDynPushResolveBoxes(ball, ballY, boxes) : false;
   golfObstaclesFor(hole, S.golfDiff).forEach(function (ob) {
     var baseH = golfObstacleBaseH(hole, ob);
-    if (ballY >= baseH + ob.h || ballY + BALL_R <= baseH) return;
+    if (ballY - BALL_R >= baseH + golfObstacleTop(ob) ||
+        ballY + BALL_R <= baseH) return;
     var dx = ball.u - ob.u, dy = ball.v - ob.v;
-    var d = Math.hypot(dx, dy), rr = ob.r + BALL_R;
+    var d = Math.hypot(dx, dy);
+    var rr = golfObstacleRadiusAt(ob, ballY - baseH) + BALL_R;
     if (d < rr) {
       var k = d > 0.001 ? rr / d : 0;
       ball.u = ob.u + (d > 0.001 ? dx * k : -rr);
@@ -13675,7 +14709,8 @@ function golfFinishShot() {
     var relieved = false;
     golfObstaclesFor(hole, S.golfDiff).forEach(function (ob) {
       var dx = S.golfBall.u - ob.u, dy = S.golfBall.v - ob.v;
-      var d = Math.hypot(dx, dy), rr = ob.r + 0.35;
+      var d = Math.hypot(dx, dy);
+      var rr = golfObstacleRadiusAt(ob, 0) + 0.35;
       if (d < rr) {
         var k = d > 0.001 ? rr / d : 0;
         S.golfBall.u = ob.u + (d > 0.001 ? dx * k : -rr);
@@ -13743,6 +14778,20 @@ function golfFinishShot() {
       quality = 'good';
     } else if (distAfter > distBefore + 4) quality = 'bad';
     cpuReactShot(shooter, quality);
+  }
+  if (S.golfMode === 'pvp') {
+    var distB = Math.hypot(hole.L - S.golfPrev.u, S.golfPrev.v);
+    var distA = Math.hypot(hole.L - endUV.u, endUV.v);
+    if (st.outcome === 'goal' ||
+        (st.outcome === 'rest' && !cut &&
+         ((distA <= 6 && distB > 9) ||
+          (distB > 18 && distA < distB * 0.55)))) {
+      versusSetPose(shooter, 'happy', 1900);
+    } else if (st.outcome !== 'rest' || cut || distA > distB + 4) {
+      versusSetPose(shooter, 'sad', 1900);
+    } else {
+      versusSetPose(shooter, 'stand', 0);
+    }
   }
   golfAdvanceTide();
   // 打った側の状態を確定し、次の番を決める
@@ -13838,7 +14887,8 @@ function golfCourseEnd() {
       return t;
     });
     var pEx = [S.golfPlayers[0].extraScore, S.golfPlayers[1].extraScore];
-    var pDetail = golfRoundName() + '（' + diffLabel + '）・対人';
+    var pDetail = golfRoundName() + '（' + diffLabel + '）・対人\n' +
+      '1P ' + versusCharName(0) + '・2P ' + versusCharName(1);
     var pMeta = [
       { k: '装備 1P・2P', v: golfEquipDef(S.golfEquip).label },
       { k: '天候', v: S.golfWeatherMode === 'random'
@@ -13870,12 +14920,18 @@ function golfCourseEnd() {
     saveData();
     var pWMode = S.golfWeatherMode, pEquip = S.golfEquip;
     var pRandom8 = S.golfRandom8;
-    golfResult(pWin >= 0 ? (pWin + 1) + 'Pの勝ち' : '引き分け',
+    if (pWin >= 0) {
+      versusSetPose(pWin, 'happy', 0);
+      versusSetPose(1 - pWin, 'sad', 0);
+    }
+    var pChars = S.versusChars.slice();
+    golfResult(pWin >= 0
+        ? (pWin + 1) + 'P ' + versusCharName(pWin) + 'の勝ち' : '引き分け',
       pWin >= 0 ? 'ok' : 'mid', pDetail,
       'もう一度', function () {
         startGolfCourse(ci, false, diffKey,
           { mode: 'pvp', weatherMode: pWMode, equip: pEquip,
-            random8: pRandom8 });
+            random8: pRandom8, versusChars: pChars });
       }, [
         { label: 'コース選択', fn: leaveGolfToCourseSelect },
         { label: 'ホーム', fn: goHome }
@@ -15283,7 +16339,9 @@ function refreshHUD() {
     var aiming = S.phase === 'aim' || S.phase === 'cpuTrace';
     if (golfIsVersus() && S.golfPlayers) {
       var turnName = golfPlayerName(S.golfTurn);
-      elHudSub.textContent = turnName + '（' + golfBallColorName(S.golfTurn) + '） ' +
+      elHudSub.textContent = turnName +
+        (S.golfMode === 'pvp' ? ' ' + versusCharName(S.golfTurn) : '') +
+        '（' + golfBallColorName(S.golfTurn) + '） ' +
         (S.golfStrokes + (aiming ? 1 : 0)) + '打目';
       var curA = S.golfTurn === 0 ? S.golfStrokes : S.golfPlayers[0].strokes;
       var curB = S.golfTurn === 1 ? S.golfStrokes : S.golfPlayers[1].strokes;
@@ -15342,7 +16400,9 @@ function refreshHUD() {
     if (S.targetMode !== 'solo' && S.targetPlayers) {
       elStreak.textContent = S.targetMode === 'cpu'
         ? '的あて CPU対戦' : '的あて 対人';
-      elHudSub.textContent = targetPlayerName(S.targetTurn) + '（' +
+      elHudSub.textContent = targetPlayerName(S.targetTurn) +
+        (S.targetMode === 'pvp'
+          ? ' ' + versusCharName(S.targetTurn) : '') + '（' +
         golfBallColorName(S.targetTurn) + '） ' +
         (S.targetIdx + 1) + '/10本目';
       elBest.textContent = targetPlayerName(0) + ' ' +
@@ -15824,9 +16884,13 @@ function clearTargetMatch() {
   S.targetRecorded = false;
 }
 // 的あて: 10本制。ティーは各本の基準位置から前後調整可（既存の範囲・表示を使う）
-function startTarget(mode, cpuCharKey) {
+function startTarget(mode, cpuCharKey, versusChars) {
   hidePanels();
   S.cpuReact = null;
+  versusResetPoses();
+  if (mode === 'pvp' && versusChars) {
+    S.versusChars = versusSanitizeChars(versusChars);
+  }
   S.target = true;
   S.practice = false;
   S.charge = false;
@@ -15848,8 +16912,10 @@ function startTarget(mode, cpuCharKey) {
     setupTargetKick(false);
   } else {
     S.targetPlayers = [
-      { score: 0, results: [], contactY: S.contact.y },
-      { score: 0, results: [], contactY: S.contact.y }
+      { score: 0, results: [], contactY: S.contact.y,
+        char: S.versusChars[0] },
+      { score: 0, results: [], contactY: S.contact.y,
+        char: S.versusChars[1] }
     ];
     setupTargetKick(S.targetMode === 'pvp');
   }
@@ -15901,14 +16967,19 @@ function beginTargetTurnHold() {
   placeBallOnTee();
   snapCameraToAim();
   var name = targetPlayerName(S.targetTurn);
-  document.getElementById('targetTurnTitle').textContent = name + 'の番';
+  versusDrawTurnChar('targetTurnChar', S.targetTurn);
+  document.getElementById('targetTurnPanel').className =
+    'panel turnP' + S.targetTurn;
+  document.getElementById('targetTurnTitle').textContent =
+    name + ' ' + versusCharName(S.targetTurn) + 'の番';
   var kind = S.targetDef.type === 'ring'
     ? 'リング 高さ' + S.targetDef.cy.toFixed(1) + 'm' : '地面の的';
   document.getElementById('targetTurnDetail').textContent =
     (S.targetIdx + 1) + '本目・' + kind + '・' +
     Math.round(Math.hypot(S.place.x, S.teeZ)) + 'm・' +
     weatherLabel(S.targetDef) + '\n' +
-    '1P（白） ' + S.targetPlayers[0].score + '点・2P（橙） ' +
+    '1P ' + versusCharName(0) + '（白） ' + S.targetPlayers[0].score +
+    '点・2P ' + versusCharName(1) + '（橙） ' +
     S.targetPlayers[1].score + '点';
   document.getElementById('btnTargetTurnStart').textContent = name + 'が蹴る';
   document.getElementById('targetTurnPanel').style.display = 'block';
@@ -16004,8 +17075,14 @@ function targetScoreBody(metaItems) {
     { text: totA + '点', cls: totA > totB ? 'win' : null },
     { text: totB + '点', cls: totB > totA ? 'win' : null }];
   var cols = [{ label: '本', w: '20%' },
-    { label: targetPlayerName(0), w: '40%' },
-    { label: targetPlayerName(1), w: '40%' }];
+    { label: targetPlayerName(0), w: '40%',
+      cls: S.targetMode === 'pvp' ? 'vsP0' : null,
+      icon: S.targetMode === 'pvp'
+        ? { key: S.versusChars[0], owner: 0 } : null },
+    { label: targetPlayerName(1), w: '40%',
+      cls: S.targetMode === 'pvp' ? 'vsP1' : null,
+      icon: S.targetMode === 'pvp'
+        ? { key: S.versusChars[1], owner: 1 } : null }];
   return resultWrap(scoreTable(cols, rows, totalRow), metaItems);
 }
 function recordTargetCpuResult() {
@@ -16107,8 +17184,12 @@ function beginAim() {
   stopMark.visible = false;
   resultPanel.style.display = 'none';
   elHint.style.display = '';
+  if (S.target && S.targetMode === 'pvp') {
+    versusSetPose(S.targetTurn, 'stand', 0);
+  }
   elHint.textContent = S.target && S.targetMode === 'pvp'
-    ? targetPlayerName(S.targetTurn) + '・上へフリックして蹴る'
+    ? targetPlayerName(S.targetTurn) + ' ' +
+      versusCharName(S.targetTurn) + '・上へフリックして蹴る'
     : (S.charge || S.practice) ? '指を置いて助走・踏み込みでフリック'
     : guideActive() ? '弧の回転方向へ曲がる' : '上へフリックして蹴る';
   drawPadDot();
@@ -16320,8 +17401,29 @@ function buildControls() {
     function (v) { S.settings.trace = v; flickDirty = true; saveData(); });
   updatePracticeSummary();
 }
+function recDetailRow(k, v) {
+  var row = document.createElement('div');
+  row.className = 'recDetailRow';
+  var ks = document.createElement('span');
+  ks.className = 'k'; ks.textContent = k;
+  var vs = document.createElement('span');
+  vs.className = 'v'; vs.textContent = v;
+  row.appendChild(ks); row.appendChild(vs);
+  return row;
+}
 function updateRecords() {
-  $('recordSummary').textContent = statsSummaryText();
+  $('recBestMain').innerHTML = '';
+  $('recBestMain').appendChild(document.createTextNode(String(S.best)));
+  var u1 = document.createElement('small'); u1.textContent = '本';
+  $('recBestMain').appendChild(u1);
+  $('recBestTarget').innerHTML = '';
+  $('recBestTarget').appendChild(document.createTextNode(String(S.stats.target.best)));
+  var u2 = document.createElement('small'); u2.textContent = '点';
+  $('recBestTarget').appendChild(u2);
+  $('recBestCharge').innerHTML = '';
+  $('recBestCharge').appendChild(document.createTextNode(String(S.stats.charge.bestScore)));
+  var u3 = document.createElement('small'); u3.textContent = '点';
+  $('recBestCharge').appendChild(u3);
   var body = $('recordsBody');
   body.innerHTML = '';
   ZONE_KEYS.forEach(function (k) {
@@ -16337,32 +17439,74 @@ function updateRecords() {
   golfEl.innerHTML = '';
   GOLF_COURSES.forEach(function (course, ci) {
     var cs = golfCourseStats(ci);
-    var diffTxt = GOLF_DIFFS.map(function (d) {
+    var diffBests = GOLF_DIFFS.map(function (d) {
       var f = cs.byDiff[d.key].best, r = cs.randomByDiff[d.key].best;
-      var best = f === null ? r : r === null ? f : Math.min(f, r);
-      return d.label + ' ' + (best === null ? '―' : best + '打');
-    }).join('／');
+      return f === null ? r : r === null ? f : Math.min(f, r);
+    });
+    var best = null;
+    diffBests.forEach(function (b) {
+      if (b !== null && (best === null || b < best)) best = b;
+    });
     var medal = GOLF_DIFFS.map(function (d) {
       return golfMedal(ci, d.key);
     }).filter(Boolean)[0];
-    var equipTxt = GOLF_EQUIPS.slice(1).map(function (eq) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'golfRecBtn';
+    btn.setAttribute('aria-expanded', 'false');
+    var name = document.createElement('span');
+    name.className = 'grName';
+    name.textContent = course.name;
+    var par = document.createElement('small');
+    par.textContent = 'パー' + golfCoursePar(ci);
+    name.appendChild(par);
+    btn.appendChild(name);
+    var bestEl = document.createElement('span');
+    bestEl.className = 'grBest';
+    bestEl.textContent = best === null ? '―' : best + '打';
+    btn.appendChild(bestEl);
+    if (medal) {
+      var medalEl = document.createElement('span');
+      medalEl.className = 'grMedal';
+      medalEl.textContent = 'メダル' + medal;
+      btn.appendChild(medalEl);
+    }
+    var chev = document.createElement('span');
+    chev.className = 'grChev';
+    chev.textContent = '▸';
+    chev.setAttribute('aria-hidden', 'true');
+    btn.appendChild(chev);
+    var detail = document.createElement('div');
+    detail.className = 'golfRecDetail';
+    detail.style.display = 'none';
+    GOLF_DIFFS.forEach(function (d, di) {
+      detail.appendChild(recDetailRow(d.label,
+        diffBests[di] === null ? '―' : diffBests[di] + '打'));
+    });
+    GOLF_EQUIPS.slice(1).forEach(function (eq) {
       var rec = cs.equipRecords[eq.key];
-      return eq.label + ' ' + (rec.best === null ? '―' : rec.best + '打');
-    }).join('／');
-    var row = document.createElement('div');
-    row.className = 'recRow';
-    var b = document.createElement('b');
-    b.textContent = course.name + ' パー' + golfCoursePar(ci);
-    row.appendChild(b);
-    row.appendChild(document.createElement('br'));
-    row.appendChild(document.createTextNode(
-      diffTxt + (medal ? '・メダル' + medal : '') +
-      '・ホールインワン' + GOLF_DIFFS.reduce(function (a, d) {
+      detail.appendChild(recDetailRow('装備ベスト ' + eq.label,
+        rec.best === null ? '―' : rec.best + '打'));
+    });
+    detail.appendChild(recDetailRow('ホールインワン',
+      GOLF_DIFFS.reduce(function (a, d) {
         return a + cs.byDiff[d.key].holeInOne;
       }, 0) + '回'));
-    row.appendChild(document.createElement('br'));
-    row.appendChild(document.createTextNode('装備ベスト ' + equipTxt));
-    golfEl.appendChild(row);
+    var prevBest = golfPrevCourseBest(ci);
+    if (prevBest !== null) {
+      detail.appendChild(recDetailRow('旧コース', prevBest + '打'));
+    }
+    if (cs.legacy.best !== null) {
+      detail.appendChild(recDetailRow('旧方式', cs.legacy.best + '打'));
+    }
+    btn.addEventListener('click', function () {
+      var open = detail.style.display === 'none';
+      detail.style.display = open ? 'block' : 'none';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.blur();
+    });
+    golfEl.appendChild(btn);
+    golfEl.appendChild(detail);
   });
   var r8 = S.stats.golf.random8;
   var r8row = document.createElement('div');
@@ -16377,22 +17521,82 @@ function updateRecords() {
   golfEl.appendChild(r8row);
   var cpuEl = $('recordsCpu');
   cpuEl.innerHTML = '';
+  var tcpu = S.stats.target.cpu;
+  if (tcpu.w + tcpu.l + tcpu.d > 0) {
+    var trow = document.createElement('div');
+    trow.className = 'cpuRecRow';
+    var thead = document.createElement('div');
+    thead.className = 'crHead';
+    var tname = document.createElement('span');
+    tname.className = 'crName';
+    tname.textContent = '的あて対戦';
+    thead.appendChild(tname);
+    trow.appendChild(thead);
+    var tstats = document.createElement('div');
+    tstats.className = 'crStats';
+    var tsp = document.createElement('span');
+    tsp.textContent = tcpu.w + '勝' + tcpu.l + '敗' + tcpu.d + '分';
+    tstats.appendChild(tsp);
+    trow.appendChild(tstats);
+    cpuEl.appendChild(trow);
+  }
   GOLF_CPU_CHARS.forEach(function (ch) {
     var gr = S.stats.golf.cpuChars[ch.key] || { w: 0, l: 0, d: 0 };
     var tr = S.stats.target.cpuChars[ch.key] ||
       { w: 0, l: 0, d: 0, best: null, cpuBest: null };
     var row = document.createElement('div');
-    row.className = 'recRow';
-    var b = document.createElement('b');
+    row.className = 'cpuRecRow';
+    var head = document.createElement('div');
+    head.className = 'crHead';
+    var b = document.createElement('span');
+    b.className = 'crName';
     b.textContent = ch.name;
-    row.appendChild(b);
-    row.appendChild(document.createElement('br'));
-    row.appendChild(document.createTextNode(
-      'ゴルフ ' + gr.w + '勝' + gr.l + '敗' + gr.d + '分／的あて ' +
-      tr.w + '勝' + tr.l + '敗' + tr.d + '分・自己ベスト' +
-      (tr.best === null ? '―' : tr.best + '点')));
+    head.appendChild(b);
+    var bestEl = document.createElement('span');
+    bestEl.className = 'crBest';
+    bestEl.textContent = '自己ベスト' + (tr.best === null ? '―' : tr.best + '点');
+    head.appendChild(bestEl);
+    row.appendChild(head);
+    var stats = document.createElement('div');
+    stats.className = 'crStats';
+    var g = document.createElement('span');
+    g.textContent = 'ゴルフ ' + gr.w + '勝' + gr.l + '敗' + gr.d + '分';
+    stats.appendChild(g);
+    var t = document.createElement('span');
+    t.textContent = '的あて ' + tr.w + '勝' + tr.l + '敗' + tr.d + '分';
+    stats.appendChild(t);
+    row.appendChild(stats);
     cpuEl.appendChild(row);
   });
+}
+function selectRecordsTab(key) {
+  Array.prototype.forEach.call(
+    document.querySelectorAll('[data-records-tab]'), function (b) {
+      var on = b.getAttribute('data-records-tab') === key;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  $('recordsTabMain').style.display = key === 'main' ? 'block' : 'none';
+  $('recordsTabGolf').style.display = key === 'golf' ? 'block' : 'none';
+  $('recordsTabCpu').style.display = key === 'cpu' ? 'block' : 'none';
+}
+function selectSettingsTab(key) {
+  Array.prototype.forEach.call(
+    document.querySelectorAll('[data-settings-tab]'), function (b) {
+      var on = b.getAttribute('data-settings-tab') === key;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  $('settingsTabOp').style.display = key === 'op' ? 'block' : 'none';
+  $('settingsTabData').style.display = key === 'data' ? 'block' : 'none';
+  resetImportConfirm();
+}
+var importArmed = false;
+function resetImportConfirm() {
+  importArmed = false;
+  var btn = $('btnCodeImport');
+  btn.textContent = '読み込む';
+  btn.classList.remove('confirm');
 }
 function hidePanels() {
   $('startPanel').style.display = 'none';
@@ -16404,6 +17608,7 @@ function hidePanels() {
   $('targetPanel').style.display = 'none';
   $('targetTurnPanel').style.display = 'none';
   $('golfTurnPanel').style.display = 'none';
+  $('versusPanel').style.display = 'none';
 }
 function openPracticePanel(from) {
   if (S.practice && S.practiceRunupPhase === 'runup') resetPracticeRunup();
@@ -16451,6 +17656,12 @@ $('btnTargetBack').addEventListener('click', function () {
 });
 $('btnTargetStart').addEventListener('click', function () {
   this.blur(); audio();
+  if (S.targetModeSel === 'pvp') {
+    openVersusSelect(openTargetPanel, function () {
+      startTarget('pvp', S.targetCpuSel, S.versusChars.slice());
+    });
+    return;
+  }
   startTarget(S.targetModeSel, S.targetCpuSel);
 });
 $('btnTargetTurnStart').addEventListener('click', function () {
@@ -16555,17 +17766,37 @@ function golfHoldRotate(btn, sign) {
 }
 golfHoldRotate($('btnGolfLeft'), -1);
 golfHoldRotate($('btnGolfRight'), 1);
+Array.prototype.forEach.call(
+  document.querySelectorAll('[data-records-tab]'), function (b) {
+    b.addEventListener('click', function () {
+      b.blur(); audio();
+      selectRecordsTab(b.getAttribute('data-records-tab'));
+      $('recordsPanel').scrollTop = 0;
+    });
+  });
+Array.prototype.forEach.call(
+  document.querySelectorAll('[data-settings-tab]'), function (b) {
+    b.addEventListener('click', function () {
+      b.blur(); audio();
+      selectSettingsTab(b.getAttribute('data-settings-tab'));
+      $('settingsPanel').scrollTop = 0;
+    });
+  });
 $('btnSettingsMenu').addEventListener('click', function () {
   this.blur(); audio();
   hidePanels();
   $('settingsMsg').textContent = '';
+  selectSettingsTab('op');
   $('settingsPanel').style.display = 'block';
+  $('settingsPanel').scrollTop = 0;
 });
 $('btnRecordsMenu').addEventListener('click', function () {
   this.blur(); audio();
   hidePanels();
   updateRecords();
+  selectRecordsTab('main');
   $('recordsPanel').style.display = 'block';
+  $('recordsPanel').scrollTop = 0;
 });
 $('btnRecordsBack').addEventListener('click', function () {
   this.blur();
@@ -16585,11 +17816,13 @@ $('btnSettingsBack').addEventListener('click', function () {
 });
 $('btnCodeExport').addEventListener('click', function () {
   this.blur();
+  resetImportConfirm();
   $('saveCode').value = exportCode();
   $('settingsMsg').textContent = '書き出した';
 });
 $('btnCodeCopy').addEventListener('click', function () {
   this.blur();
+  resetImportConfirm();
   var area = $('saveCode');
   if (!area.value.trim()) area.value = exportCode();
   area.focus(); area.select();
@@ -16603,9 +17836,21 @@ $('btnCodeCopy').addEventListener('click', function () {
     catch (e) { $('settingsMsg').textContent = '長押しでコピー'; }
   }
 });
+$('saveCode').addEventListener('input', function () { resetImportConfirm(); });
 $('btnCodeImport').addEventListener('click', function () {
   this.blur();
+  if (!importArmed) {
+    if (!$('saveCode').value.trim()) {
+      $('settingsMsg').textContent = '読み込めなかった';
+      return;
+    }
+    importArmed = true;
+    this.textContent = '上書きして読み込む';
+    this.classList.add('confirm');
+    return;
+  }
   var data = importCode($('saveCode').value);
+  resetImportConfirm();
   if (!data) {
     $('settingsMsg').textContent = '読み込めなかった';
     return;
@@ -16773,6 +18018,13 @@ function doKick(input, trace, releaseStamp) {
   };
   if (S.flight.defense) S.flight.blockPlan = S.flight.defense.block;
   S.phase = 'flight';
+  if (S.target && S.targetMode === 'pvp') {
+    versusKickSpot[S.targetTurn] = {
+      pos: { x: S.place.x, z: S.teeZ },
+      dir: aimFrame().dir, groundH: 0
+    };
+    versusSetPose(S.targetTurn, 'kick', 700);
+  }
   tee.visible = false;
   contactMark.visible = false;
   elHint.style.display = 'none';
@@ -17419,6 +18671,24 @@ function decideResult() {
             : null);
       }
     }
+    if (S.targetMode === 'pvp') {
+      if (matchLast) {
+        var winOwner = totA > totB ? 0 : totB > totA ? 1 : -1;
+        if (winOwner >= 0) {
+          versusSetPose(winOwner, 'happy', 0);
+          versusSetPose(1 - winOwner, 'sad', 0);
+        }
+        // 小窓は相手表示。勝敗で反応させる
+        cpuReact(winOwner === 1 - S.targetTurn ? 'happy'
+          : winOwner >= 0 ? 'sad' : 'bow', 0, true);
+      } else {
+        versusSetPose(S.targetTurn,
+          f.targetPoints >= 2 ? 'happy'
+          : f.targetPoints === 0 ? 'sad' : 'stand', 1900);
+        if (f.targetPoints >= 2) cpuReact('sad', 1700);
+        else if (f.targetPoints === 0) cpuReact('happy', 1700);
+      }
+    }
     if (matchLast) {
       // 終了後は結果画面で止まる。自動で次へは進まない
       if (S.targetMode === 'cpu') recordTargetCpuResult();
@@ -17428,12 +18698,16 @@ function decideResult() {
         resultTitle.className = totA > totB ? 'ok'
           : totA < totB ? 'ng' : 'mid';
       } else {
-        resultTitle.textContent = totA > totB ? '1Pの勝ち'
-          : totA < totB ? '2Pの勝ち' : '引き分け';
+        resultTitle.textContent = totA > totB
+          ? '1P ' + versusCharName(0) + 'の勝ち'
+          : totA < totB ? '2P ' + versusCharName(1) + 'の勝ち' : '引き分け';
         resultTitle.className = totA === totB ? 'mid' : 'ok';
       }
-      resultDetail.textContent = targetPlayerName(0) + ' ' + totA +
-        '点・' + targetPlayerName(1) + ' ' + totB + '点';
+      resultDetail.textContent = targetPlayerName(0) +
+        (S.targetMode === 'pvp' ? ' ' + versusCharName(0) : '') + ' ' +
+        totA + '点・' + targetPlayerName(1) +
+        (S.targetMode === 'pvp' ? ' ' + versusCharName(1) : '') + ' ' +
+        totB + '点';
       var matchMeta = null;
       if (S.targetMode === 'cpu') {
         var mtot = S.stats.target.cpu;
@@ -17461,7 +18735,9 @@ function decideResult() {
       btnSub2.style.display = 'block';
       btnSub2.onclick = function () { btnSub2.blur(); goHome(); };
     } else {
-      resultTitle.textContent = targetPlayerName(S.targetTurn) + ' ' +
+      resultTitle.textContent = targetPlayerName(S.targetTurn) +
+        (S.targetMode === 'pvp'
+          ? ' ' + versusCharName(S.targetTurn) : '') + ' ' +
         f.targetPoints + '点';
       resultTitle.className = f.targetPoints >= 2 ? 'ok'
         : (f.targetPoints === 1 ? 'mid' : 'ng');
@@ -17691,6 +18967,10 @@ stage.addEventListener('pointerdown', function (e) {
   if (S.practice && S.practiceRunupPhase === 'ready') {
     startPracticeRunup(e.timeStamp);
   }
+  if (S.golf && S.golfMode === 'pvp') versusSetPose(S.golfTurn, 'run', 0);
+  if (S.target && S.targetMode === 'pvp') {
+    versusSetPose(S.targetTurn, 'run', 0);
+  }
   flick = { id: e.pointerId, pts: [] };
   pushFlickPt(flick.pts, e.clientX, e.clientY, e.timeStamp);
   traceCurrent = makeTrace(flick.pts, S.band);
@@ -17757,6 +19037,10 @@ function endFlick(e) {
   var minLen = window.innerHeight * (S.golf ? 0.09 : 0.18);
   var minSpeed = S.golf ? 220 : FLICK_MIN_SPEED;
   if (analysis.length < minLen || analysis.speed < minSpeed || analysis.upRatio < 0.45) {
+    if (S.golf && S.golfMode === 'pvp') versusSetPose(S.golfTurn, 'stand', 0);
+    if (S.target && S.targetMode === 'pvp') {
+      versusSetPose(S.targetTurn, 'stand', 0);
+    }
     // 弱すぎた形跡は少し見せてから消す（ゴーストにはしない）
     traceCurrent = trace;
     traceAlpha = 0.85;
@@ -17784,6 +19068,10 @@ stage.addEventListener('pointerup', function (e) {
   endFlick(e);
 });
 stage.addEventListener('pointercancel', function () {
+  if (S.golf && S.golfMode === 'pvp') versusSetPose(S.golfTurn, 'stand', 0);
+  if (S.target && S.targetMode === 'pvp') {
+    versusSetPose(S.targetTurn, 'stand', 0);
+  }
   golfDrag = null;
   flick = null; traceCurrent = null; traceFadeUntil = 0; flickDirty = true;
   // 助走はキャンセル不可。指が離れても助走は進み、期限までに蹴り直す
@@ -17945,6 +19233,7 @@ function animate() {
     updateSnow(dt, wind, ballGroup.position);
     pgUpdateSprites(nowMs);
     cpuWindowSync(nowMs);
+    versusSyncVis(nowMs);
     updateBurst(dt);
     postMeshes.forEach(function (post) {
       if (post.userData.shake > 0.001) {
