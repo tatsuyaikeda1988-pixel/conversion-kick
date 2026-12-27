@@ -594,6 +594,42 @@
   }
   #golfBar button:active { background: rgba(255,179,0,.8); color: #1a1200; }
   #golfBar #btnGolfCam { background: #ffb300; color: #1a1200; border: 0; min-width: 116px; }
+  /* ゴールエリアの位置選び: 真上視点の下に置く小さなシート */
+  #golfConvPanel {
+    position: fixed; z-index: 13; left: 50%; transform: translateX(-50%);
+    bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    width: min(430px, calc(100vw - 20px)); box-sizing: border-box;
+    display: none; padding: 12px 14px 14px; border-radius: 16px;
+    background: rgba(8,18,14,.88); color: #fff;
+    border: 1px solid rgba(255,255,255,.35);
+    box-shadow: 0 10px 28px rgba(0,0,0,.45);
+  }
+  #golfConvPanel .convHead { display: flex; align-items: center; gap: 7px; }
+  #golfConvPanel h2 { margin: 0; font-size: 20px; font-weight: 900; color: #ffd34d;
+    white-space: nowrap; }
+  #golfConvDist { margin-left: auto; font-size: 15px; font-weight: 900;
+    font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #btnGolfConvHome {
+    min-height: 38px; padding: 5px 8px; border-radius: 9px; cursor: pointer;
+    background: rgba(255,255,255,.08); color: #fff;
+    border: 1px solid rgba(255,255,255,.35); font: inherit;
+    font-size: 13px; font-weight: 800; white-space: nowrap;
+  }
+  #golfConvPanel p { margin: 5px 0 10px; font-size: 15px; font-weight: 700; }
+  #golfConvPanel .convRow { display: flex; gap: 8px; }
+  #golfConvPanel .convRow button, #btnGolfConvOk {
+    min-height: 52px; border-radius: 11px; cursor: pointer; font: inherit;
+    font-size: 16px; font-weight: 900;
+  }
+  #golfConvPanel .convRow button {
+    flex: 1; background: rgba(255,255,255,.1); color: #fff;
+    border: 1px solid rgba(255,255,255,.45); touch-action: none;
+  }
+  #golfConvPanel .convRow button:active { background: rgba(255,179,0,.85); color: #1a1200; }
+  #golfConvPanel button:disabled { opacity: .38; cursor: default; }
+  #btnGolfConvOk {
+    width: 100%; margin-top: 8px; background: #ffb300; color: #1a1200; border: 0;
+  }
   #btnGolfHome {
     position: fixed; z-index: 12; right: 10px; display: none;
     bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -743,6 +779,19 @@
     <button id="btnGolfCam" type="button">蹴る</button>
     <button id="btnGolfRight" type="button" aria-label="向きを右へ">▶</button>
   </div>
+</div>
+<div id="golfConvPanel">
+  <div class="convHead">
+    <h2>ゴールエリア！</h2>
+    <div id="golfConvDist">ポストまで 8m</div>
+    <button id="btnGolfConvHome" type="button">ホームへ</button>
+  </div>
+  <p>横の位置はそのまま、前後に動かせます</p>
+  <div class="convRow">
+    <button id="btnGolfConvNear" type="button">近づく</button>
+    <button id="btnGolfConvFar" type="button">下がる</button>
+  </div>
+  <button id="btnGolfConvOk" type="button">ここから蹴る</button>
 </div>
 
 <div class="hud" id="padWrap" style="display:none">
@@ -2685,6 +2734,7 @@ var S = {
   golfStage: 'play',        // play | holeEnd
   golfExtra: false,         // 延長1ホール中
   golfCpuTrace: null,       // CPUのフリック形跡アニメーション
+  golfConv: null,           // ゴールエリアの位置選び中 {owner,v,d,cpu}
   golfBridgeRolls: [],      // 跳ね橋の床を転がっているボール（静止中から）
   golfBridgeRollClock: 0,   // 跳ね橋転がりの処理済み時刻（1/240秒刻み）
   golfDynPushClock: 0,      // 静止ボール押し出しの処理済み時刻（1/240秒刻み）
@@ -2872,6 +2922,7 @@ function sanitizeGolfProgress(pr) {
 function golfBallCopy(b) {
   if (!b) return { u: 0, v: 0 };
   var o = { u: b.u, v: b.v };
+  if (b.conv) o.conv = 1;   // ゴールエリアで置いたボール（ライはゴールエリア）
   if (b.h > 0) o.h = b.h;
   if (b.top) {
     o.top = { dyn: b.top.dyn, box: b.top.box,
@@ -2883,6 +2934,7 @@ function sanitizeGolfBall(b) {
   if (!(b && isFinite(+b.u) && isFinite(+b.v))) return { u: 0, v: 0 };
   var o = { u: Math.max(-10, Math.min(220, +b.u)),
             v: Math.max(-40, Math.min(40, +b.v)) };
+  if (b.conv) o.conv = 1;
   if (isFinite(+b.h) && +b.h > 0) o.h = Math.min(16, +b.h);
   if (o.h && b.top && isFinite(+b.top.dyn) && isFinite(+b.top.box)) {
     o.top = {
@@ -2915,6 +2967,7 @@ function sanitizeGolfPlayer(pl, idx) {
       : Math.max(0, Math.min(2, Math.floor(+pl.life) || 0)),
     elimHole: Math.floor(+pl.elimHole) >= 1 && Math.floor(+pl.elimHole) <= 8
       ? Math.floor(+pl.elimHole) : null,
+    goalMoveUsed: !!pl.goalMoveUsed,   // 旧セーブは未使用として読む
     char: versusSanitizeChars([pl.char, null])[0] === pl.char
       ? pl.char : VERSUS_DEFAULT_CHARS[idx] || 'sora'
   };
@@ -2997,6 +3050,10 @@ function sanitizeGolfProgress2(pr) {
     tide: Math.max(0, Math.min(3, Math.floor(+pr.tide) || 0)),
     shotIndex: Math.max(0, Math.min(9999, Math.floor(+pr.shotIndex) || 0)),
     contactY: isFinite(+pr.contactY) ? Math.max(-1, Math.min(1, +pr.contactY)) : -0.25,
+    convPending: pr.stage !== 'holeEnd' && isFinite(+pr.convPending) &&
+      Math.floor(+pr.convPending) >= 0 &&
+      Math.floor(+pr.convPending) < pCount
+      ? Math.floor(+pr.convPending) : null,
     players: players
   };
 }
@@ -10978,6 +11035,8 @@ function golfLieAt(hole, u, v, tide, diffKey, dynT) {
 }
 // 上面に乗っている間は下の地面地形ではなく屋根ライで打つ
 function golfLieForBall(hole, ball, tide, diffKey, dynT) {
+  // ゴールエリアで線の上に置いたボールは、8mより後ろでもゴールエリアのライ
+  if (ball && ball.conv) return GOLF_LIE.goalarea;
   if (ball && ball.h > 0) {
     var terrH = golfTerrainAt(hole, ball.u, ball.v, tide, diffKey, dynT).h || 0;
     if (ball.h > terrH + 0.05) return GOLF_LIE.roof;
@@ -13198,6 +13257,103 @@ function golfCpuPlan(opts) {
     sim: best.sim
   };
 }
+/* CPUのゴールエリア位置選び: 横位置は固定し、ポスト面からの距離候補を
+   実物理シミュレーションで採点する。風はキャラの読みの割合で見積もり、
+   障害物・動的オブジェクトの位相も計画時と同じ条件で見る。
+   最良の1打だけでなく、向き・強さが少しずれた時の入り方も採点に入れる
+   （下がって角度が開くほど、ずれに強くなることが点に出る） */
+function golfCpuChooseConvDist(opts) {
+  var hole = GOLF_COURSES[opts.course].holes[opts.holeIdx];
+  var ch = opts.char ? golfCpuCharDef(opts.char) : null;
+  var level = ch || golfCpuDef(opts.level);
+  var windSpeed0 = golfWindSpeed(opts.weather);
+  var windRead = level.windRead;
+  if (ch && ch.weatherStrong &&
+      (windSpeed0 >= 10 || (opts.weather.rain || 0) >= 0.4 ||
+       (opts.weather.snow || 0) >= 0.4)) {
+    windRead = Math.min(0.97, windRead + 0.12);
+  }
+  if (ch && ch.dynLag && windSpeed0 >= 10) windRead *= 0.55;
+  var perceived = Object.assign({}, opts.weather, {
+    wx: (opts.weather.wx || 0) * windRead,
+    wz: (opts.weather.wz || 0) * windRead
+  });
+  var v = opts.v;
+  var origD = opts.origD;
+  var candSet = {};
+  if (origD < 5.5) candSet[origD.toFixed(3)] = origD;
+  for (var d0 = 5.5; d0 <= 16.001; d0 += 1) {
+    candSet[d0.toFixed(3)] = Math.min(16, d0);
+  }
+  candSet['16.000'] = 16;
+  // 角度が最も開く距離の目安も候補に入れる（0.5m刻みに寄せる）
+  var optD = Math.sqrt(Math.max(0, v * v -
+    golfPostHalf(opts.diff) * golfPostHalf(opts.diff)));
+  optD = Math.max(5.5, Math.min(16, Math.round(optD * 2) / 2));
+  candSet[optD.toFixed(3)] = optD;
+  if (origD >= 5.5 && origD <= 16) {
+    var origSnap = Math.round(origD * 2) / 2;
+    candSet[origSnap.toFixed(3)] = origSnap;
+  }
+  var contact = Math.max(-0.95, Math.min(0.7,
+    -0.7 + (ch ? ch.contactBias : 0)));
+  var curve = ch ? ch.curveBias : 0;
+  var powerCap = ch ? ch.powerCap : 1;
+  var terrPen = { fairway: 0, goalarea: 0, roof: 2.5, asphalt: 0.5,
+                  stone: 0.5, slab: 0.5, rough: 2.5, bunker: 5, mud: 6,
+                  steps: 3, crest: 0, rail: 0, flow: 1.5, lift: 0,
+                  ledge: 2.5, snowfield: 1.5, ice: 1 };
+  function simAt(d, dir, power) {
+    return golfSimShot(opts.holeIdx, { u: hole.L + d, v: v, conv: 1 }, dir,
+      { aim: 0, power: power, curve: curve }, contact,
+      { course: opts.course, diff: opts.diff, weather: perceived,
+        equip: opts.equip, tide: opts.tide || 0,
+        dynT0: (opts.dynT0 || 0) - (ch && ch.dynLag ? ch.dynLag : 0),
+        stepHz: 60, simDt: 1 / 20 });
+  }
+  function scoreSim(r) {
+    if (r.goal) return -120 + Math.abs(r.crossed ? r.crossed.v : 0) * 2;
+    var remain = Math.hypot(hole.L - r.endU, -r.endV);
+    if (r.outcome !== 'rest') return 80 + remain;
+    return remain * 1.6 +
+      (terrPen[r.endTerrain] != null ? terrPen[r.endTerrain] : 4) +
+      (r.hitObstacle ? 1.5 : 0);
+  }
+  var noiseRng = mulberry((opts.seed >>> 0) ^
+    Math.imul((opts.shotIndex || 0) + 11, 1597334677) ^ 0xC04D);
+  var results = [];
+  Object.keys(candSet).map(function (k) { return candSet[k]; })
+    .sort(function (a, b) { return a - b; })
+    .forEach(function (d) {
+      var baseDir = Math.atan2(-v, -d);
+      var best = null;
+      [-0.04, 0, 0.04].forEach(function (dOff) {
+        [0.14, 0.19, 0.24, 0.29, 0.34, 0.40].forEach(function (pw) {
+          var power = Math.min(powerCap, pw);
+          var r = simAt(d, baseDir + dOff, power);
+          var sc = scoreSim(r);
+          if (!best || sc < best.score) {
+            best = { dir: baseDir + dOff, power: power, score: sc, sim: r };
+          }
+        });
+      });
+      var goals = 0, tries = 0;
+      [[-0.02, 1], [0.02, 1], [-0.04, 1], [0.04, 1],
+       [0, 0.94], [0, 1.06]].forEach(function (pert) {
+        var r = simAt(d, best.dir + pert[0],
+          Math.max(0.03, Math.min(1, best.power * pert[1])));
+        tries++;
+        if (r.goal) goals++;
+      });
+      var total = best.score - goals * 16 +
+        Math.abs(d - origD) * 0.15 +
+        (level.planNoise ? noiseRng() * level.planNoise : 0);
+      results.push({ d: d, score: total, goals: goals, tries: tries,
+                     bestGoal: !!best.sim.goal });
+    });
+  results.sort(function (a, b) { return a.score - b.score; });
+  return { d: results[0].d, candidates: results };
+}
 // 目標の入力（狙い・強さ・曲がり）になる仮想フリックの軌跡を作る。
 // 生成した軌跡をプレイヤーと同じ analyzeFlick に通し、誤差を見て数回補正する。
 function golfMakeCpuFlick(target, opts) {
@@ -13410,7 +13566,7 @@ function golfSimCpuRound(opts) {
   for (var hi = 0; hi < refs.length; hi++) {
     var hole = GOLF_COURSES[refs[hi].ci].holes[refs[hi].hi];
     var ball = { u: 0, v: golfCenterV(hole, 0) };
-    var strokes = 0, tide = 0, done = false;
+    var strokes = 0, tide = 0, done = false, goalMoveUsed = false;
     var cap = hole.par + 4;
     while (!done && strokes < cap) {
       var plan = golfCpuPlan({
@@ -13455,9 +13611,25 @@ function golfSimCpuRound(opts) {
         ball = golfPenaltyReturn(hole, prev, { u: r.endU, v: r.endV });
       } else {
         ball = { u: r.endU, v: r.endV };
+        if (r.endH > 0) ball.h = r.endH;
         if (Math.abs(ball.u - hole.L) < 3.6 &&
             Math.abs(ball.v) < golfPostHalf(opts.diff) + 0.8) {
           ball.u = hole.L + (ball.u >= hole.L ? 5.5 : -5.5);
+        }
+        // ゴールエリア静止は1ホール1回だけ前後に動かせる（CPUも同じ権利）
+        if (!goalMoveUsed && strokes < cap && !ball.h &&
+            golfTerrainAt(hole, ball.u, ball.v, tide, opts.diff).type ===
+              'goalarea') {
+          goalMoveUsed = true;
+          var convChoice = golfCpuChooseConvDist({
+            course: refs[hi].ci, holeIdx: refs[hi].hi, v: ball.v,
+            origD: ball.u - hole.L, diff: opts.diff,
+            weather: weather[hi], equip: equip,
+            level: opts.level || 'mid', char: opts.char, tide: tide,
+            dynT0: shotIndex * 7.3, seed: opts.seed,
+            shotIndex: shotIndex
+          });
+          ball = { u: hole.L + convChoice.d, v: ball.v, conv: 1 };
         }
       }
       if (strokes >= cap) { strokes = cap; done = true; }
@@ -13522,6 +13694,80 @@ var golfBallRingEdge = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.45, 40),
 golfBallRingEdge.rotation.x = -Math.PI / 2;
 golfBallRingEdge.renderOrder = 8;
 golfDynGroup.add(golfBallRingEdge);
+/* ゴールエリアの白い線とティーの目印（各自ぶん）。
+   横位置を通ってポスト面から5.5〜16mまで伸び、両端に横棒が付く。
+   8mより後ろに置いたボールは線の上のティーに乗って見える */
+var golfConvVis = (function () {
+  var edgeMat = new THREE.MeshBasicMaterial({ color: 0x14200f, depthTest: false });
+  var lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false });
+  var teeMat = new THREE.MeshBasicMaterial({ color: 0xff8c1a, depthTest: false });
+  var out = [];
+  for (var i = 0; i < 4; i++) {
+    var g = new THREE.Group();
+    function bar(w, h, len, mat, y, z, order) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), mat);
+      m.position.set(0, y, z);
+      m.renderOrder = order;
+      g.add(m);
+      return m;
+    }
+    bar(0.46, 0.03, 10.5, edgeMat, 0, 0, 7);
+    bar(0.24, 0.045, 10.5, lineMat, 0.012, 0, 8);
+    [-5.25, 5.25].forEach(function (z) {
+      bar(1.7, 0.03, 0.5, edgeMat, 0, z, 7);
+      bar(1.45, 0.045, 0.3, lineMat, 0.012, z, 8);
+    });
+    var teeG = new THREE.Group();
+    var stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.13, 0.24, 12), teeMat);
+    stem.position.y = 0.12;
+    stem.renderOrder = 8;
+    teeG.add(stem);
+    var cup = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.30, 0.30, 0.06, 20), lineMat);
+    cup.position.y = 0.26;
+    cup.renderOrder = 8;
+    teeG.add(cup);
+    var cupEdge = new THREE.Mesh(new THREE.RingGeometry(0.30, 0.42, 24),
+      edgeMat);
+    cupEdge.rotation.x = -Math.PI / 2;
+    cupEdge.position.y = 0.02;
+    cupEdge.renderOrder = 7;
+    teeG.add(cupEdge);
+    g.add(teeG);
+    g.userData.tee = teeG;
+    g.visible = false;
+    golfDynGroup.add(g);
+    out.push(g);
+  }
+  return out;
+})();
+function golfSyncConvVis() {
+  if (!S.golf || !S.golfPlayers) {
+    golfConvVis.forEach(function (g) { g.visible = false; });
+    return;
+  }
+  var hole = golfHole();
+  golfConvVis.forEach(function (g, owner) {
+    var d = null, v = null;
+    if (S.golfConv && S.golfConv.owner === owner) {
+      d = S.golfConv.d; v = S.golfConv.v;
+    } else {
+      var pl = S.golfPlayers[owner];
+      var ball = owner === S.golfTurn ? S.golfBall : (pl && pl.ball);
+      var flying = owner === S.golfTurn && S.phase === 'flight';
+      if (pl && ball && ball.conv && !pl.done && !flying &&
+          ball.u > hole.L + 8) {
+        d = ball.u - hole.L; v = ball.v;
+      }
+    }
+    if (d == null) { g.visible = false; return; }
+    var center = golfWorld(hole, hole.L + 10.75, v, golfGoalH(hole) + 0.11);
+    g.position.set(center.x, center.y, center.z);
+    g.userData.tee.position.set(0, 0.01, -(d - 10.75));
+    g.visible = true;
+  });
+}
 var golfBallShadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28),
   new THREE.MeshBasicMaterial({ color: 0x0a1c0e, transparent: true, opacity: 0.4, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -420 }));
@@ -16657,6 +16903,7 @@ function buildGolfHole(hole) {
 function hideGolfScene() {
   golfGroup.visible = false;
   golfDynGroup.visible = false;
+  golfConvVis.forEach(function (g) { g.visible = false; });
   golfBallShadow.visible = false;
   hideWaitingGolfBalls();
   ballMesh.material.color.set(0xffffff);
@@ -16730,8 +16977,11 @@ function golfBallGroundH(ball) {
 function golfBallVisualPos(hole, ball) {
   var lie = golfLieForBall(hole, ball, S.golfTide, S.golfDiff,
     S.golfDynClock);
+  // 線の上のティーに置いたボールは少し浮いて見える
+  var teeLift = ball.conv && (ball.u > hole.L + 8 ||
+    (S.phase === 'golfConv' && S.golfConv)) ? 0.13 : 0;
   return golfWorld(hole, ball.u, ball.v,
-    0.14 - lie.sink + golfBallGroundH(ball));
+    0.14 - lie.sink + teeLift + golfBallGroundH(ball));
 }
 function golfSyncArrow() {
   var hole = golfHole();
@@ -16749,9 +16999,10 @@ function golfSyncArrow() {
   golfArrow.scale.set(widthScale, 1, len / 14);
   golfArrow.visible = S.golf && S.phase === 'aim' && S.golfCam === 'top';
   golfBallRing.position.set(p.x, 0.07 + gh, p.z);
-  golfBallRing.visible = golfArrow.visible;
+  golfBallRing.visible = golfArrow.visible || S.phase === 'golfConv';
+  if (S.phase === 'golfConv') golfBallRing.scale.set(0.65, 0.65, 1);
   golfBallRingEdge.position.set(p.x, 0.06 + gh, p.z);
-  golfBallRingEdge.visible = golfArrow.visible;
+  golfBallRingEdge.visible = golfBallRing.visible;
   golfBallRingEdge.scale.copy(golfBallRing.scale);
 }
 // 待つ側全員のボールを置く（延長で参加しない選手のボールは出さない）
@@ -16805,13 +17056,14 @@ function golfPlaceBallVisual() {
   ballGroup.position.set(p.x, p.y, p.z);
   var yaw = Math.atan2(golfDirWorld(S.golfDir).x, golfDirWorld(S.golfDir).z);
   ballGroup.quaternion.setFromEuler(new THREE.Euler(0.52, yaw + Math.PI, 0, 'YXZ'));
-  tee.visible = S.golfStrokes === 0;
+  tee.visible = S.golfStrokes === 0 && S.phase !== 'golfConv';
   tee.position.set(p.x, 0.085 + gh, p.z);
   // 待っている側全員のボールもコース上に置いたままにする（各自のボール）
   golfSyncWaitingBalls();
   golfUpdateContactMark();
   golfSyncArrow();
   golfSyncBallShadow();
+  golfSyncConvVis();
 }
 function golfUpdateContactMark() {
   if (!S.golf || (S.phase !== 'aim' && S.phase !== 'cpuTrace')) {
@@ -16919,8 +17171,12 @@ function golfChooseTurn() {
 function golfSyncMirror() {
   if (!S.golfPlayers) return;
   var pl = S.golfPlayers[S.golfTurn];
-  pl.ball = golfBallCopy(S.golfBall);
-  pl.prev = golfBallCopy(S.golfPrev);
+  // 位置選び中は動かしている途中の位置を写さない（元の位置・未使用で保存し、
+  // リロードしたら選び直せる。確定した位置は確定時に写す）
+  if (!(S.golfConv && S.golfConv.owner === S.golfTurn)) {
+    pl.ball = golfBallCopy(S.golfBall);
+    pl.prev = golfBallCopy(S.golfPrev);
+  }
   pl.strokes = S.golfStrokes;
   // 対人は接触点も各自の指定を残す（交代しても相手の設定に変わらない）
   if (S.golfMode === 'pvp' && S.phase === 'aim') pl.contactY = S.contact.y;
@@ -16951,6 +17207,7 @@ function golfSnapshot(turnOverride) {
     extraPlayers: S.golfExtra ? S.golfExtraPlayers : null,
     tide: S.golfTide, shotIndex: S.golfShotIndex,
     contactY: S.golfPlayerContactY,
+    convPending: S.golfConv ? S.golfConv.owner : null,
     players: S.golfPlayers.map(function (pl) {
       return { ball: golfBallCopy(pl.ball),
                prev: golfBallCopy(pl.prev),
@@ -16960,6 +17217,7 @@ function golfSnapshot(turnOverride) {
                extraScore: pl.extraScore,
                life: pl.life == null ? 2 : pl.life,
                elimHole: pl.elimHole == null ? null : pl.elimHole,
+               goalMoveUsed: !!pl.goalMoveUsed,
                char: versusCharDef(pl.char).key };
     })
   };
@@ -17017,6 +17275,8 @@ function startGolfCourse(ci, resume, diffKey, opts) {
   S.golfKoFinished = false;
   S.golfFormat = 'normal';
   S.golfCpuTrace = null;
+  S.golfConv = null;
+  document.getElementById('golfConvPanel').style.display = 'none';
   S.golfAutoToken++;
   postGroup.visible = false;
   hideTargetScene();
@@ -17155,6 +17415,7 @@ function golfFreshPlayers(hole, keepScores) {
       extraScore: old ? old.extraScore : null,
       life: life,
       elimHole: old && old.elimHole != null ? old.elimHole : null,
+      goalMoveUsed: false,
       char: old && old.char ? versusCharDef(old.char).key : S.versusChars[i]
     });
   }
@@ -17215,7 +17476,7 @@ function startGolfHole(idx, resume) {
   var firstTurn = golfChooseTurn();
   if (!golfIsVersus()) firstTurn = 0;
   golfLoadTurn(firstTurn);
-  golfRelieveStuck();
+  if (!(resume && resume.convPending === firstTurn)) golfRelieveStuck();
   golfSyncMirror();
   var w = golfCurrentWeather();
   S.place = { x: 0, z: hole.L, wx: w.wx, wz: w.wz,
@@ -17224,6 +17485,20 @@ function startGolfHole(idx, resume) {
   var env = envOf(S.place);
   S.envTarget = { rain: env.rain, night: env.night, cloud: env.cloud, snow: env.snow || 0 };
   buildGolfHole(hole);
+  if (resume && resume.convPending != null && resume.stage !== 'holeEnd') {
+    // 位置選びの途中で離脱していたら、元の位置・未使用から選び直す
+    var pendOwner = resume.convPending;
+    var pendPl = S.golfPlayers[pendOwner];
+    if (pendPl && !pendPl.done && !pendPl.goalMoveUsed && !pendPl.ball.h &&
+        pendPl.strokes < golfCap() &&
+        golfTerrainAt(hole, pendPl.ball.u, pendPl.ball.v, S.golfTide,
+          S.golfDiff).type === 'goalarea') {
+      S.golfTurn = pendOwner;
+      golfLoadTurn(pendOwner);
+      golfBeginConv(pendOwner);
+      return;
+    }
+  }
   if (resume && resume.stage === 'holeEnd') {
     // ホール結果表示中に離脱していたら次のホールから
     if (S.golfExtra || idx >= golfHoleCount() - 1) { golfCourseEnd(); return; }
@@ -17799,6 +18074,7 @@ function renderGolfSetup() {
 // 対人のホール開始: 番の名前・ホール・天候と風速・合計を示して止まる。
 // スマホを渡してから「○Pが蹴る」を押すまで蹴れない
 function golfBeginTurnHold() {
+  document.getElementById('golfConvPanel').style.display = 'none';
   S.golfAutoToken++;
   golfSaveProgress();
   S.phase = 'turn';
@@ -17869,6 +18145,7 @@ function golfBeginTurn(snap) {
 }
 function golfBeginAim(cam, snap) {
   hideDetail();
+  document.getElementById('golfConvPanel').style.display = 'none';
   S.golfAutoToken++;
   if (S.golfMode === 'pvp') versusSetPose(S.golfTurn, 'stand', 0);
   // CPUの番で借りた接触点を自分の指定に戻す。対人は各自の指定に戻す
@@ -17919,6 +18196,7 @@ function golfBeginAim(cam, snap) {
 // 青い線で描いてから、同じ入力解釈・物理で蹴る。タップで早送り。
 function golfBeginCpuTurn(snap) {
   hideDetail();
+  document.getElementById('golfConvPanel').style.display = 'none';
   S.golfAutoToken++;
   golfSaveProgress();
   var scoreDiff = 0;
@@ -18011,6 +18289,154 @@ function golfFinishCpuTrace() {
   var trace = makeTrace(tr.pts, null, tr.analysis);
   trace.cpu = true;
   golfKick(tr.analysis, trace);
+}
+/* ゴールエリアの位置選び（本物のコンバージョンのように横位置のまま前後へ）。
+   静止位置がゴールエリアの時だけ、1ホール1人1回。横は固定し、
+   ポスト面から5.5〜16.0mを0.5m刻みで動かせる。元の位置のまま確定もできる。
+   打った本人が選んでから次の番を決める（対人・ノックアウト・延長も同じ） */
+var GOLF_CONV_MIN = 5.5, GOLF_CONV_MAX = 16;
+function golfConvDistText(d) {
+  var t = Math.round(d * 10) / 10;
+  return 'ポストまで ' + (t % 1 === 0 ? t.toFixed(0) : t.toFixed(1)) + 'm';
+}
+function golfSyncConvPanel() {
+  var conv = S.golfConv;
+  if (!conv) return;
+  document.getElementById('golfConvDist').textContent =
+    golfConvDistText(conv.d);
+  document.getElementById('btnGolfConvNear').disabled =
+    conv.cpu || conv.d <= GOLF_CONV_MIN + 0.001;
+  document.getElementById('btnGolfConvFar').disabled =
+    conv.cpu || conv.d >= GOLF_CONV_MAX - 0.001;
+  document.getElementById('btnGolfConvOk').disabled = !!conv.cpu;
+}
+function golfSetConvDist(d) {
+  var conv = S.golfConv;
+  if (!conv) return;
+  var hole = golfHole();
+  conv.d = d;
+  S.golfBall = { u: hole.L + d, v: conv.v, conv: 1 };
+  S.golfDir = Math.atan2(-conv.v, -d);
+  golfPlaceBallVisual();
+  golfSyncConvPanel();
+  refreshHUD();
+}
+function golfConvStep(sign) {
+  var conv = S.golfConv;
+  if (!conv || conv.cpu) return;
+  var d = conv.d;
+  if (sign < 0) {          // 近づく
+    if (d <= GOLF_CONV_MIN + 0.001) return;
+    d = Math.max(GOLF_CONV_MIN, Math.ceil((d - 0.5001) * 2) / 2);
+  } else {                 // 下がる
+    if (d >= GOLF_CONV_MAX - 0.001) return;
+    d = d < GOLF_CONV_MIN ? GOLF_CONV_MIN
+      : Math.min(GOLF_CONV_MAX, Math.floor((d + 0.5001) * 2) / 2);
+  }
+  if (d !== conv.d) golfSetConvDist(d);
+}
+function golfBeginConv(owner) {
+  hideDetail();
+  var hole = golfHole();
+  var pl = S.golfPlayers[owner];
+  S.golfTurn = owner;
+  S.golfBall = golfBallCopy(pl.ball);
+  S.golfBall.conv = 1;
+  S.golfStrokes = pl.strokes;
+  var cpu = S.golfMode === 'cpu' && owner === 1;
+  S.golfConv = {
+    owner: owner, v: pl.ball.v, origD: pl.ball.u - hole.L,
+    d: pl.ball.u - hole.L, cpu: cpu, cpuAnim: null,
+    token: ++S.golfAutoToken
+  };
+  S.phase = 'golfConv';
+  S.flight = null;
+  S.golfFlight = null;
+  S.golfCam = 'top';
+  S.golfDir = Math.atan2(-S.golfConv.v, -S.golfConv.d);
+  camera.up.set(0, 1, 0);
+  trailReset();
+  crossMark.visible = false;
+  landMark.visible = false;
+  stopMark.visible = false;
+  resultPanel.style.display = 'none';
+  document.getElementById('padWrap').style.display = 'none';
+  document.getElementById('teeWrap').style.display = 'none';
+  document.getElementById('golfBar').style.display = 'none';
+  document.getElementById('btnGolfHome').style.display = 'none';
+  document.getElementById('golfTurnPanel').style.display = 'none';
+  document.body.classList.add('golfMode');
+  document.body.classList.remove('golfTop');
+  elHint.style.display = 'none';
+  traceCurrent = null;
+  traceFadeUntil = 0;
+  flickDirty = true;
+  flick = null;
+  golfDrag = null;
+  document.getElementById('golfConvPanel').style.display = 'block';
+  golfPlaceBallVisual();
+  golfSyncConvPanel();
+  golfSnapCamera();
+  // 元の位置・未使用・選び直し待ちとして保存する
+  golfSaveProgress();
+  refreshHUD();
+  if (cpu) {
+    // CPUも同じ権利で距離候補を採点して選ぶ。選ぶ様子は線の上を動かして見せる
+    var token = S.golfConv.token;
+    var ref = golfCurrentRef();
+    setTimeout(function () {
+      if (!S.golfConv || S.golfConv.token !== token ||
+          S.phase !== 'golfConv') return;
+      var choice = golfCpuChooseConvDist({
+        course: ref.ci, holeIdx: ref.hi, v: S.golfConv.v,
+        origD: S.golfConv.origD, diff: S.golfDiff,
+        weather: golfCurrentWeather(), equip: S.golfCpuEquip,
+        char: S.golfCpuChar, tide: S.golfTide,
+        dynT0: S.golfDynClock + 1.5, seed: S.golfSeed,
+        shotIndex: S.golfShotIndex
+      });
+      S.golfConv.cpuAnim = {
+        fromD: S.golfConv.d, toD: choice.d,
+        startAt: performance.now() + 250, dur: 900
+      };
+    }, 350);
+  }
+}
+function golfUpdateConv(nowMs) {
+  var conv = S.golfConv;
+  if (!conv || !conv.cpu || !conv.cpuAnim) return;
+  var anim = conv.cpuAnim;
+  var k = (nowMs - anim.startAt) / anim.dur;
+  if (k < 0) return;
+  if (k >= 1) {
+    if (conv.d !== anim.toD) golfSetConvDist(anim.toD);
+    if (nowMs >= anim.startAt + anim.dur + 450) golfConfirmConv();
+    return;
+  }
+  var e = k * k * (3 - 2 * k);
+  golfSetConvDist(anim.fromD + (anim.toD - anim.fromD) * e);
+}
+function golfConfirmConv() {
+  var conv = S.golfConv;
+  if (!conv || S.phase !== 'golfConv') return;
+  var hole = golfHole();
+  var owner = conv.owner;
+  var pl = S.golfPlayers[owner];
+  pl.goalMoveUsed = true;
+  S.golfBall = { u: hole.L + conv.d, v: conv.v, conv: 1 };
+  S.golfPrev = golfBallCopy(S.golfBall);
+  pl.ball = golfBallCopy(S.golfBall);
+  pl.prev = golfBallCopy(S.golfBall);
+  pl.strokes = S.golfStrokes;
+  S.golfConv = null;
+  document.getElementById('golfConvPanel').style.display = 'none';
+  bounceSound(0.5, 6);
+  golfPlaceBallVisual();
+  // 位置確定後に次の番を決める（遠い方）
+  var nextTurn = golfIsVersus() ? golfChooseTurn() : 0;
+  golfSaveProgress(nextTurn);
+  S.golfTurn = nextTurn;
+  golfBeginTurn(false);
 }
 // 向きの表示: ポスト方向からどれだけ振れているか
 function golfDirHintText() {
@@ -18435,6 +18861,7 @@ function kickGrid(results, goodAt, midAt) {
   return grid;
 }
 function golfResult(title, titleClass, detail, nextLabel, nextFn, extraButtons, body) {
+  document.getElementById('golfConvPanel').style.display = 'none';
   S.phase = 'result';
   S.resultShownAt = performance.now();
   document.getElementById('diag').style.display = 'none';
@@ -18474,7 +18901,7 @@ function golfAdvanceTide() {
   if (!dyn) return;
   S.golfTide = (S.golfTide + 1) % dyn.levels.length;
   golfUpdateDynVis();
-  if (!S.golfBall.h &&
+  if (!S.golfBall.h && !S.golfBall.conv &&
       golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide, S.golfDiff).type === 'sea') {
     S.golfBall.v = dyn.levels[S.golfTide] - 0.6;
   }
@@ -18482,7 +18909,7 @@ function golfAdvanceTide() {
     // 待つ側全員も岸へ寄せる（置いていかれる選手を作らない）
     S.golfPlayers.forEach(function (other, oi) {
       if (oi === S.golfTurn || other.done) return;
-      if (!other.ball.h &&
+      if (!other.ball.h && !other.ball.conv &&
           golfTerrainAt(hole, other.ball.u, other.ball.v,
             S.golfTide, S.golfDiff).type === 'sea') {
         other.ball.v = dyn.levels[S.golfTide] - 0.6;
@@ -18497,6 +18924,7 @@ function golfRelieveStuck() {
   var hole = golfHole();
   var moved = false;
   if (S.golfBall.h > 0) return false;   // 上面のボールは降ろさない
+  if (S.golfBall.conv) return false;    // 線の上に置いたボールは動かさない
   if (Math.abs(S.golfBall.u - hole.L) < 3.6 &&
       Math.abs(S.golfBall.v) < golfPostHalf() + 0.8) {
     S.golfBall.u = hole.L + (S.golfBall.u >= hole.L ? 5.5 : -5.5);
@@ -18881,7 +19309,7 @@ function golfDynPushRelief(owner) {
   var hole = golfHole();
   var pl = S.golfPlayers[owner];
   var ball = owner === S.golfTurn ? S.golfBall : pl.ball;
-  if (ball.h > 0) return;
+  if (ball.h > 0 || ball.conv) return;
   if (Math.abs(ball.u - hole.L) < 3.6 &&
       Math.abs(ball.v) < golfPostHalf() + 0.8) {
     ball.u = hole.L + (ball.u >= hole.L ? 5.5 : -5.5);
@@ -18903,7 +19331,7 @@ function golfUpdateDynPush() {
     S.golfDynPushClock = S.golfDynClock;
     return;
   }
-  var phases = { aim: 1, cpuTrace: 1, flight: 1 };
+  var phases = { aim: 1, cpuTrace: 1, flight: 1, golfConv: 1 };
   if (!phases[S.phase]) {
     // 結果表示中は次の構えまで待つ
     S.golfDynPushClock =
@@ -18927,6 +19355,10 @@ function golfUpdateDynPush() {
       var pl = S.golfPlayers[owner];
       if (!pl || pl.done) continue;
       var isCurrent = owner === S.golfTurn;
+      // 線の上に置いたボールと位置選び中のボールは押し出されない
+      var ownerBall = isCurrent ? S.golfBall : pl.ball;
+      if (ownerBall.conv ||
+          (S.golfConv && S.golfConv.owner === owner)) continue;
       // 飛行中の打つ側はショット側の判定に任せる
       if (isCurrent && S.phase !== 'aim' && S.phase !== 'cpuTrace') continue;
       // 跳ね橋を転がり中は転がり処理に任せる（押し出しと競合させない）
@@ -19088,7 +19520,7 @@ function golfFinishShot() {
   var who = S.golfMode === 'pvp' ? versusPlayerLabel(shooter) + ' '
     : golfIsVersus() ? golfPlayerName(shooter) + ' ' : '';
   var cap = golfCap();
-  var holeDone = false, cut = false;
+  var holeDone = false, cut = false, convEligible = false;
   var title, titleClass, detail;
   if (st.outcome === 'goal') {
     crowdSound(true);
@@ -19183,6 +19615,11 @@ function golfFinishShot() {
         : golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide,
             S.golfDiff, endDynT);
       title = golfTerrainLabel(hole, terr.type) + (terr.slope ? '・傾斜' : '');
+      // ゴールエリアに静止したら位置選びへ（上面・跳ね橋・打ち切りは除く。
+      // 1ホール1人1回までで、使ったかどうかは確定時に記録する）
+      convEligible = terr.type === 'goalarea' && !topSup && !st.bridge &&
+        !S.golfBall.h &&
+        !(S.golfPlayers[shooter] && S.golfPlayers[shooter].goalMoveUsed);
       titleClass = terr.type === 'fairway' || terr.type === 'goalarea' ||
         terr.type === 'asphalt' || terr.type === 'stone' ||
         terr.type === 'slab' || terr.type === 'steps' ||
@@ -19235,6 +19672,11 @@ function golfFinishShot() {
     : pl.done;
   if (allDone) {
     golfHoleEnd();
+    return;
+  }
+  if (convEligible && !holeDone) {
+    // 打った本人がその場で位置を選んでから次の番へ渡す
+    golfBeginConv(shooter);
     return;
   }
   // 次の番はゴールから遠い方（同じ側が続けて打つこともある）
@@ -19789,6 +20231,14 @@ function leaveGolfToCourseSelect() {
    姿勢はクォータニオンで補間し、真上⇄後方の切り替えで画面が転がらないようにする */
 var golfCamCur = null;
 var golfChaseAnchor = null;
+// 位置選びの真上視点の高さ: ポストと線の両端が収まる高さ
+function golfConvCamHeight() {
+  var v = S.golfConv ? S.golfConv.v : S.golfBall.v;
+  var aspect = Math.max(0.35, camera.aspect || 0.5);
+  var tanV = Math.tan(S.baseFov * Math.PI / 360);
+  return Math.max(27, Math.min(62, Math.max(
+    23 / (2 * tanV), (Math.abs(v) / 2 + 3.4) / (tanV * aspect))));
+}
 function golfCameraTarget() {
   var hole = golfHole();
   if ((S.phase === 'flight' || S.phase === 'result') && S.golfFlight) {
@@ -19812,6 +20262,17 @@ function golfCameraTarget() {
     };
   }
   golfChaseAnchor = null;
+  if (S.phase === 'golfConv' && S.golfConv) {
+    // 真上からポストと線の両端を見る（下のシートにポストが隠れない寄せ方）
+    var convH = golfConvCamHeight();
+    var lookH2 = golfGoalH(hole);
+    var mp2 = golfWorld(hole, hole.L + 12, S.golfConv.v / 2, 0);
+    return {
+      pos: { x: mp2.x, y: convH + lookH2, z: mp2.z },
+      look: { x: mp2.x, y: lookH2, z: mp2.z },
+      up: { x: 0, y: 0, z: -1 }
+    };
+  }
   if (S.golfCam === 'behind' && (S.phase === 'aim' || S.phase === 'cpuTrace')) {
     var f2 = golfDirWorld(S.golfDir);
     var bp2 = golfWorld(hole, S.golfBall.u, S.golfBall.v, 0);
@@ -19884,7 +20345,8 @@ function golfApplyCamera(k) {
     55 + ballGroup.position.y, ballGroup.position.z + 26);
   sun.target.position.set(ballGroup.position.x,
     ballGroup.position.y, ballGroup.position.z);
-  var ext = S.golfCam === 'top' && S.phase === 'aim' ? 85 : 45;
+  var ext = (S.golfCam === 'top' && S.phase === 'aim') ||
+    S.phase === 'golfConv' ? 85 : 45;
   sun.shadow.camera.left = -ext; sun.shadow.camera.right = ext;
   sun.shadow.camera.top = ext; sun.shadow.camera.bottom = -ext;
   sun.shadow.camera.updateProjectionMatrix();
@@ -19899,7 +20361,8 @@ function golfUpdateCamera(dt) {
     golfChaseAnchor.z += (bp.z - golfChaseAnchor.z) * ka;
   }
   // 方向調整中はカメラを遅らせない（矢印の追随が悪く見えるため）
-  var rate = S.phase === 'aim' && S.golfCam === 'top' ? 10 : 2.8;
+  var rate = (S.phase === 'aim' && S.golfCam === 'top') ||
+    S.phase === 'golfConv' ? 10 : 2.8;
   golfApplyCamera(1 - Math.exp(-dt * rate));
 }
 
@@ -21071,7 +21534,9 @@ function refreshHUD() {
           '／合計 ' + golfParDiffText(doneDiff);
       }
     }
-    var terr = S.golfBall.h > 0
+    var terr = S.golfBall.conv
+      ? { type: 'goalarea', slope: false, h: golfGoalH(hole) }
+      : S.golfBall.h > 0
       ? { type: 'roof', slope: false, h: S.golfBall.h }
       : golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide,
           S.golfDiff, S.golfDynClock);
@@ -21079,7 +21544,9 @@ function refreshHUD() {
       ? S.golfCpuEquip : S.golfEquip;
     var heightDiff = golfHeightCourse(hole)
       ? Math.round(golfGoalH(hole) - (terr.h || 0)) : 0;
-    elPlace.textContent = 'ポストまで ' + Math.round(golfRemaining()) + 'm・' +
+    elPlace.textContent = (S.phase === 'golfConv' && S.golfConv
+        ? golfConvDistText(S.golfConv.d)
+        : 'ポストまで ' + Math.round(golfRemaining()) + 'm') + '・' +
       (golfHeightCourse(hole)
         ? '高低差 ' + (heightDiff > 0 ? '+' : '') + heightDiff + 'm・' : '') +
       golfTerrainLabel(hole, terr.type) + (terr.slope ? '・傾斜' : '') +
@@ -21986,6 +22453,8 @@ function resetToHomeScene() {
   S.golf = false;
   S.golfFlight = null;
   S.golfCpuTrace = null;
+  S.golfConv = null;
+  $('golfConvPanel').style.display = 'none';
   S.golfAutoToken++;
   S.contact.y = S.golfPlayerContactY;
   drawPadDot();
@@ -22516,6 +22985,7 @@ function hidePanels() {
   $('targetPanel').style.display = 'none';
   $('targetTurnPanel').style.display = 'none';
   $('golfTurnPanel').style.display = 'none';
+  $('golfConvPanel').style.display = 'none';
   $('versusPanel').style.display = 'none';
 }
 function openPracticePanel(from) {
@@ -22696,6 +23166,40 @@ function golfHoldRotate(btn, sign) {
 }
 golfHoldRotate($('btnGolfLeft'), -1);
 golfHoldRotate($('btnGolfRight'), 1);
+// 位置選びの近づく／下がる: タップで0.5m、長押しで続けて動く
+function golfHoldConv(btn, sign) {
+  var timer = null, delay = null, suppressClick = false;
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (delay) { clearTimeout(delay); delay = null; }
+  }
+  btn.addEventListener('pointerdown', function (e) {
+    if (!S.golfConv || S.golfConv.cpu) return;
+    e.preventDefault();
+    audio();
+    suppressClick = true;
+    golfConvStep(sign);
+    stop();
+    delay = setTimeout(function () {
+      timer = setInterval(function () { golfConvStep(sign); }, 110);
+    }, 360);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (type) {
+    btn.addEventListener(type, function () { stop(); btn.blur(); });
+  });
+  btn.addEventListener('click', function () {
+    if (suppressClick) { suppressClick = false; return; }
+    this.blur(); audio(); golfConvStep(sign);
+  });
+}
+golfHoldConv($('btnGolfConvNear'), -1);
+golfHoldConv($('btnGolfConvFar'), 1);
+$('btnGolfConvOk').addEventListener('click', function () {
+  this.blur(); audio(); golfConfirmConv();
+});
+$('btnGolfConvHome').addEventListener('click', function () {
+  this.blur(); audio(); goHome();
+});
 Array.prototype.forEach.call(
   document.querySelectorAll('[data-records-tab]'), function (b) {
     b.addEventListener('click', function () {
@@ -24214,8 +24718,24 @@ function pushFlickEvent(pts, e) {
   }
 }
 var golfDrag = null;
+var golfConvDrag = null;
 stage.addEventListener('pointerdown', function (e) {
   audio();
+  if (S.golf && S.phase === 'golfConv' && S.golfConv) {
+    if (S.golfConv.cpu) {
+      // CPUの選択はタップで早送り（候補を決める前は待つ）
+      if (S.golfConv.cpuAnim) {
+        golfSetConvDist(S.golfConv.cpuAnim.toD);
+        golfConfirmConv();
+      }
+      return;
+    }
+    // 線に沿って上下ドラッグ（指の動きとボールの動きを合わせる）
+    golfConvDrag = { id: e.pointerId, y: e.clientY, startD: S.golfConv.d };
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+    return;
+  }
   if (S.golf && S.phase === 'cpuTrace') { golfFinishCpuTrace(); return; }
   if (S.target && S.phase === 'cpuTrace') { targetFinishCpuTrace(); return; }
   if (S.golf && S.phase === 'flight' && S.golfFlight) {
@@ -24267,6 +24787,29 @@ function golfDragGain() {
   return Math.min(0.009, Math.max(0.0038, 1 / tipPx));
 }
 stage.addEventListener('pointermove', function (e) {
+  if (golfConvDrag && e.pointerId === golfConvDrag.id &&
+      S.golfConv && !S.golfConv.cpu) {
+    var events2 = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+    var y2 = events2 && events2.length
+      ? events2[events2.length - 1].clientY : e.clientY;
+    var tanV2 = Math.tan(S.baseFov * Math.PI / 360);
+    var pxPerM = window.innerHeight /
+      Math.max(1, 2 * golfConvCamHeight() * tanV2);
+    var rawD = golfConvDrag.startD - (y2 - golfConvDrag.y) / pxPerM;
+    var d2;
+    if (rawD < GOLF_CONV_MIN) {
+      // 元の位置が5.5mより近い時は、少し下がるまでは元の位置に留まる
+      d2 = golfConvDrag.startD < GOLF_CONV_MIN &&
+        rawD < (golfConvDrag.startD + GOLF_CONV_MIN) / 2
+        ? golfConvDrag.startD : GOLF_CONV_MIN;
+    } else {
+      d2 = Math.max(GOLF_CONV_MIN, Math.min(GOLF_CONV_MAX,
+        Math.round(rawD * 2) / 2));
+    }
+    if (d2 !== S.golfConv.d) golfSetConvDist(d2);
+    e.preventDefault();
+    return;
+  }
   if (golfDrag && e.pointerId === golfDrag.id) {
     // 合体イベントの最後の位置まで拾い、平滑化せず即座に回す
     var events = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
@@ -24339,6 +24882,9 @@ function endFlick(e) {
   doKick(analysis, trace, e.timeStamp);
 }
 stage.addEventListener('pointerup', function (e) {
+  if (golfConvDrag && e.pointerId === golfConvDrag.id) {
+    golfConvDrag = null; return;
+  }
   if (golfDrag && e.pointerId === golfDrag.id) { golfDrag = null; return; }
   endFlick(e);
 });
@@ -24348,6 +24894,7 @@ stage.addEventListener('pointercancel', function () {
     versusSetPose(S.targetTurn, 'stand', 0);
   }
   golfDrag = null;
+  golfConvDrag = null;
   flick = null; traceCurrent = null; traceFadeUntil = 0; flickDirty = true;
   // 助走はキャンセル不可。指が離れても助走は進み、期限までに蹴り直す
   if (S.phase === 'aim' &&
@@ -24384,6 +24931,14 @@ document.addEventListener('keydown', function (e) {
   if (S.phase === 'start' && (e.key === ' ' || e.key === 'Enter')) { $('btnStart').click(); return; }
   if ((S.phase === 'result' || S.phase === 'over') && (e.key === ' ' || e.key === 'Enter')) {
     e.preventDefault(); btnNext.click(); return;
+  }
+  if (S.golf && S.phase === 'golfConv' && S.golfConv && !S.golfConv.cpu) {
+    if (e.key === 'ArrowUp') golfConvStep(1);
+    else if (e.key === 'ArrowDown') golfConvStep(-1);
+    else if (e.key === ' ' || e.key === 'Enter') golfConfirmConv();
+    else return;
+    e.preventDefault();
+    return;
   }
   if (S.phase === 'turn' && (e.key === ' ' || e.key === 'Enter')) {
     e.preventDefault();
@@ -24529,7 +25084,7 @@ function animate() {
       golfUpdateDynVis();
       var topMoved = golfSyncTopBalls();
       if ((S.phase === 'aim' || S.phase === 'cpuTrace' ||
-           S.phase === 'result') &&
+           S.phase === 'result' || S.phase === 'golfConv') &&
           (topMoved ||
            (golfHole().dyn || []).some(function (d) {
              return d.type === 'lift' || d.type === 'bridge';
@@ -24544,6 +25099,7 @@ function animate() {
           (1 + 0.07 * Math.sin(nowMs / 170));
       }
       if (S.phase === 'cpuTrace') golfUpdateCpuTrace(nowMs);
+      if (S.phase === 'golfConv') golfUpdateConv(nowMs);
       if (S.phase === 'flight') {
         var mul = S.golfFlight ? (S.golfFlight.speedMul || 1) : 1;
         golfStepFlight(dt * mul);
@@ -24787,6 +25343,10 @@ window.__conversionKick = {
   golfPenaltyReturn: golfPenaltyReturn,
   golfWeatherCategory: golfWeatherCategory,
   golfCpuPlan: golfCpuPlan,
+  golfCpuChooseConvDist: golfCpuChooseConvDist,
+  golfBeginConv: golfBeginConv,
+  golfConfirmConv: golfConfirmConv,
+  golfConvStep: golfConvStep,
   golfMakeCpuFlick: golfMakeCpuFlick,
   golfSimCpuRound: golfSimCpuRound,
   openGolfSetup: openGolfSetup,
@@ -24904,6 +25464,11 @@ window.__conversionKick = {
                         z: vis.group.position.z } };
              })),
              golfStage: S.golfStage, golfExtra: S.golfExtra,
+             golfConv: S.golfConv ? { owner: S.golfConv.owner,
+               v: S.golfConv.v, d: S.golfConv.d, origD: S.golfConv.origD,
+               cpu: S.golfConv.cpu,
+               cpuToD: S.golfConv.cpuAnim ? S.golfConv.cpuAnim.toD : null }
+               : null,
              golfBridgeRolls: S.golfBridgeRolls.length,
              golfDynPush: S.golfDynPush,
              cpuReact: S.cpuReact ? S.cpuReact.kind : null,
