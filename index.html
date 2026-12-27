@@ -11499,45 +11499,119 @@ function golfInEllipse(u, v, e) {
 }
 // 跳ね橋がこの高さまで上がったら、橋の範囲の地形判定は溶岩になる
 // （下りている時だけ石畳。上がった橋へ新たに着地・進入はできない）。
-// ただし既に床に乗っているボールは置いていかれない: 床面に拘束されたまま
-// 傾斜を蝶番側へ転がり、向こう岸へ出る（転がり中・静止中とも）。
+// 既に床に乗っているボールには橋の回転の勢いが縮尺で伝わる:
+// 上がる途中の遠心で先端側へ寄り、減速で床から浮いて向こう岸寄りへ
+// 放り出される（転がり中・静止中とも同じ処理）。実物理そのままでは
+// 先端37.5m/sのカタパルトになるので、回転項だけ係数で縮める。
+// 橋の動きで浮いて罰地形へ落ちても罰打にせず、向こう岸+1.5mへ置く。
 // 判定箱の手すり→床の切替（golfDynBoxes）も同じ高さに揃える
 var GOLF_BRIDGE_UP_LIFT = 0.12;
 // 床の最大傾斜（描画の deck.rotation.x と同じ係数。lift=1 で約70度）
 var GOLF_BRIDGE_ANGLE = 1.22;
 // 床に乗ったボールが転がり始める傾斜（これ以下は平らとして扱う）
 var GOLF_BRIDGE_ROLL_LIFT = 0.02;
-// 床面の傾斜加速（蝶番側へ）。木の床は転がり抵抗が小さい代わり、
-// 速度が上がると抵抗が増えて蝶番から勢いよく飛び出さない
+// 縮尺物理の係数。重力の転がり係数0.72は回転項ではないのでそのまま、
+// 回転項（遠心・法線・離脱速度）は協議案の半分に縮めてある
+var GOLF_BRIDGE_GRAV_K = 0.72;      // 転がるラグビーボールの重力係数
+var GOLF_BRIDGE_CENTRI_K = 0.20;    // 遠心 s·ω² の縮尺
+var GOLF_BRIDGE_NORMAL_K = 0.15;    // 法線の回転項 (s·α+2·vs·ω) の縮尺
+var GOLF_BRIDGE_LIFTOFF_K = 0.25;   // 離脱速度の回転成分の縮尺
+var GOLF_BRIDGE_VU_CAP = 3.5;       // 離脱・出口の水平速度の上限 (m/s)
+var GOLF_BRIDGE_VY_CAP = 2.5;       // 離脱の上昇速度の上限 (m/s)
+var GOLF_BRIDGE_VY_MIN = -1.0;      // 離脱の下降速度の下限 (m/s)
+var GOLF_BRIDGE_ALPHA_TAU = 0.08;   // 角加速度の平滑化の時定数（秒）
+// 床面の傾斜加速（蝶番側へ）: 転がる球の重力成分 0.72·g·sinθ
 function golfBridgeSlopeAccel(lift) {
   if (lift <= GOLF_BRIDGE_ROLL_LIFT) return 0;
-  return 1.6 + 6.0 * Math.sin(lift * GOLF_BRIDGE_ANGLE);
+  return GOLF_BRIDGE_GRAV_K * GRAV * Math.sin(lift * GOLF_BRIDGE_ANGLE);
 }
 var GOLF_BRIDGE_FRICTION = 1.1;
 var GOLF_BRIDGE_DRAG = 0.08;
+/* 橋の運動学: 位相から lift・傾斜θ・角速度ω・角加速度α（平滑化済み）を
+   決定的に返す。周期は下りている55%→上がる13%→上がったまま18%→
+   下りる14%で、lift は smoothstep。α は位相境界で跳ぶので、時定数
+   0.08秒の平滑化を橋の運動そのものへ掛けた値を解析的に求める
+   （ボールの乗った時刻に依らず、ショット中も静止中も同じ値になる）。 */
+function golfBridgeKinematics(dyn, t, diffKey) {
+  var period = dyn.period *
+    golfDiffDef(diffKey || S.golfDiff).periodMul;
+  var q = ((t / period + (dyn.phase0 || 0)) % 1 + 1) % 1;
+  var x, dxdt;
+  if (q < 0.55) { x = 0; dxdt = 0; }
+  else if (q < 0.68) { x = (q - 0.55) / 0.13; dxdt = 1 / (0.13 * period); }
+  else if (q < 0.86) { x = 1; dxdt = 0; }
+  else { x = 1 - (q - 0.86) / 0.14; dxdt = -1 / (0.14 * period); }
+  var lift = x * x * (3 - 2 * x);
+  var omega = (6 * x - 6 * x * x) * dxdt * GOLF_BRIDGE_ANGLE;
+  var alpha = dxdt ? (6 - 12 * x) * dxdt * dxdt * GOLF_BRIDGE_ANGLE : 0;
+  // α の区間ごとの直線（上がり: +A→-A、下り: -B→+B、その他0）を
+  // 1周期分回して平滑化の定常状態にしてから、今の位相まで進める
+  var riseA = 6 * GOLF_BRIDGE_ANGLE / Math.pow(0.13 * period, 2);
+  var fallA = 6 * GOLF_BRIDGE_ANGLE / Math.pow(0.14 * period, 2);
+  var segs = [
+    [0, 0.55, 0, 0], [0.55, 0.68, riseA, -riseA],
+    [0.68, 0.86, 0, 0], [0.86, 1, -fallA, fallA]
+  ];
+  var tau = GOLF_BRIDGE_ALPHA_TAU, alphaSm = 0, tp = q * period;
+  for (var pass = 0; pass < 2; pass++) {
+    for (var si = 0; si < segs.length; si++) {
+      var seg = segs[si];
+      var dur = (seg[1] - seg[0]) * period;
+      var slope = dur ? (seg[3] - seg[2]) / dur : 0;
+      var s = pass === 0 ? dur
+        : Math.min(dur, Math.max(0, tp - seg[0] * period));
+      if (s > 0) {
+        // τ·y' + y = a0 + slope·s の解（特解は a - τ·a'）
+        var c = alphaSm - (seg[2] - tau * slope);
+        alphaSm = seg[2] + slope * s - tau * slope +
+          c * Math.exp(-s / tau);
+      }
+      if (pass === 1 && tp < seg[1] * period) break;
+    }
+  }
+  return { lift: lift, theta: lift * GOLF_BRIDGE_ANGLE, omega: omega,
+           alpha: alpha, alphaSm: alphaSm, phase: q };
+}
 /* 床の上のボールを1刻み進める。st は {s, vs, v, vv}:
    s=蝶番から床沿いの距離、vs=その速度（蝶番側が負）、v/vv=横位置と速度。
-   床面に拘束するので、橋が上がる間もボールは床と一緒に持ち上がり、
-   水平位置も蝶番側へ寄る（置いていかれて溶岩に落ちない）。
-   戻り値: null=床の上 / 'hinge'=蝶番側の岸へ / 'tip'=先端側へ /
-   'rest'=床が下りて止まった */
-function golfBridgeDeckStep(st, dyn, lift, h) {
+   kin は golfBridgeKinematics の結果（数値なら lift だけの旧形式）。
+   床沿い加速度は 0.20·s·ω²（遠心、先端向き）− 0.72·g·sinθ（重力、
+   蝶番向き）から転がり抵抗を引く。法線 N' = g·cosθ +
+   0.15·(s·α+2·vs·ω) が負になったら床から離れて空中へ出る。
+   戻り値: null=床の上 / 'liftoff'=床から浮いた / 'hinge'=蝶番側の岸へ /
+   'tip'=先端側へ / 'rest'=床が下りて止まった */
+function golfBridgeDeckStep(st, dyn, kin, h) {
+  var lift = typeof kin === 'number' ? kin : kin.lift;
+  var omega = typeof kin === 'number' ? 0 : (kin.omega || 0);
+  var alphaSm = typeof kin === 'number' ? 0 : (kin.alphaSm || 0);
   var ang = lift * GOLF_BRIDGE_ANGLE;
-  var slopeAcc = golfBridgeSlopeAccel(lift);
+  // 法線方向に床がボールを押す力（縮尺）。負なら床は引っ張れないので離れる。
+  // 空中から床へ戻った直後は、縮尺速度では床に追いつかれて離脱と再着地を
+  // 繰り返すため、短い間だけ離脱を止めて床に乗せ直す
+  var normal = GRAV * Math.cos(ang) +
+    GOLF_BRIDGE_NORMAL_K * (st.s * alphaSm + 2 * st.vs * omega);
+  st.bridgeNormal = normal;
+  if (st.liftoffCooldown > 0) st.liftoffCooldown -= h;
+  if (lift > GOLF_BRIDGE_ROLL_LIFT && normal < 0 &&
+      !(st.liftoffCooldown > 0)) return 'liftoff';
+  var aS = GOLF_BRIDGE_CENTRI_K * st.s * omega * omega -
+    golfBridgeSlopeAccel(lift);
+  var aV = 0;
   var sp = Math.hypot(st.vs, st.vv);
-  var aS = -slopeAcc, aV = 0;
   if (sp > 0.001) {
-    // 転がり抵抗＋速度抵抗（進む向きと逆）
-    var resist = GOLF_BRIDGE_FRICTION + GOLF_BRIDGE_DRAG * sp * sp;
+    // 転がり抵抗＋速度抵抗（進む向きと逆）。床を押す力が弱いほど
+    // 摩擦も弱くなる（離脱間際は抵抗がほぼ消える）
+    var resist = Math.min(0.55 * Math.max(normal, 0),
+      GOLF_BRIDGE_FRICTION + GOLF_BRIDGE_DRAG * sp * sp);
     aS += -st.vs / sp * resist;
     aV += -st.vv / sp * resist;
-  } else if (slopeAcc <= GOLF_BRIDGE_FRICTION) {
-    aS = 0;   // 静止摩擦で止まったまま（傾斜が弱い間）
+  } else if (Math.abs(aS) <= GOLF_BRIDGE_FRICTION) {
+    aS = 0;   // 静止摩擦で止まったまま（傾斜・遠心が弱い間）
   }
   st.vs += aS * h;
   st.vv += aV * h;
-  // 抵抗で速度の向きが反転したら止める（傾斜が勝つ所では止まらない）
-  if (slopeAcc <= GOLF_BRIDGE_FRICTION &&
+  // 抵抗で速度の向きが反転したら止める（加速が勝つ所では止まらない）
+  if (Math.abs(aS) <= GOLF_BRIDGE_FRICTION &&
       Math.hypot(st.vs, st.vv) < 0.35) {
     st.vs = 0; st.vv = 0;
     if (lift <= GOLF_BRIDGE_ROLL_LIFT) return 'rest';
@@ -11552,11 +11626,33 @@ function golfBridgeDeckStep(st, dyn, lift, h) {
   if (st.s >= dyn.len - 0.1) return 'tip';
   return null;
 }
+/* 床から離れる瞬間の速度。床沿いの速度に、橋の回転で運ばれる分の
+   0.25倍を加え、水平3.5m/s・上昇2.5m/sで頭打ちにする
+   （先端到達も同じ離脱として扱う）。vv はそのまま */
+function golfBridgeLiftoffVel(st, kin) {
+  var ang = kin.theta, omega = kin.omega || 0;
+  var vu = -st.vs * Math.cos(ang) +
+    GOLF_BRIDGE_LIFTOFF_K * st.s * Math.sin(ang) * omega;
+  var vy = st.vs * Math.sin(ang) +
+    GOLF_BRIDGE_LIFTOFF_K * st.s * Math.cos(ang) * omega;
+  return {
+    vu: Math.max(-GOLF_BRIDGE_VU_CAP, Math.min(GOLF_BRIDGE_VU_CAP, vu)),
+    vy: Math.max(GOLF_BRIDGE_VY_MIN, Math.min(GOLF_BRIDGE_VY_CAP, vy)),
+    vv: st.vv
+  };
+}
 // 床から岸へ出る時の水平速度: 床沿いの速度の水平成分だけが残り、
-// 傾斜が急なほど岸で受け止められて勢いが落ちる
+// 傾斜が急なほど岸で受け止められて勢いが落ちる。上がった床から
+// 出る場合は離脱と同じ上限で頭打ちにする（下りた床を転がり抜ける
+// 自分の勢いはそのまま）
 function golfBridgeExitVu(vs, lift) {
   var ang = lift * GOLF_BRIDGE_ANGLE;
-  return -vs * Math.cos(ang) * (1 - 0.45 * Math.sin(ang));
+  var vu = -vs * Math.cos(ang) * (1 - 0.45 * Math.sin(ang));
+  if (lift > GOLF_BRIDGE_UP_LIFT) {
+    vu = Math.max(-GOLF_BRIDGE_VU_CAP,
+      Math.min(GOLF_BRIDGE_VU_CAP, vu));
+  }
+  return vu;
 }
 // ボールが跳ね橋の床の範囲にいるか（橋の地形定義があれば返す）
 function golfBridgeShapeAt(hole, u, v) {
@@ -11792,14 +11888,9 @@ function golfDynState(dyn, t, diffKey) {
   }
   if (dyn.type === 'bridge') {
     // 跳ね橋: 下りている→上がる→上がったまま→下りる、の周期
-    var bq = ((t / period + (dyn.phase0 || 0)) % 1 + 1) % 1;
-    var lift;
-    if (bq < 0.55) lift = 0;
-    else if (bq < 0.68) lift = (bq - 0.55) / 0.13;
-    else if (bq < 0.86) lift = 1;
-    else lift = 1 - (bq - 0.86) / 0.14;
-    lift = lift * lift * (3 - 2 * lift);   // 滑らかに
-    return { u: dyn.hingeU, lift: lift, phase: bq };
+    // （lift の計算は床の物理と同じ golfBridgeKinematics に揃える）
+    var bKin = golfBridgeKinematics(dyn, t, diffKey);
+    return { u: dyn.hingeU, lift: bKin.lift, phase: bKin.phase };
   }
   if (dyn.type === 'steam') {
     // 蒸気: 予兆（濃くなる）→本噴出（上昇気流）→収まる、の周期
@@ -12577,6 +12668,7 @@ function golfMakeShot(hole, start, dir, input, contactY, opts) {
     topSupport: null,   // 地形の無い上面で転がっている間の支持範囲
     _prevY: null, _prevUV: null, _stepH: 1 / 240,
     bridge: null,   // 跳ね橋の床に乗っている間の床面拘束 {dyn,s,vs,v,vv}
+    bridgeLaunch: null,   // 橋の動きで浮いた直後 {hingeU}（罰地形でも無罰）
     hasBridge: (hole.dyn || []).some(function (d) {
       return d.type === 'bridge';
     }),
@@ -12584,6 +12676,22 @@ function golfMakeShot(hole, start, dir, input, contactY, opts) {
   };
 }
 function golfFinish(st, outcome) {
+  // 橋の動きで浮いて罰地形へ落ちた場合は罰打にせず、
+  // 蝶番から向こう岸+1.5mへ置いて止まった扱いにする
+  if (st.bridgeLaunch &&
+      (outcome === 'lava' || outcome === 'water' || outcome === 'sea' ||
+       outcome === 'onsen' || outcome === 'ob') &&
+      golfUV(st.hole, st.b.p).u <= st.bridgeLaunch.hingeU + 8) {
+    var uv = golfUV(st.hole, st.b.p);
+    var p = golfWorld(st.hole, st.bridgeLaunch.hingeU + 1.5,
+      Math.max(-3, Math.min(3, uv.v)), BALL_R);
+    st.b.p.x = p.x; st.b.p.y = p.y; st.b.p.z = p.z;
+    st.b.v.x = 0; st.b.v.y = 0; st.b.v.z = 0;
+    st.bridge = null;
+    st.groundH = 0;
+    st.bridgeSaved = true;
+    outcome = 'rest';
+  }
   st.outcome = outcome;
   st.done = true;
 }
@@ -12749,7 +12857,9 @@ function golfStepShot(st, dtReal, stepHz) {
         for (var bdi = 0; bdi < hole.dyn.length && !deckLanded; bdi++) {
           var bDynA = hole.dyn[bdi];
           if (bDynA.type !== 'bridge') continue;
-          var bLiftA = golfDynState(bDynA, st.dynT0 + st.t, st.diff).lift;
+          var bKinA = golfBridgeKinematics(bDynA, st.dynT0 + st.t,
+            st.diff);
+          var bLiftA = bKinA.lift;
           if (bLiftA <= GOLF_BRIDGE_UP_LIFT) continue;
           var bAngA = bLiftA * GOLF_BRIDGE_ANGLE;
           var bCosA = Math.cos(bAngA), bSinA = Math.sin(bAngA);
@@ -12776,10 +12886,16 @@ function golfStepShot(st, dtReal, stepHz) {
             st.landTerrain = 'slab';
           }
           if (-st.b.v.y > 5) {
-            // 勢いよく落ちたら床面で跳ねる（法線で反射し、蝶番側へ弾む）
+            // 勢いよく落ちたら床面で跳ねる（法線で反射し、蝶番側へ弾む）。
+            // 上がってくる床に当たった分は、床面速度の法線成分の
+            // 0.25倍を上限付きで反射に足す（下りる床では弱くなる）
             var bVuA = -st.b.v.z;
             var bVtA = (-bVuA * bCosA + st.b.v.y * bSinA) * 0.7;
-            var bVnA = -(bVuA * bSinA + st.b.v.y * bCosA) * 0.32;
+            var bDeckVn = Math.max(-GOLF_BRIDGE_VY_CAP,
+              Math.min(GOLF_BRIDGE_VY_CAP,
+                GOLF_BRIDGE_LIFTOFF_K * bSA * bKinA.omega));
+            var bVnA = -(bVuA * bSinA + st.b.v.y * bCosA) * 0.32 +
+              bDeckVn;
             st.b.v.z = -(-bVtA * bCosA + bVnA * bSinA);
             st.b.v.y = bVtA * bSinA + bVnA * bCosA;
             st.b.v.x *= 0.7;
@@ -12787,7 +12903,8 @@ function golfStepShot(st, dtReal, stepHz) {
             st.mode = 'roll';
             st.bridge = { dyn: bdi, s: bSA,
                           vs: st.b.v.z * bCosA + st.b.v.y * bSinA,
-                          v: uv.v, vv: st.b.v.x };
+                          v: uv.v, vv: st.b.v.x,
+                          liftoffCooldown: 0.35 };
             st.b.v.y = 0;
           }
           deckLanded = true;
@@ -12954,9 +13071,10 @@ function golfStepShot(st, dtReal, stepHz) {
         golfWallCollide(st, hole);
         continue;
       }
-      // 跳ね橋の床に乗ったら床面拘束へ移る。橋が上がっても置いていかれず、
-      // 床と一緒に持ち上がりながら傾斜を蝶番側へ転がって向こう岸へ出る。
-      // 地形判定が溶岩に変わる高さ（GOLF_BRIDGE_UP_LIFT）を過ぎても落ちない
+      // 跳ね橋の床に乗ったら床面拘束へ移る。橋が上がる勢いで
+      // 先端側へ寄り、減速で浮いて向こう岸寄りへ放り出されることもある。
+      // 地形判定が溶岩に変わる高さ（GOLF_BRIDGE_UP_LIFT）を過ぎても、
+      // 床に乗っている間は溶岩判定で落ちない
       if (!st.bridge && st.hasBridge) {
         var bsh = golfBridgeShapeAt(hole, uv2.u, uv2.v);
         if (bsh) {
@@ -12976,18 +13094,14 @@ function golfStepShot(st, dtReal, stepHz) {
       }
       if (st.bridge) {
         var bDyn = hole.dyn[st.bridge.dyn];
-        var bLift = golfDynState(bDyn, st.dynT0 + st.t, st.diff).lift;
-        var bAng = bLift * GOLF_BRIDGE_ANGLE;
-        var bExit = golfBridgeDeckStep(st.bridge, bDyn, bLift, h);
+        var bKin = golfBridgeKinematics(bDyn, st.dynT0 + st.t, st.diff);
+        var bLift = bKin.lift;
+        var bAng = bKin.theta;
+        var bExit = golfBridgeDeckStep(st.bridge, bDyn, bKin, h);
         var bU = bDyn.hingeU - st.bridge.s * Math.cos(bAng);
         var bGroundH = 0.45 + st.bridge.s * Math.sin(bAng);
-        // 床の回転に運ばれる分＋床沿いに転がる分の速度（見た目と先端離脱用）
-        var bPrevLift = golfDynState(bDyn, st.dynT0 + st.t - h, st.diff).lift;
-        var bAngVel = (bAng - bPrevLift * GOLF_BRIDGE_ANGLE) / h;
-        var bVu = -st.bridge.vs * Math.cos(bAng) +
-          st.bridge.s * Math.sin(bAng) * bAngVel;
-        var bVy = st.bridge.vs * Math.sin(bAng) +
-          st.bridge.s * Math.cos(bAng) * bAngVel;
+        // 床沿いに転がる分＋回転で運ばれる分の縮尺速度（見た目用）
+        var bVel = golfBridgeLiftoffVel(st.bridge, bKin);
         var bV = st.bridge.v, bVv = st.bridge.vv;
         st.rollPrevUV = { u: uv2.u, v: uv2.v };
         if (bExit === 'hinge' || (bExit === 'tip' &&
@@ -13013,15 +13127,18 @@ function golfStepShot(st, dtReal, stepHz) {
           golfFinish(st, 'rest');
           break;
         }
-        if (bExit === 'tip') {
-          // 上がった先端から勢いで転がり出た場合だけ空中へ（自分の勢い）
+        if (bExit === 'liftoff' || bExit === 'tip') {
+          // 橋の減速で浮いた／上がった先端へ出た場合は空中へ。
+          // 速度は回転成分0.25倍・上限付きの縮尺速度で、
+          // 罰地形へ落ちても無罰で向こう岸へ置く印を付ける
+          st.bridgeLaunch = { hingeU: bDyn.hingeU };
           st.bridge = null;
           st.mode = 'air';
-          st.groundH = 0;
-          st.b.v.x = bVv; st.b.v.y = bVy; st.b.v.z = -bVu;
+          st.groundH = bGroundH;
+          st.b.v.x = bVel.vv; st.b.v.y = bVel.vy; st.b.v.z = -bVel.vu;
           continue;
         }
-        st.b.v.x = bVv; st.b.v.y = bVy; st.b.v.z = -bVu;
+        st.b.v.x = bVv; st.b.v.y = bVel.vy; st.b.v.z = -bVel.vu;
         continue;
       }
       var terr2 = golfTerrainAt(hole, uv2.u, uv2.v, st.tide, st.diff, st.dynT0 + st.t);
@@ -17673,12 +17790,13 @@ function golfBallGroundH(ball) {
   var b = ball || S.golfBall;
   // 上面で止まったボールは上面の高さで描く（地面へ瞬間移動しない）
   if (b.h > 0) return b.h;
-  // 跳ね橋の床を転がっているボールは、橋が上がりきっても床面の高さに乗る
-  // （床が上がるのにボールだけ置いていかれない）
+  // 跳ね橋の床を転がっているボールは、橋が上がりきっても床面の高さに乗る。
+  // 橋の勢いで浮いている間は、その高さのまま描く
   for (var i = 0; i < S.golfBridgeRolls.length; i++) {
     var roll = S.golfBridgeRolls[i];
-    if (roll.mode !== 'deck') continue;
+    if (roll.mode !== 'deck' && roll.mode !== 'air') continue;
     if (Math.abs(roll.u - b.u) < 0.01 && Math.abs(roll.v - b.v) < 0.01) {
+      if (roll.mode === 'air') return Math.max(0, roll.y - 0.14);
       var rollDyn = hole.dyn[roll.dyn];
       var rollLift = golfDynState(rollDyn, S.golfDynClock, S.golfDiff).lift;
       return 0.45 + roll.s * Math.sin(rollLift * GOLF_BRIDGE_ANGLE);
@@ -19673,11 +19791,12 @@ function golfRelieveStuck() {
   return moved;
 }
 
-/* 跳ね橋の上に止まったボールは、橋が上がり始めたら床面に乗ったまま
-   傾斜を蝶番側へ転がり、向こう岸で止まる。置いていかれて溶岩には落ちない。
+/* 跳ね橋の上に止まったボールは、橋が上がり始めたらショット中と
+   同じ床の物理で動く: 遠心で先端側へ寄り、減速で浮いて向こう岸寄りへ
+   放り出され、床へ戻るか岸へ着地して止まる。橋の動きで罰地形へ
+   落ちても罰打にせず、向こう岸+1.5mへ置く。
    打つ側は構え・CPUの形跡・結果表示・交代待ちの間、待つ側は相手の
-   飛行中でも転がる。判定は動的時計を1/240秒刻みで進める決定的な処理で、
-   橋の傾斜とボールの位置が常に対応する。 */
+   飛行中でも動く。判定は動的時計を1/240秒刻みで進める決定的な処理。 */
 var GOLF_BRIDGE_ROLL_STEP = 1 / 240;
 function golfBridgeRollFor(owner) {
   for (var i = 0; i < S.golfBridgeRolls.length; i++) {
@@ -19719,7 +19838,8 @@ function golfCheckBridgeRolls() {
     var roll = {
       owner: owner, dyn: sh.bridge, mode: 'deck',
       s: Math.max(0.15, Math.min(dyn.len - 0.1, (dyn.hingeU - ball.u) / cos)),
-      vs: 0, u: ball.u, v: ball.v, vv: 0, vu: 0, spin: 0, done: false
+      vs: 0, u: ball.u, v: ball.v, vv: 0, vu: 0, vy: 0,
+      y: BALL_R + 0.45, spin: 0, done: false
     };
     S.golfBridgeRolls.push(roll);
     golfBridgeRollSync(roll, hole, S.golfDynClock);
@@ -19752,8 +19872,9 @@ function golfUpdateBridgeRolls() {
       if (roll.done) return;
       if (roll.mode === 'deck') {
         var dyn = hole.dyn[roll.dyn];
-        var lift = golfDynState(dyn, t, S.golfDiff).lift;
-        var exit = golfBridgeDeckStep(roll, dyn, lift,
+        var kin = golfBridgeKinematics(dyn, t, S.golfDiff);
+        var lift = kin.lift;
+        var exit = golfBridgeDeckStep(roll, dyn, kin,
           GOLF_BRIDGE_ROLL_STEP);
         roll.spin += -roll.vs * GOLF_BRIDGE_ROLL_STEP / 0.14;
         if (exit === 'hinge' ||
@@ -19764,13 +19885,103 @@ function golfUpdateBridgeRolls() {
             : dyn.hingeU - dyn.len - 0.2;
           roll.vu = golfBridgeExitVu(roll.vs, lift);
           roll.vv *= 0.8;
-        } else if (exit === 'tip') {
-          // 静止からでは起こらないが、先端で止める（溶岩へ落とさない）
-          roll.s = dyn.len - 0.1;
-          roll.vs = 0;
+        } else if (exit === 'liftoff' || exit === 'tip') {
+          // 橋の減速で浮いた／上がった先端へ出た場合は空中へ
+          // （ショット中と同じ縮尺速度）
+          var lv = golfBridgeLiftoffVel(roll, kin);
+          roll.mode = 'air';
+          roll.u = dyn.hingeU - roll.s * Math.cos(kin.theta);
+          roll.y = BALL_R + 0.45 + roll.s * Math.sin(kin.theta);
+          roll.vu = lv.vu; roll.vy = lv.vy; roll.vv = lv.vv;
         } else if (exit === 'rest') {
           roll.done = true;
           ended.push(roll);
+        }
+        golfBridgeRollSync(roll, hole, t);
+      } else if (roll.mode === 'air') {
+        // 浮いた後は重力で落ちる。上がった床へ戻れば床に乗り直し、
+        // 岸へ着地すれば跳ねて転がり、罰地形へ落ちれば無罰で
+        // 向こう岸+1.5mへ置く（ショット中の離脱と同じ扱い）
+        var dynA = hole.dyn[roll.dyn];
+        var kinA = golfBridgeKinematics(dynA, t, S.golfDiff);
+        var prevU2 = roll.u, prevY2 = roll.y;
+        roll.vy -= GRAV * GOLF_BRIDGE_ROLL_STEP;
+        roll.u += roll.vu * GOLF_BRIDGE_ROLL_STEP;
+        roll.v += roll.vv * GOLF_BRIDGE_ROLL_STEP;
+        roll.y += roll.vy * GOLF_BRIDGE_ROLL_STEP;
+        roll.spin += roll.vu * GOLF_BRIDGE_ROLL_STEP / 0.14;
+        var deckHit = false;
+        if (roll.vy < 0 && kinA.lift > GOLF_BRIDGE_UP_LIFT) {
+          var cosA = Math.cos(kinA.theta), sinA = Math.sin(kinA.theta);
+          var sA = (dynA.hingeU - roll.u) / Math.max(0.2, cosA);
+          if (sA >= 0.15 && sA <= dynA.len - 0.1 &&
+              Math.abs(roll.v) <= dynA.halfW - 0.1) {
+            var surfA = 0.45 + sA * sinA;
+            var prevSA = (dynA.hingeU - prevU2) / Math.max(0.2, cosA);
+            var prevSurfA = 0.45 + Math.max(0, prevSA) * sinA;
+            if (prevY2 >= BALL_R + prevSurfA - 0.35 &&
+                roll.y <= BALL_R + surfA + 0.02) {
+              roll.y = BALL_R + surfA;
+              deckHit = true;
+              if (-roll.vy > 5) {
+                // 勢いよく落ちたら床面で跳ねる（ショット中と同じ反射）
+                var vtA = (-roll.vu * cosA + roll.vy * sinA) * 0.7;
+                var deckVnA = Math.max(-GOLF_BRIDGE_VY_CAP,
+                  Math.min(GOLF_BRIDGE_VY_CAP,
+                    GOLF_BRIDGE_LIFTOFF_K * sA * kinA.omega));
+                var vnA = -(roll.vu * sinA + roll.vy * cosA) * 0.32 +
+                  deckVnA;
+                roll.vu = -vtA * cosA + vnA * sinA;
+                roll.vy = vtA * sinA + vnA * cosA;
+                roll.vv *= 0.7;
+              } else {
+                roll.mode = 'deck';
+                roll.s = sA;
+                roll.vs = -roll.vu * cosA + roll.vy * sinA;
+                roll.liftoffCooldown = 0.35;
+                roll.vy = 0;
+              }
+            }
+          }
+        }
+        if (!deckHit && roll.vy < 0) {
+          var terrA = golfTerrainAt(hole, roll.u, roll.v, S.golfTide,
+            S.golfDiff, t);
+          var groundYA = terrA.h || 0;
+          if (roll.y <= BALL_R + groundYA) {
+            if (terrA.type === 'water' || terrA.type === 'ob' ||
+                terrA.type === 'sea' || terrA.type === 'onsen' ||
+                terrA.type === 'lava') {
+              // 橋の動きで落ちた分は罰打にしない
+              roll.mode = 'bank';
+              roll.u = dynA.hingeU + 1.5;
+              roll.v = Math.max(-3, Math.min(3, roll.v));
+              roll.y = BALL_R;
+              roll.vu = 0; roll.vv = 0; roll.vy = 0;
+              roll.done = true;
+              ended.push(roll);
+            } else if (terrA.bridge != null &&
+                       kinA.lift <= GOLF_BRIDGE_UP_LIFT) {
+              // 下りた床へ着地したら床に乗り直す
+              roll.mode = 'deck';
+              roll.s = Math.max(0.15, Math.min(dynA.len - 0.1,
+                dynA.hingeU - roll.u));
+              roll.vs = -roll.vu;
+              roll.liftoffCooldown = 0.35;
+              roll.vy = 0;
+            } else {
+              // 岸へ着地: 地形の跳ね返りで小さく跳ね、やがて転がる
+              var rollDefA = GOLF_ROLL[terrA.type] || GOLF_ROLL.slab;
+              roll.y = BALL_R + groundYA;
+              roll.vy = -roll.vy * rollDefA.bounce;
+              roll.vu *= rollDefA.keep;
+              roll.vv *= rollDefA.keep;
+              if (roll.vy <= 1.4) {
+                roll.mode = 'bank';
+                roll.vy = 0;
+              }
+            }
+          }
         }
         golfBridgeRollSync(roll, hole, t);
       } else {
@@ -26461,6 +26672,9 @@ window.__conversionKick = {
   golfUpdateDynPush: golfUpdateDynPush,
   cpuReact: cpuReact,
   golfBridgeShapeAt: golfBridgeShapeAt,
+  golfBridgeKinematics: golfBridgeKinematics,
+  golfBridgeDeckStep: golfBridgeDeckStep,
+  golfBridgeLiftoffVel: golfBridgeLiftoffVel,
   golfDebugSetBall: function (owner, u, v, prevU, prevV, strokes, h) {
     var pl = S.golfPlayers[owner];
     pl.ball = { u: u, v: v };
