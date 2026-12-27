@@ -525,6 +525,12 @@
   .courseCard .cBest { font-size: 14px; font-weight: 900; color: #ffd34d;
     white-space: nowrap; font-variant-numeric: tabular-nums; }
   .courseCard .cLock { width: 16px; height: 16px; align-self: center; color: #cfe3d4; }
+  .courseCard .cHint { display: block; margin-top: 4px; font-size: 12.5px;
+    font-weight: 700; color: #9fb8a8; }
+  /* 11コース＋ランダムがスマホ1画面に収まるよう一覧だけ詰める */
+  #golfCoursePanel .courseCard { margin-top: 6px; padding: 8px 12px; }
+  #golfCoursePanel .courseCard .cName { font-size: 16px; }
+  #golfCoursePanel .segLabel { margin: 10px 0 5px; }
   /* 長押しの詳細シート */
   #detailPanel { top: calc(50% - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) / 2);
     transform: translate(-50%, -50%); display: none;
@@ -777,7 +783,7 @@
     <button class="modeCard" id="btnTargetMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg><span class="mdName">的あて</span><small>10本・最大30点</small></button>
     <button class="modeCard" id="btnChargeMenu" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg><span class="mdName">チャージ</span><small>かすめれば3点・最大40点</small></button>
     <button class="modeCard" id="btnPracticeMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-3 4 3 4H5"/></svg><span class="mdName">練習</span><small>位置を選んで蹴る</small></button>
-    <button class="modeCard" id="btnGolfMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 21V3"/><path d="M6 3h11l-3.5 4L17 11H6"/><ellipse cx="16" cy="19.5" rx="4.5" ry="1.8"/></svg><span class="mdName">ゴルフ</span><small>10コース×6ホール</small></button>
+    <button class="modeCard" id="btnGolfMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 21V3"/><path d="M6 3h11l-3.5 4L17 11H6"/><ellipse cx="16" cy="19.5" rx="4.5" ry="1.8"/></svg><span class="mdName">ゴルフ</span><small>11コース×6ホール</small></button>
   </div>
 </div>
 
@@ -1068,9 +1074,9 @@ function golfCpuDef(key) {
 }
 // 改修前のコース合計パーと、旧方式（トライ→コンバージョン）の合計パー。
 // 記録の分離・メダル判定にだけ使う（セーブ読み込み時点で必要なため先に置く）
-var GOLF_COURSE_COUNT = 10;
-var GOLF_OLD_COURSE_PARS = [18, 19, 20, 20, 20, 23, 23, 22, 24, 23];
-var GOLF_LEGACY_PARS = [21, 22, 23, 23, 23, 23, 23, 22, 24, 23];
+var GOLF_COURSE_COUNT = 11;
+var GOLF_OLD_COURSE_PARS = [18, 19, 20, 20, 20, 23, 23, 22, 24, 23, 23];
+var GOLF_LEGACY_PARS = [21, 22, 23, 23, 23, 23, 23, 22, 24, 23, 23];
 /* CPUキャラクター8体。強さ3段階はキャラに統合し、選択はキャラだけ。
    差は狙い所・カーブの向きと量・風の補正率・固定装備・フリック形跡の形で作る。
    curveBias=好むカーブ（+右/-左）、curveRange=候補の振れ幅、
@@ -2802,7 +2808,7 @@ function emptyGolfCpuCharStats() {
   var weather = {};
   GOLF_WEATHER_CATS.forEach(function (c) { weather[c] = { w: 0, l: 0, d: 0 }; });
   return { w: 0, l: 0, d: 0,
-           courseBest: [null, null, null, null, null, null, null, null, null, null], weather: weather };
+           courseBest: Array.from({ length: GOLF_COURSE_COUNT }, function () { return null; }), weather: weather };
 }
 function emptyGolfRandom8Stats() {
   // ランダム8ホール対決の記録（通常コース・キャラ別記録とは分離）
@@ -8108,6 +8114,39 @@ robot: pixelSprite(18, 24, function (px, frame) {
   px(0, 20, 3, 2, D); px(15, 20, 3, 2, D);
   px(5, 20, 3, 3, D); px(10, 20, 3, 3, D);                 // 足
 }),
+
+camel: pixelSprite(30, 18, function (px, frame) {
+  var step = frame % 4, bob = step === 1 || step === 3 ? 1 : 0;
+  var B = '#c89a5e', D = '#8a5f30', L = '#e8c49a', R = '#c63a30', K = '#2c2418';
+  px(1, 6 + bob, 2, 7, D); px(0, 12 + bob, 3, 3, D);          // しっぽ
+  px(4, 6 + bob, 17, 6, B); px(6, 11 + bob, 14, 2, L);        // 胴・腹
+  px(9, 3 + bob, 6, 4, B); px(10, 2 + bob, 4, 2, D);          // こぶ
+  px(10, 5 + bob, 5, 3, R); px(11, 5 + bob, 3, 1, '#ffd34d'); // 鞍
+  px(20, 3 + bob, 4, 7, B); px(23, 1 + bob, 6, 4, B);         // 首・頭
+  px(27, 3 + bob, 3, 2, L); px(25, 2 + bob, 1, 1, K);         // 口先・目
+  px(22, 0 + bob, 2, 2, D);                                   // 耳
+  px(6, 12, 3, 5 - (step % 2), B); px(10, 12, 3, 4 + (step % 2), D);
+  px(16, 12, 3, 4 + (step % 2), B); px(19, 12, 3, 5 - (step % 2), D);
+  px(6, 16, 3, 2, D); px(16, 16, 3, 2, D);
+}),
+cactus: pixelSprite(16, 24, function (px, frame) {
+  var G = '#2e8a4e', D = '#1c5c34', L = '#57b877';
+  px(6, 2, 5, 21, G); px(7, 2, 2, 21, L); px(6, 2, 5, 2, L);  // 主幹
+  px(1, 8, 3, 8, G); px(1, 8, 3, 2, L); px(3, 13, 4, 3, G);    // 左腕
+  px(12, 6, 3, 9, G); px(12, 6, 3, 2, L); px(10, 12, 3, 3, G); // 右腕
+  px(8, 0, 2, 2, '#e85a7a');                                  // 花
+  px(5, 22, 7, 2, D);
+}),
+palm: pixelSprite(22, 18, function (px, frame) {
+  var sway = frame % 4 === 1 ? 1 : frame % 4 === 3 ? -1 : 0;
+  var T = '#8a5f30', D = '#6e4520', G = '#2e9e5a', L = '#57c877';
+  px(10, 7, 3, 11, T); px(10, 10, 3, 1, D); px(10, 14, 3, 1, D); // 幹
+  px(0 + sway, 3, 9, 3, G); px(13 + sway, 3, 9, 3, G);           // 葉（左右）
+  px(3 + sway, 0, 7, 3, L); px(12 + sway, 0, 7, 3, L);
+  px(8 + sway, 1, 6, 3, G); px(1 + sway, 6, 6, 2, L);
+  px(15 + sway, 6, 6, 2, L);
+  px(9 + sway, 5, 2, 2, D); px(12 + sway, 5, 2, 2, D);           // 実
+}),
 sign: pixelSprite(16, 20, function (px, frame) {
   var W = '#a8743c', D = '#6e4520', L = '#c89a5e';
   px(7, 4, 2, 16, D);                                      // 柱
@@ -8165,6 +8204,9 @@ var PG_KINDS = {
   torch:     { aspect: 0.25, bbox: [12, 0, 36, 96], canvas: 48, canvasH: 96 },
   snowman:   { aspect: 0.857, bbox: [0, 8, 72, 92], canvas: 72, canvasH: 96 },
   sign:      { aspect: 0.833, bbox: [0, 8, 60, 80], canvas: 64, canvasH: 80 },
+  camel:     { aspect: 1.667, bbox: [0, 0, 120, 72], canvas: 120, canvasH: 72 },
+  cactus:    { aspect: 0.5, bbox: [4, 0, 60, 96], canvas: 64, canvasH: 96 },
+  palm:      { aspect: 1.222, bbox: [0, 0, 88, 72], canvas: 88, canvasH: 72 },
   lighthouse: { aspect: 0.246, bbox: null, canvas: 0, canvasH: 0 }
 };
 var GOLF_HOLES = [
@@ -9767,22 +9809,25 @@ var GOLF_PORT_HOLES = [
       { u: 42, v: -7, h: 1.3, kind: 'barrel' }
     ]
   },
-  { // H6 コンテナ迷路（上を渡る近道／ヤードを回る迂回）
+  { // H6 コンテナ迷路（分岐帯: コンテナ屋根の近道／ヤードの迂回、間は海）
     L: 146, par: 4, wx: -3.6, wz: -0.8, rain: 0, night: 0, cloud: 0.35,
     portCourse: true, goalH: 0,
-    center: [[0, 0], [60, -6], [112, -6], [146, 0]], fairwayW: 26,
-    water: [], mud: [], bunker: [], slope: [],
+    center: [[0, 0], [52, 0], [84, -12], [118, -12], [146, 0]], fairwayW: 26,
+    water: [], mud: [],
+    bunker: [{ u: 56, v: -4, ru: 4.5, rv: 3.6, branchDrop: true }],
+    slope: [],
     land: golfPortLand(146),
     walls: [
-      { u1: 60, u2: 84, v1: 6.7, v2: 9.3, h: 5.2, color: 0xc75146, roof: 0x9c3d34, container: true },
-      { u1: 84, u2: 108, v1: 6.7, v2: 9.3, h: 5.2, color: 0x3f6fb5, roof: 0x30567f, container: true },
-      { u1: 108, u2: 120, v1: 6.7, v2: 9.3, h: 2.6, color: 0xe0a52e, roof: 0xb2811f, container: true },
-      { u1: 60, u2: 84, v1: -1.3, v2: 1.3, h: 2.6, color: 0x3f9e6e, roof: 0x2f7a54, container: true },
-      { u1: 90, u2: 92.6, v1: -14, v2: 2, h: 2.6, color: 0x7a5fb0, roof: 0x5d478a, container: true },
-      { u1: 66, u2: 68.6, v1: 2, v2: 14, h: 2.6, color: 0xe0a52e, roof: 0xb2811f, container: true },
       { u1: 24, u2: 36, v1: 10, v2: 12.6, h: 5.2, color: 0x3f6fb5, roof: 0x30567f, container: true },
+      { u1: 36, u2: 48, v1: -13, v2: -10.4, h: 5.2, color: 0x3f9e6e, roof: 0x2f7a54, container: true },
       { u1: 118, u2: 130, v1: -13, v2: -10.4, h: 2.6, color: 0xc75146, roof: 0x9c3d34, container: true }
     ],
+    branch: { u1: 64, u2: 112, hazard: 'sea', drawHazard: true,
+              shortcutType: 'roof', detourType: 'asphalt',
+              shortcutV: 8, detourV: -12, shortcutHalf: 3.0, detourHalf: 6.5,
+              shortcutH: 5.2, detourH: 0, hazardH: 0,
+              shortcutColor: 0x9c3d34, detourColor: 0x4a5058,
+              drop: { u: 56, v: -4 } },
     dyn: [
       { type: 'vehicle', kind: 'forklift', label: 'フォークリフト', u: 126,
         min: -12, max: 12, period: 6.0, phase0: 0.5, diffTag: 'always' },
@@ -9925,7 +9970,8 @@ var GOLF_SNOW_HOLES = [
     L: 142, par: 4, wx: -4.2, wz: 1.0, rain: 0, night: 0, cloud: 0.4, snow: 0.3,
     snowCourse: true, goalH: 6,
     center: [[0, 0], [64, 8], [108, 4], [142, 0]], fairwayW: 28,
-    water: [], mud: [], bunker: [],
+    water: [], mud: [],
+    bunker: [{ u: 96, v: 8, ru: 4.5, rv: 3.6, branchDrop: true }],
     slope: [{ u1: 84, u2: 108, v1: -13, v2: -1, du: -3, dv: 0 },
             { u1: 64, u2: 108, v1: 1, v2: 15, du: -1.64, dv: 0 }],
     land: [
@@ -9938,6 +9984,15 @@ var GOLF_SNOW_HOLES = [
       { shape: 'rect', u1: -10, u2: 142, v1: -26, v2: 26, type: 'snowfield', h: 0 }
     ],
     walls: [],
+    // 分岐帯: 頂上の氷の近道（先は雪原の受け）／雪原の迂回、間は深雪
+    branch: { u1: 108, u2: 120, hazard: 'ob', drawHazard: true,
+              hazardColor: 0xa9c4de, shortcutColor: 0x8fcbe8,
+              detourColor: 0xf2f6fa,
+              shortcutType: 'ice', detourType: 'snowfield',
+              shortcutV: -7, detourV: 8, shortcutHalf: 3.0, detourHalf: 6.5,
+              shortcutH: 6, detourH: 6, hazardH: 6,
+              shortcutExtendBack: 0, detourExtendBack: 0,
+              drop: { u: 96, v: 8 } },
     dyn: [
       { type: 'chairlift', label: 'リフト', u: 96, pylonV: 17,
         min: -18, max: 18, period: 7.6, phase0: 0.55, diffTag: 'always' },
@@ -9957,6 +10012,192 @@ GOLF_SNOW_HOLES.forEach(function (hole) {
   hole.obstacles.forEach(function (o) { o.r = o.h * PG_KINDS[o.kind].aspect / 2; });
 });
 
+/* コース11「砂漠オアシス」パー23。核はキャリーで運ぶか砂で止めるか。
+   砂面は既存バンカー物理（転がりが死ぬ・次打も弱い）を主面にし、
+   締まった砂道だけフェアウェイ物理で転がる。オアシスは海型で水切り可。
+   新しい物理は無く、既存の風帯・門・分岐帯・斜面の組み替えで作る。 */
+function golfDesertLand(L) {
+  return [
+    { shape: 'rect', u1: -8, u2: L, v1: -5, v2: 5, type: 'fairway', h: 0 },
+    { shape: 'rect', u1: -10, u2: L, v1: -26, v2: 26, type: 'bunker', h: 0 }
+  ];
+}
+var GOLF_DESERT_HOLES = [
+  { // H1 砂丘の入口（砂で止まる感触の導入。ラクダが砂道を横切る）
+    L: 78, par: 3, wx: 2.5, wz: 0.5, rain: 0, night: 0, cloud: 0.2,
+    desertCourse: true, goalH: 0,
+    center: [[0, 0], [78, 0]], fairwayW: 20,
+    water: [], mud: [], bunker: [], slope: [],
+    land: [
+      { shape: 'ellipse', u: 58, v: 13, ru: 7, rv: 5, type: 'sea', h: 0 }
+    ].concat(golfDesertLand(78)),
+    walls: [],
+    dyn: [
+      { type: 'sprite', kind: 'camel', label: 'ラクダ', axis: 'v', u: 42,
+        min: -12, max: 12, period: 5.6, phase0: 0.2, w: 3.6, h: 2.2,
+        halfU: 0.75, halfV: 1.8, soft: true, diffTag: 'always' }
+    ],
+    flagSpots: [[2, -9], [42, 11], [78, -15], [78, 15]],
+    obstacles: [
+      { u: 24, v: -9, h: 2.6, kind: 'cactus' }, { u: 62, v: 8, h: 5.5, kind: 'palm' },
+      { u: 14, v: 9, h: 1.9, kind: 'sign' }, { u: 52, v: -8, h: 1.4, kind: 'crate' },
+      { u: 68, v: -7, h: 2.2, kind: 'bag' }
+    ]
+  },
+  { // H2 オアシス（水切りで越える近道／砂道を回る迂回）
+    L: 104, par: 4, wx: -3.0, wz: 0.7, rain: 0, night: 0, cloud: 0.25,
+    desertCourse: true, goalH: 0,
+    center: [[0, 0], [34, 0], [52, 13], [72, 13], [104, 0]], fairwayW: 22,
+    water: [], mud: [], bunker: [], slope: [],
+    land: [
+      { shape: 'ellipse', u: 52, v: -6, ru: 14, rv: 10, type: 'sea', h: 0 },
+      { shape: 'rect', u1: 34, u2: 72, v1: 9, v2: 17, type: 'fairway', h: 0 }
+    ].concat(golfDesertLand(104)),
+    walls: [],
+    dyn: [
+      { type: 'sprite', kind: 'camel', label: 'ラクダ', axis: 'v', u: 86,
+        min: -12, max: 12, period: 5.8, phase0: 0.45, w: 3.6, h: 2.2,
+        halfU: 0.75, halfV: 1.8, soft: true, diffTag: 'always' }
+    ],
+    flagSpots: [[2, -9], [52, 19], [104, -15], [104, 15]],
+    obstacles: [
+      { u: 40, v: 8, h: 5.5, kind: 'palm' }, { u: 66, v: -13, h: 5.5, kind: 'palm' },
+      { u: 18, v: -9, h: 2.6, kind: 'cactus' }, { u: 76, v: 8, h: 1.3, kind: 'barrel' },
+      { u: 94, v: -7, h: 2.2, kind: 'bag' }
+    ]
+  },
+  { // H3 砂嵐の帯（高い弾道だけ横風。低い弾道は無風で通る）
+    L: 58, par: 2, wx: 1.5, wz: 0, rain: 0, night: 0, cloud: 0.45,
+    desertCourse: true, goalH: 0,
+    center: [[0, 0], [58, 0]], fairwayW: 18,
+    water: [], mud: [], bunker: [], slope: [],
+    land: [
+      { shape: 'rect', u1: -8, u2: 58, v1: -4, v2: 4, type: 'fairway', h: 0 },
+      { shape: 'rect', u1: -10, u2: 58, v1: -26, v2: 26, type: 'bunker', h: 0 }
+    ],
+    walls: [],
+    windBands: [{ y1: 0, y2: 6, du: 0, dv: 0 }, { y1: 6, y2: 99, du: 0, dv: 6 }],
+    flagWinds: [0, 1, 1, 1],
+    dyn: [
+      { type: 'sprite', kind: 'camel', label: 'ラクダ', axis: 'v', u: 30,
+        min: -11, max: 11, period: 5.4, phase0: 0.35, w: 3.6, h: 2.2,
+        halfU: 0.75, halfV: 1.8, soft: true, diffTag: 'easyRemove' }
+    ],
+    flagSpots: [[2, -8], [30, 10], [58, -14], [58, 14]],
+    obstacles: [
+      { u: 18, v: -8, h: 2.6, kind: 'cactus' }, { u: 44, v: 8, h: 2.6, kind: 'cactus' },
+      { u: 10, v: 9, h: 1.9, kind: 'sign' }, { u: 38, v: -7, h: 1.4, kind: 'crate' },
+      { u: 50, v: -6, h: 2.2, kind: 'bag' }
+    ]
+  },
+  { // H4 遺跡の門（開く門を通すか、砂丘を回るか）
+    L: 118, par: 4, wx: -3.4, wz: -0.6, rain: 0, night: 0, cloud: 0.3,
+    desertCourse: true, goalH: 0,
+    center: [[0, 0], [118, 0]], fairwayW: 22,
+    water: [], mud: [], bunker: [], slope: [],
+    land: [
+      { shape: 'rect', u1: 48, u2: 70, v1: 16, v2: 25, type: 'steps', h1: 0, h2: 2 },
+      { shape: 'rect', u1: 70, u2: 88, v1: 16, v2: 25, type: 'bunker', h: 2 },
+      { shape: 'rect', u1: 88, u2: 104, v1: 16, v2: 25, type: 'steps', h1: 2, h2: 0 },
+      { shape: 'rect', u1: 48, u2: 70, v1: -25, v2: -16, type: 'steps', h1: 0, h2: 2 },
+      { shape: 'rect', u1: 70, u2: 88, v1: -25, v2: -16, type: 'bunker', h: 2 },
+      { shape: 'rect', u1: 88, u2: 104, v1: -25, v2: -16, type: 'steps', h1: 2, h2: 0 }
+    ].concat(golfDesertLand(118)),
+    walls: [
+      { u1: 54, u2: 64, v1: 7, v2: 15, h: 4.5, color: 0xc8a878, roof: 0xa8885a },
+      { u1: 54, u2: 64, v1: -15, v2: -7, h: 4.5, color: 0xc8a878, roof: 0xa8885a }
+    ],
+    dyn: [
+      { type: 'gate', label: '遺跡の門', u: 59, vCenter: 0, minHalf: 2, maxHalf: 7,
+        period: 5.8, h: 4.2, thick: 1.1, phase0: 0.25, style: 'ruin',
+        diffTag: 'always' },
+      { type: 'sprite', kind: 'camel', label: 'ラクダ', axis: 'v', u: 92,
+        min: -12, max: 12, period: 5.8, phase0: 0.6, w: 3.6, h: 2.2,
+        halfU: 0.75, halfV: 1.8, soft: true, diffTag: 'easyRemove' }
+    ],
+    flagSpots: [[2, -9], [59, 18], [118, -15], [118, 15]],
+    obstacles: [
+      { u: 34, v: -9, h: 2.6, kind: 'cactus' }, { u: 82, v: 9, h: 2.6, kind: 'cactus' },
+      { u: 16, v: 9, h: 1.9, kind: 'sign' }, { u: 72, v: -8, h: 1.4, kind: 'crate' },
+      { u: 106, v: 7, h: 2.2, kind: 'bag' }
+    ]
+  },
+  { // H5 砂丘の尾根（尾根の下りで転がりが伸びる。外すと砂で即停止）
+    L: 128, par: 5, wx: 3.8, wz: 0.8, rain: 0, night: 0, cloud: 0.25,
+    desertCourse: true, goalH: 1,
+    center: [[0, 0], [128, 0]], fairwayW: 22,
+    water: [], mud: [], bunker: [],
+    slope: [{ u1: 64, u2: 84, v1: -6, v2: 6, du: 2.5, dv: 0 }],
+    land: [
+      { shape: 'rect', u1: 84, u2: 108, v1: -7, v2: 7, type: 'crest', h1: 5, h2: 1 },
+      { shape: 'rect', u1: 64, u2: 84, v1: -6, v2: 6, type: 'fairway', h: 5 },
+      { shape: 'rect', u1: 44, u2: 64, v1: -7, v2: 7, type: 'steps', h1: 0, h2: 5 },
+      { shape: 'rect', u1: 44, u2: 108, v1: 7, v2: 26, type: 'bunker', h: 3 },
+      { shape: 'rect', u1: 44, u2: 108, v1: -26, v2: -7, type: 'bunker', h: 3 },
+      { shape: 'rect', u1: 108, u2: 128, v1: -12, v2: 12, type: 'fairway', h: 1 }
+    ].concat(golfDesertLand(128)),
+    walls: [],
+    dyn: [
+      { type: 'sprite', kind: 'camel', label: 'ラクダ',
+        loop: [[66, 10], [80, 10], [80, 17], [66, 17]],
+        period: 6.0, phase0: 0.15, w: 3.6, h: 2.2, halfU: 0.75, halfV: 1.8,
+        soft: true, diffTag: 'easyRemove' },
+      { type: 'sprite', kind: 'camel', label: 'ラクダ', axis: 'v', u: 116,
+        min: -10, max: 10, period: 5.8, phase0: 0.5, w: 3.6, h: 2.2,
+        halfU: 0.75, halfV: 1.8, soft: true, diffTag: 'always' }
+    ],
+    flagSpots: [[2, -9], [74, 12], [128, -15], [128, 15]],
+    obstacles: [
+      { u: 30, v: -9, h: 2.6, kind: 'cactus' }, { u: 74, v: 9, h: 2.6, kind: 'cactus' },
+      { u: 16, v: 9, h: 1.9, kind: 'sign' }, { u: 96, v: -10, h: 1.6, kind: 'rock' },
+      { u: 118, v: 8, h: 2.2, kind: 'bag' }
+    ]
+  },
+  { // H6 オアシスの分岐（細い砂道の近道／広い砂道の迂回、間はオアシス）
+    L: 172, par: 5, wx: -4.0, wz: -0.8, rain: 0, night: 0, cloud: 0.3,
+    desertCourse: true, goalH: 0,
+    center: [[0, 0], [70, 0], [104, 13], [140, 13], [172, 0]], fairwayW: 24,
+    water: [], mud: [],
+    bunker: [{ u: 88, v: 3, ru: 4.5, rv: 3.6, branchDrop: true }],
+    slope: [],
+    land: [
+      { shape: 'rect', u1: 58, u2: 150, v1: -11, v2: -5, type: 'fairway', h: 0 },
+      { shape: 'rect', u1: 64, u2: 156, v1: 7, v2: 19, type: 'fairway', h: 0 },
+      { shape: 'rect', u1: 96, u2: 128, v1: -26, v2: 26, type: 'sea', h: 0 }
+    ].concat(golfDesertLand(172)),
+    walls: [],
+    branch: { u1: 96, u2: 128, hazard: 'sea', drawHazard: true,
+              shortcutType: 'fairway', detourType: 'fairway',
+              shortcutV: -8, detourV: 13, shortcutHalf: 3.0, detourHalf: 6.5,
+              shortcutH: 0, detourH: 0, hazardH: 0,
+              shortcutColor: 0xd8b878, detourColor: 0xc8a868,
+              drop: { u: 88, v: 3 } },
+    dyn: [
+      { type: 'sprite', kind: 'camel', label: 'ラクダ', axis: 'v', u: 76,
+        min: -14, max: 14, period: 6.0, phase0: 0.3, w: 3.6, h: 2.2,
+        halfU: 0.75, halfV: 1.8, soft: true, diffTag: 'always' },
+      { type: 'sprite', kind: 'camel', label: 'ラクダ',
+        loop: [[146, 8], [158, 8], [158, 16], [146, 16]],
+        period: 6.0, phase0: 0.55, w: 3.6, h: 2.2, halfU: 0.75, halfV: 1.8,
+        soft: true, diffTag: 'easyRemove' }
+    ],
+    flagSpots: [[2, -9], [112, 20], [172, -15], [172, 15]],
+    obstacles: [
+      { u: 92, v: -16, h: 5.5, kind: 'palm' }, { u: 132, v: -16, h: 5.5, kind: 'palm' },
+      { u: 30, v: -9, h: 2.6, kind: 'cactus' }, { u: 84, v: 16, h: 1.3, kind: 'barrel' },
+      { u: 160, v: -7, h: 2.2, kind: 'bag' }
+    ]
+  }
+];
+GOLF_DESERT_HOLES.forEach(function (hole) {
+  hole.obstacles.forEach(function (o) { o.r = o.h * PG_KINDS[o.kind].aspect / 2; });
+  var roofs = (hole.walls || []).filter(function (w) { return w.h >= 2; }).map(function (w) {
+    return { shape: 'rect', u1: w.u1, u2: w.u2, v1: w.v1, v2: w.v2,
+             type: 'roof', h: (w.baseH || 0) + w.h };
+  });
+  hole.land = roofs.concat(hole.land);
+});
+
 var GOLF_COURSES = [
   { name: '入門', short: '入門', holes: GOLF_HOLES, spec: 'H2 下り斜面・H6 近道／迂回' },
   { name: '離島・海', short: '離島', holes: GOLF_SEA_HOLES, spec: 'H5 潮流・H6 近道／迂回' },
@@ -9966,8 +10207,9 @@ var GOLF_COURSES = [
   { name: '渓谷ダム・吊り橋', short: '渓谷', holes: GOLF_VALLEY_HOLES, spec: 'H2 吊り橋・H3 滝の水幕・H6 近道／迂回' },
   { name: '風車牧場', short: '風車', holes: GOLF_FARM_HOLES, spec: 'H1 風車・運河・H5 近道／迂回' },
   { name: '地下鉱山・坑道', short: '鉱山', holes: GOLF_MINE_HOLES, spec: 'H1 トロッコレール・H3 昇降機・H6 近道／迂回' },
-  { name: '港コンテナヤード', short: '港', holes: GOLF_PORT_HOLES, spec: 'H2 フォークリフト・H3 クレーン・H6 コンテナ迷路' },
-  { name: '雪のゲレンデ', short: 'ゲレンデ', holes: GOLF_SNOW_HOLES, spec: 'H2 凍った池・H3 リフト・H6 ゲレンデ頂上' }
+  { name: '港コンテナヤード', short: '港', holes: GOLF_PORT_HOLES, spec: 'H2 フォークリフト・H3 クレーン・H6 屋根の近道／迂回' },
+  { name: '雪のゲレンデ', short: 'ゲレンデ', holes: GOLF_SNOW_HOLES, spec: 'H2 凍った池・H3 リフト・H6 ゲレンデ頂上' },
+  { name: '砂漠オアシス', short: '砂漠', holes: GOLF_DESERT_HOLES, spec: 'H2 オアシス・H3 砂嵐・H6 近道／迂回' }
 ];
 /* 改修後のパー: 各コースにパー2を1つ、最終ホールにパー5〜6の長ホールを1つ。
    合計は入門22／離島・海24／町・温泉街23／魔王城22／山城24。
@@ -9982,7 +10224,8 @@ var GOLF_PARS = [
   [3, 2, 5, 4, 6, 3],
   [3, 5, 2, 4, 3, 5],
   [3, 4, 4, 5, 4, 4],
-  [3, 4, 3, 4, 5, 4]
+  [3, 4, 3, 4, 5, 4],
+  [3, 4, 2, 4, 5, 5]
 ];
 // オブジェクトの難易度タグ: always=常設 / easyRemove=やさしいで除去 /
 // hardAdd=むずかしいで追加。コースデータは複製せずタグで増減する。
@@ -9999,7 +10242,8 @@ var GOLF_EASY_REMOVE_IDX = [
   [4, 3, 4, 4, 4, 3],
   [4, 4, 4, 4, 4, 4],
   [3, 3, 3, 3, 3, 3],
-  [4, 4, 4, 4, 4, 4]
+  [4, 4, 4, 4, 4, 4],
+  [3, 3, 3, 3, 3, 3]
 ];
 var GOLF_HARD_ADD = [
   [{ u: 57, v: 7, h: 1.7, kind: 'haybale' }, { u: 92, v: 6, h: 2.2, kind: 'bag' },
@@ -10028,10 +10272,13 @@ var GOLF_HARD_ADD = [
    { u: 74, v: 8, h: 1.3, kind: 'barrel' }, { u: 136, v: -8, h: 1.3, kind: 'barrel' }],
   [{ u: 62, v: -6, h: 1.3, kind: 'barrel' }, { u: 88, v: -6, h: 1.4, kind: 'crate' },
    { u: 100, v: 6, h: 1.3, kind: 'barrel' }, { u: 110, v: 6, h: 1.4, kind: 'crate' },
-   { u: 96, v: 6, h: 1.3, kind: 'barrel' }, { u: 116, v: 6, h: 1.4, kind: 'crate' }],
+   { u: 96, v: 6, h: 1.3, kind: 'barrel' }, { u: 116, v: -6, h: 1.4, kind: 'crate' }],
   [{ u: 58, v: -6, h: 2.4, kind: 'snowman' }, { u: 84, v: 8, h: 1.6, kind: 'rock' },
    { u: 94, v: 6, h: 2.4, kind: 'snowman' }, { u: 108, v: -6, h: 1.6, kind: 'rock' },
-   { u: 100, v: -7, h: 2.4, kind: 'snowman' }, { u: 118, v: 9, h: 1.6, kind: 'rock' }]
+   { u: 100, v: -7, h: 2.4, kind: 'snowman' }, { u: 118, v: 9, h: 1.6, kind: 'rock' }],
+  [{ u: 58, v: -6, h: 2.6, kind: 'cactus' }, { u: 84, v: 6, h: 2.6, kind: 'cactus' },
+   { u: 44, v: 6, h: 1.6, kind: 'rock' }, { u: 96, v: -6, h: 2.6, kind: 'cactus' },
+   { u: 104, v: 6, h: 1.6, kind: 'rock' }, { u: 146, v: -6, h: 2.6, kind: 'cactus' }]
 ];
 /* 追加オブジェクト・ギミック（全コース全ホール）。
    固定は各ホール3つ（常設／やさしいで除去／むずかしいで追加を1つずつ）。
@@ -10351,6 +10598,10 @@ var GOLF_EXTRA_OBJECTS = [
   [ // 雪のゲレンデ
     { obstacles: [], dyn: [] }, { obstacles: [], dyn: [] },
     { obstacles: [], dyn: [] }, { obstacles: [], dyn: [] },
+    { obstacles: [], dyn: [] }, { obstacles: [], dyn: [] }],
+  [ // 砂漠オアシス（オブジェクトはホール定義に含む）
+    { obstacles: [], dyn: [] }, { obstacles: [], dyn: [] },
+    { obstacles: [], dyn: [] }, { obstacles: [], dyn: [] },
     { obstacles: [], dyn: [] }, { obstacles: [], dyn: [] }]
 ];
 GOLF_EXTRA_OBJECTS.forEach(function (courseExtra, ci) {
@@ -10630,21 +10881,33 @@ function golfCourseStats(ci) { return S.stats.golf.courses[ci]; }
 function golfDiffStats(ci, diffKey) {
   return golfCourseStats(ci).byDiff[golfDiffDef(diffKey || S.golfDiff).key];
 }
-// 解放条件は前コースの完走（旧方式・どの難易度でもよい）
-function golfCourseUnlocked(ci) {
-  if (ci === 0) return true;
-  var prev = golfCourseStats(ci - 1);
-  if (prev.legacy.best !== null || prev.cpuCleared) return true;
+// 完走済みか（旧方式・どの難易度・装備でもよい）
+function golfCourseCleared(ci) {
+  var cs = golfCourseStats(ci);
+  if (!cs) return false;
+  if (cs.legacy.best !== null || cs.cpuCleared) return true;
   if (GOLF_DIFFS.some(function (d) {
-    return prev.byDiff[d.key].best !== null ||
-           prev.randomByDiff[d.key].best !== null ||
-           prev.prevCourse.byDiff[d.key].best !== null ||
-           prev.prevCourse.randomByDiff[d.key].best !== null;
+    return cs.byDiff[d.key].best !== null ||
+           cs.randomByDiff[d.key].best !== null ||
+           cs.prevCourse.byDiff[d.key].best !== null ||
+           cs.prevCourse.randomByDiff[d.key].best !== null;
   })) return true;
   return GOLF_EQUIPS.slice(1).some(function (eq) {
-    return prev.equipRecords[eq.key].best !== null ||
-           prev.prevCourse.equipRecords[eq.key].best !== null;
+    return cs.equipRecords[eq.key].best !== null ||
+           cs.prevCourse.equipRecords[eq.key].best !== null;
   });
+}
+// 解放条件は前コースの完走。末尾の砂漠オアシスだけ特例で、
+// 雪のゲレンデ完走または任意6コース完走で開く（到達を遠くしない）
+function golfCourseUnlocked(ci) {
+  if (ci === 0) return true;
+  if (ci === GOLF_COURSE_COUNT - 1) {
+    if (golfCourseCleared(ci - 1)) return true;
+    var cleared = 0;
+    for (var i = 0; i < ci; i++) if (golfCourseCleared(i)) cleared++;
+    return cleared >= 6;
+  }
+  return golfCourseCleared(ci - 1);
 }
 // メダル: 金=パー以下、銀=+3以内、銅=完走（難易度ごとに分離、パーは共通）
 function golfMedal(ci, diffKey) {
@@ -10723,7 +10986,17 @@ function golfLieForBall(hole, ball, tide, diffKey, dynT) {
 }
 function golfHeightCourse(hole) {
   return !!(hole && (hole.yamaCourse || hole.valleyCourse || hole.mineCourse ||
-                    hole.snowCourse));
+                    hole.snowCourse || hole.desertCourse));
+}
+function golfTerrainLabel(hole, type) {
+  if (hole && hole.desertCourse) {
+    if (type === 'bunker') return '砂地';
+    if (type === 'fairway') return '締まった砂道';
+    if (type === 'sea') return 'オアシス';
+    if (type === 'steps') return '砂丘の斜面';
+    if (type === 'crest') return '尾根の下り';
+  }
+  return GOLF_TERRAIN_LABEL[type] || type;
 }
 function golfHoleRef(idx) {
   if (S.golfRandom8 && S.golfHoleList && S.golfHoleList[idx]) {
@@ -10942,11 +11215,13 @@ function golfTerrainAt(hole, u, v, tide, diffKey, dynT) {
     var br = hole.branch;
     var scHalf = br.shortcutHalf *
       (diffKey === 'easy' ? 1.3 : diffKey === 'hard' ? 0.75 : 1);
-    if (u >= br.u1 - 6 && u <= br.u2 + 12 &&
+    if (u >= br.u1 - (br.shortcutExtendBack == null ? 6 : br.shortcutExtendBack) &&
+        u <= br.u2 + 12 &&
         Math.abs(v - br.shortcutV) <= scHalf) {
       return { type: br.shortcutType, slope: slope, h: br.shortcutH };
     }
-    if (u >= br.u1 - 10 && u <= br.u2 + 10 &&
+    if (u >= br.u1 - (br.detourExtendBack == null ? 10 : br.detourExtendBack) &&
+        u <= br.u2 + 10 &&
         Math.abs(v - br.detourV) <= br.detourHalf) {
       return { type: br.detourType, slope: slope, h: br.detourH };
     }
@@ -10957,7 +11232,7 @@ function golfTerrainAt(hole, u, v, tide, diffKey, dynT) {
   if (hole.land) {
     if ((hole.townCourse || hole.yamaCourse || hole.valleyCourse ||
          hole.farmCourse || hole.mineCourse || hole.portCourse ||
-         hole.snowCourse) &&
+         hole.snowCourse || hole.desertCourse) &&
         (u < -10 || Math.abs(v) > 28)) return { type: 'ob', slope: null, h: 0 };
     // 船の甲板は石畳扱いで乗れる（dynT がある時だけ船の現在位置で判定）
     if (dynT != null && hole.dyn) {
@@ -11025,6 +11300,7 @@ function golfTerrainAt(hole, u, v, tide, diffKey, dynT) {
     if (landTerr) return landTerr;
     if (hole.portCourse) return { type: 'asphalt', slope: null, h: 0 };
     if (hole.snowCourse) return { type: 'snowfield', slope: null, h: 0 };
+    if (hole.desertCourse) return { type: 'bunker', slope: null, h: 0 };
     return { type: hole.seaCourse ? 'sea' : hole.castleCourse ? 'lava'
              : hole.valleyCourse ? 'water' : 'ob',
              slope: null, h: 0 };
@@ -15143,6 +15419,79 @@ function buildGolfSnowBase(hole) {
     new THREE.MeshStandardMaterial({ color: 0x7ec8f2, roughness: 0.9 }),
     sideMat);
 }
+
+/* 砂漠オアシス: 砂面は淡い砂色、締まった砂道は濃い土色、オアシスは青。
+   境界の色分けがそのまま地形判定（砂=止まる／砂道=転がる／水=罰）。 */
+function golfDesertTexture(kind) {
+  var c = document.createElement('canvas'); c.width = c.height = 128;
+  var g = c.getContext('2d');
+  if (kind === 'packed') {
+    g.fillStyle = '#c8a868'; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = 'rgba(120,88,44,.35)';
+    for (var i = 0; i < 200; i++) g.fillRect((i * 37) % 128, (i * 53) % 128, 4, 2);
+    g.fillStyle = 'rgba(90,64,32,.28)';
+    g.fillRect(18, 0, 7, 128); g.fillRect(103, 0, 7, 128);   // 車輪の跡
+  } else if (kind === 'stone') {
+    g.fillStyle = '#b89a6e'; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = 'rgba(90,70,44,.55)'; g.lineWidth = 3;
+    for (var y = 0; y <= 128; y += 32) {
+      g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke();
+      g.beginPath(); g.moveTo((y / 32 % 2) * 64, y);
+      g.lineTo((y / 32 % 2) * 64, y + 32); g.stroke();
+    }
+  } else {
+    g.fillStyle = '#ecd9a8'; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = 'rgba(190,150,84,.35)';
+    for (var k = 0; k < 260; k++) g.fillRect((k * 41) % 128, (k * 59) % 128, 3, 2);
+    g.strokeStyle = 'rgba(205,168,102,.6)'; g.lineWidth = 3;
+    for (var w = 0; w < 5; w++) {   // 風紋
+      g.beginPath();
+      g.moveTo(0, 14 + w * 26);
+      g.quadraticCurveTo(64, 2 + w * 26, 128, 14 + w * 26);
+      g.stroke();
+    }
+  }
+  var tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.NearestFilter;
+  return tex;
+}
+function buildGolfDesertBase(hole) {
+  var sandTex = golfDesertTexture('sand'); sandTex.repeat.set(10, 10);
+  var packedTex = golfDesertTexture('packed'); packedTex.repeat.set(3, 10);
+  var stoneTex = golfDesertTexture('stone'); stoneTex.repeat.set(4, 4);
+  var mats = {
+    bunker: new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1 }),
+    fairway: new THREE.MeshStandardMaterial({ map: packedTex, roughness: 1 }),
+    crest: new THREE.MeshStandardMaterial({ map: packedTex, roughness: 1,
+      emissive: 0x8a6a34, emissiveIntensity: 0.18 }),
+    steps: new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1,
+      color: 0xe0c088 }),
+    stone: new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 1 }),
+    sea: new THREE.MeshStandardMaterial({ color: 0x1d8ab5, roughness: 0.25,
+      transparent: true, opacity: 0.95, emissive: 0x0a3a4a,
+      emissiveIntensity: 0.35 })
+  };
+  var sideMat = new THREE.MeshStandardMaterial({
+    color: 0xd8b878, roughness: 1, emissive: 0xd8b878, emissiveIntensity: 0.06 });
+  golfPlane(hole, hole.L / 2, 0, 110, hole.L + 84,
+    new THREE.MeshStandardMaterial({ color: 0xe6d096, roughness: 1 }), 0.006);
+  for (var i = hole.land.length - 1; i >= 0; i--) {
+    var sh = hole.land[i];
+    if (sh.type === 'roof') continue;   // 遺跡の壁として描く
+    var topMat = mats[sh.type] || mats.bunker;
+    if (sh.h1 != null) {
+      golfRampMesh(hole, sh, topMat, sideMat);
+      continue;
+    }
+    golfLandBox(hole, sh, topMat, sideMat, (hole.land.length - i) * 0.006);
+  }
+  golfDrawWalls(hole, false);
+  golfGoalTeeBase(hole,
+    new THREE.MeshStandardMaterial({ color: 0x2e9e7a, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ map: packedTex, roughness: 1 }),
+    sideMat);
+}
 function buildGolfDynVis(hole) {
   golfDynFor(hole, S.golfDiff).forEach(function (dyn) {
     if (dyn.type === 'cross') {
@@ -15204,7 +15553,8 @@ function buildGolfDynVis(hole) {
       var panels = [-1, 1].map(function () {
         var panel = new THREE.Mesh(new THREE.BoxGeometry(1, dyn.h, dyn.thick),
           new THREE.MeshStandardMaterial({
-            color: dyn.style === 'wood' ? 0x8a5a34 : 0xd4762a, roughness: 0.8 }));
+            color: dyn.style === 'wood' ? 0x8a5a34
+              : dyn.style === 'ruin' ? 0xc8a878 : 0xd4762a, roughness: 0.8 }));
         panel.castShadow = true;
         var barTop = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, dyn.thick + 0.15),
           new THREE.MeshStandardMaterial({ color: 0x232a35, roughness: 0.8 }));
@@ -15905,6 +16255,8 @@ function buildGolfHole(hole) {
     buildGolfPortBase(hole);
   } else if (hole.snowCourse) {
     buildGolfSnowBase(hole);
+  } else if (hole.desertCourse) {
+    buildGolfDesertBase(hole);
   } else {
     // ラフ（全体）とゴールエリア（横はバンカー）
     golfPlane(hole, hole.L / 2, 0, 56, hole.L + 24, roughMat, 0.01);
@@ -15972,7 +16324,9 @@ function buildGolfHole(hole) {
     var hazardColors = { water: 0x2a6fd4, sea: 0x1d5fae,
                          onsen: 0x3fc1c9, lava: 0xcf5416, ob: 0x1a1410 };
     var stripColors = { fairway: 0x3f9e42, stone: 0x9a958c, slab: 0x6f6884,
-                        rail: 0x55483a, flow: 0x7fd4e8 };
+                        rail: 0x55483a, flow: 0x7fd4e8, roof: 0x9c3d34,
+                        asphalt: 0x4a5058, ice: 0xa8dcf2, snowfield: 0xf4f8fc,
+                        bunker: 0xe3d29b, sea: 0x1d5fae };
     function branchPlane(u1, u2, v, half, color, h, opacity, layer) {
       // 地形判定では分岐帯が下の land より優先するので、描画の深度も
       // land 面（golfGroundMat で最大 -150 程度）より強く手前に寄せる。
@@ -15996,8 +16350,9 @@ function buildGolfHole(hole) {
     // 海の帯は周りも海なので罰地形の面は描かない（矩形の継ぎ目が
     // 見えるだけになる）。水路は素の海面、近道・迂回は砂浜の縁を
     // 付けた土手島として描く
-    if (br.hazard !== 'sea') {
-      branchPlane(br.u1, br.u2, 0, 27, hazardColors[br.hazard],
+    if (br.hazard !== 'sea' || br.drawHazard) {
+      branchPlane(br.u1, br.u2, 0, 27,
+        br.hazardColor != null ? br.hazardColor : hazardColors[br.hazard],
         br.hazardH, 0.96, 3);
     }
     var scHalfVis = br.shortcutHalf *
@@ -16008,10 +16363,14 @@ function buildGolfHole(hole) {
       branchPlane(br.u1 - 11.1, br.u2 + 11.1, br.detourV,
         br.detourHalf + 1.1, 0xe3d29b, 0, null, 3.5);
     }
-    branchPlane(br.u1 - 6, br.u2 + 12, br.shortcutV, scHalfVis,
-      stripColors[br.shortcutType], br.shortcutH, null, 5);
-    branchPlane(br.u1 - 10, br.u2 + 10, br.detourV, br.detourHalf,
-      stripColors[br.detourType], br.detourH, null, 4);
+    var scBack = br.shortcutExtendBack == null ? 6 : br.shortcutExtendBack;
+    var dtBack = br.detourExtendBack == null ? 10 : br.detourExtendBack;
+    branchPlane(br.u1 - scBack, br.u2 + 12, br.shortcutV, scHalfVis,
+      br.shortcutColor != null ? br.shortcutColor
+        : stripColors[br.shortcutType], br.shortcutH, null, 5);
+    branchPlane(br.u1 - dtBack, br.u2 + 10, br.detourV, br.detourHalf,
+      br.detourColor != null ? br.detourColor
+        : stripColors[br.detourType], br.detourH, null, 4);
     // 近道の縁と進行方向の山形（帯の面より手前に描く）
     var edgeMat = new THREE.MeshBasicMaterial({ color: 0xffd34d,
       polygonOffset: true, polygonOffsetFactor: -8,
@@ -16154,7 +16513,7 @@ function buildGolfHole(hole) {
   // 傾斜（矢印で下り方向を示す。町では石畳の上に矢印だけ）
   hole.slope.forEach(function (s) {
     if (!hole.townCourse && !hole.valleyCourse && !hole.mineCourse &&
-        !hole.snowCourse) {
+        !hole.snowCourse && !hole.desertCourse) {
       golfPlane(hole, (s.u1 + s.u2) / 2, (s.v1 + s.v2) / 2, s.v2 - s.v1, s.u2 - s.u1,
         new THREE.MeshStandardMaterial({ color: 0x86b83e, roughness: 1, transparent: true, opacity: 0.55 }), 0.07);
     }
@@ -16187,7 +16546,8 @@ function buildGolfHole(hole) {
   golfBunkersFor(hole, S.golfDiff).forEach(function (e) {
     golfEllipse(hole, e, new THREE.MeshStandardMaterial({
       color: hole.castleCourse ? 0x6e6880 : hole.mineCourse ? 0x8a7a66
-        : hole.snowCourse ? 0xbdd4e8 : 0xe3d29b, roughness: 1 }),
+        : hole.snowCourse ? 0xbdd4e8 : hole.desertCourse ? 0xd9b878
+        : 0xe3d29b, roughness: 1 }),
       (golfTerrainAt(hole, e.u, e.v, 0, S.golfDiff).h || 0) + 0.085);
   });
   // 障害物: ドット絵（常にカメラを向く）＋判定半径ちょうどの影の円
@@ -17110,7 +17470,7 @@ function golfCourseBestAny(ci) {
   if (best === null) best = cs.legacy.best;
   return best;
 }
-function golfCourseCard(name, parTxt, best, locked, onClick) {
+function golfCourseCard(name, parTxt, best, locked, onClick, hint) {
   var card = document.createElement('button');
   card.type = 'button';
   card.className = 'courseCard';
@@ -17138,6 +17498,12 @@ function golfCourseCard(name, parTxt, best, locked, onClick) {
   bst.textContent = 'ベスト ' + (best === null ? '―' : best + '打');
   row.appendChild(bst);
   card.appendChild(row);
+  if (hint) {
+    var hintEl = document.createElement('span');
+    hintEl.className = 'cHint';
+    hintEl.textContent = hint;
+    card.appendChild(hintEl);
+  }
   card.addEventListener('click', function () {
     this.blur(); audio(); onClick();
   });
@@ -17163,7 +17529,9 @@ function openGolfCoursePanel() {
   GOLF_COURSES.forEach(function (course, ci) {
     list.appendChild(golfCourseCard(course.name,
       'パー' + golfCoursePar(ci), golfCourseBestAny(ci),
-      !golfCourseUnlocked(ci), function () { openGolfSetup(ci); }));
+      !golfCourseUnlocked(ci), function () { openGolfSetup(ci); },
+      ci === GOLF_COURSE_COUNT - 1 && !golfCourseUnlocked(ci)
+        ? '雪のゲレンデ完走か、任意6コース完走で解放' : null));
   });
   list.appendChild(golfCourseCard('ランダム8ホール', '8ホール',
     S.stats.golf.random8.best, false, function () {
@@ -18732,7 +19100,8 @@ function golfFinishShot() {
              st.outcome === 'lava') {
     S.golfStrokes += 1;   // 罰打（温泉プールは池扱い、溶岩はOB扱い）
     crowdSound(false);
-    var label = st.outcome === 'water' ? '池' : st.outcome === 'sea' ? '海'
+    var label = st.outcome === 'water' ? '池'
+      : st.outcome === 'sea' ? (hole.desertCourse ? 'オアシス' : '海')
       : st.outcome === 'onsen' ? '温泉プール'
       : st.outcome === 'lava' ? '溶岩' : 'OB';
     S.golfBall = golfPenaltyReturn(hole, S.golfPrev, endUV);
@@ -18813,7 +19182,7 @@ function golfFinishShot() {
         : topSup ? { type: 'roof', slope: false, h: topSup.h }
         : golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide,
             S.golfDiff, endDynT);
-      title = GOLF_TERRAIN_LABEL[terr.type] + (terr.slope ? '・傾斜' : '');
+      title = golfTerrainLabel(hole, terr.type) + (terr.slope ? '・傾斜' : '');
       titleClass = terr.type === 'fairway' || terr.type === 'goalarea' ||
         terr.type === 'asphalt' || terr.type === 'stone' ||
         terr.type === 'slab' || terr.type === 'steps' ||
@@ -20713,10 +21082,11 @@ function refreshHUD() {
     elPlace.textContent = 'ポストまで ' + Math.round(golfRemaining()) + 'm・' +
       (golfHeightCourse(hole)
         ? '高低差 ' + (heightDiff > 0 ? '+' : '') + heightDiff + 'm・' : '') +
-      GOLF_TERRAIN_LABEL[terr.type] + (terr.slope ? '・傾斜' : '') +
+      golfTerrainLabel(hole, terr.type) + (terr.slope ? '・傾斜' : '') +
       '・' + golfWeatherLabel(golfCurrentWeather()) +
       (hole.windBands
-        ? '・谷風 ' + hole.windBands.map(function (b, bi) {
+        ? '・' + (hole.desertCourse ? '砂嵐' : '谷風') + ' ' +
+          hole.windBands.map(function (b, bi) {
             var spd = Math.round(Math.hypot(b.du, b.dv));
             return (bi === 0 ? '下層' : '上層') + ' ' + spd + 'm/s ' +
               golfWindArrow({ wx: b.dv, wz: -b.du });
@@ -24364,6 +24734,8 @@ window.__conversionKick = {
   golfMineHoles: GOLF_MINE_HOLES,
   golfPortHoles: GOLF_PORT_HOLES,
   golfSnowHoles: GOLF_SNOW_HOLES,
+  golfDesertHoles: GOLF_DESERT_HOLES,
+  golfCourseCleared: golfCourseCleared,
   knockoutLoser: knockoutLoser,
   knockoutRanks: knockoutRanks,
   golfIsKnockout: golfIsKnockout,
