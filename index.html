@@ -57,8 +57,14 @@
      大きく出す（練習の小さいゲージは従来どおり左上）。
      バーは残り時間で縮み、右端が踏み込みマーカーに届いたら踏み込み。
      マーカーより左は踏み込みを過ぎた区間として赤く塗る */
+  /* チャージHUDは2行。スコアの下に置き、タイマーはさらにその下へ */
+  body.chargeMode #hudPlace {
+    top: calc(max(10px, env(safe-area-inset-top, 0px)) + 54px);
+    max-width: min(680px, calc(100vw - 20px));
+    white-space: pre-line; line-height: 1.5;
+  }
   body.chargeMode #hudTimer {
-    top: calc(max(10px, env(safe-area-inset-top, 0px)) + 82px);
+    top: calc(max(10px, env(safe-area-inset-top, 0px)) + 122px);
     left: 50%; transform: translateX(-50%);
     width: min(560px, calc(100vw - 20px)); min-width: 0;
     padding: 9px 16px 10px; border-radius: 14px; text-align: left;
@@ -673,10 +679,13 @@
   @media (max-width: 560px) {
     #practiceBar { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 102px); }
     #hudPlace { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 52px); font-size: 13px; }
-    body.chargeMode #hudPlace { left: 10px; transform: none; max-width: calc(100vw - 178px); text-align: left; font-size: 12px; }
+    body.chargeMode #hudPlace {
+      left: 10px; transform: none; text-align: left;
+      max-width: calc(100vw - 20px); font-size: 12.5px;
+    }
     /* スマホでは配置表示の下へ。横幅いっぱいに広げて読みやすくする */
     body.chargeMode #hudTimer {
-      top: calc(max(10px, env(safe-area-inset-top, 0px)) + 146px);
+      top: calc(max(10px, env(safe-area-inset-top, 0px)) + 158px);
       width: calc(100vw - 20px); padding: 8px 13px 9px;
     }
     body.chargeMode #hudTimer .num { font-size: 19px; }
@@ -766,7 +775,7 @@
   <button class="mainCard" id="btnStart" type="button"><span class="mcName" id="btnStartLabel">本編</span><small>1回外したら終了・自己ベスト <span class="homeBest">0</span>本</small></button>
   <div class="modeGrid">
     <button class="modeCard" id="btnTargetMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg><span class="mdName">的あて</span><small>10本・最大30点</small></button>
-    <button class="modeCard" id="btnChargeMenu" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg><span class="mdName">チャージ</span><small>最大40点・後半お祭り</small></button>
+    <button class="modeCard" id="btnChargeMenu" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg><span class="mdName">チャージ</span><small>かすめれば3点・最大40点</small></button>
     <button class="modeCard" id="btnPracticeMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-3 4 3 4H5"/></svg><span class="mdName">練習</span><small>位置を選んで蹴る</small></button>
     <button class="modeCard" id="btnGolfMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 21V3"/><path d="M6 3h11l-3.5 4L17 11H6"/><ellipse cx="16" cy="19.5" rx="4.5" ry="1.8"/></svg><span class="mdName">ゴルフ</span><small>10コース×6ホール</small></button>
   </div>
@@ -1003,7 +1012,7 @@
 var errBox = document.getElementById('errBox');
 window.addEventListener('error', function (e) {
   errBox.style.display = 'block';
-  errBox.textContent = 'エラー: ' + (e.message || e.type);
+  errBox.textContent = 'うまく表示できなかった。ホームへ戻ってください。';
 });
 
 /* ================= 定数・状態 ================= */
@@ -1460,13 +1469,13 @@ function festDef(no, id, name, fail, cat, arch, slots, weight, opt) {
 var CHARGE_FEST_POOL = [
   festDef(1, 'shoulder3', '3人肩車', '肩車', 'tall', 'tall', [9, 10], 6,
     { group: 'shoulder', h: 5.0, w: 1.25, sprite: 'stack3' }),
-  festDef(2, 'shoulderCombo', '肩車', '肩車', 'tall', 'tall', [9, 10], 6,
+  festDef(2, 'shoulderCombo', '2人肩車', '肩車', 'tall', 'tall', [9, 10], 6,
     { group: 'shoulder', h: 3.7, w: 1.25, sprite: 'stack2', variant: 'wobble' }),
   festDef(3, 'throwHuman', '人投げ', '投げられた人', 'sky', 'sky', [9, 10], 6,
     { r: 0.78, sprite: 'thrown', variant: 'arc' }),
-  festDef(4, 'cannon', '人間大砲', '大砲の人', 'sky', 'sky', ['late'], 3,
+  festDef(4, 'cannon', '人間大砲', '大砲から飛んだ人', 'sky', 'sky', ['late'], 3,
     { r: 0.78, sprite: 'cannon', variant: 'arcHigh' }),
-  festDef(5, 'doubleJump', '二段ジャンプ', '二段ジャンプ', 'tall', 'tall',
+  festDef(5, 'doubleJump', '二段ジャンプ', '跳ぶ守備', 'tall', 'tall',
     ['late'], 10, { h: 3.45, w: 1.05, sprite: 'doubleJump', variant: 'jumpWall' }),
   festDef(6, 'stretcher', '担架隊', '担架', 'lateral', 'lateral', [8, 9], 6,
     { h: 1.55, w: 3.1, sprite: 'stretcher', variant: 'cross' }),
@@ -1478,13 +1487,13 @@ var CHARGE_FEST_POOL = [
     { r: 1.55, sprite: 'gull', variant: 'flock' }),
   festDef(10, 'dragonWind', 'ドラゴンの風', 'ドラゴン', 'wind', 'wind',
     [10, 'late'], 6, { sprite: 'dragon', variant: 'wind', collide: false }),
-  festDef(11, 'dragonTail', 'ドラゴン尻尾', 'ドラゴンの尻尾', 'sky', 'sky',
+  festDef(11, 'dragonTail', 'ドラゴンの尻尾', 'ドラゴンの尻尾', 'sky', 'sky',
     [10], 6, { r: 1.15, sprite: 'dragon', variant: 'tail' }),
   festDef(12, 'bat', 'コウモリ', 'コウモリ', 'fall', 'fall', ['late'], 6,
     { r: 0.72, sprite: 'bat', weather: 'night' }),
   festDef(13, 'catTee', '猫とボール', '猫', 'rule', 'info', ['late'], 6,
     { sprite: 'cat', variant: 'catTee', collide: false }),
-  festDef(14, 'catGroom', '毛づくろい猫', '猫', 'sky', 'sky', ['late'], 6,
+  festDef(14, 'catGroom', '飛びかかる猫', '猫', 'sky', 'sky', ['late'], 6,
     { r: 0.62, sprite: 'cat', variant: 'pounce' }),
   festDef(15, 'dog', '犬', '犬', 'low', 'low', ['late'], 10,
     { h: 1.3, w: 1.35, sprite: 'dog', variant: 'jumpLow' }),
@@ -1494,7 +1503,7 @@ var CHARGE_FEST_POOL = [
     ['late'], 10, { h: 0.78, w: 1.7, sprite: 'penguin2', variant: 'oscFast' }),
   festDef(18, 'cow', '寝そべる牛', '牛', 'low', 'low', ['late'], 10,
     { h: 1.38, w: 2.65, sprite: 'cow2' }),
-  festDef(19, 'cowCat', '牛の背の猫', '牛', 'low', 'low', ['late'], 3,
+  festDef(19, 'cowCat', '牛の背の猫', '牛の背の猫', 'low', 'low', ['late'], 3,
     { h: 1.38, w: 2.65, sprite: 'cow2', variant: 'cowCat' }),
   festDef(20, 'skeletonHand', '骸骨の手', '骸骨の手', 'low', 'low', ['late'], 6,
     { h: 1.55, w: 0.95, sprite: 'hand', variant: 'popLow' }),
@@ -1512,11 +1521,11 @@ var CHARGE_FEST_POOL = [
     { h: 3.15, w: 1.75, sprite: 'bear', variant: 'raise' }),
   festDef(27, 'owl', 'フクロウ', 'フクロウ', 'info', 'info', ['light', 'late'],
     10, { sprite: 'owl', variant: 'owl', collide: false }),
-  festDef(28, 'skeletonFall', '骸骨バラバラ', '骸骨', 'fall', 'fall',
+  festDef(28, 'skeletonFall', 'ばらばら骸骨', '骸骨', 'fall', 'fall',
     [10, 'late'], 6, { r: 0.58, sprite: 'skeleton', variant: 'parts' }),
-  festDef(29, 'robotArm', 'ロボットアーム', 'ロボットのアーム', 'tall', 'tall',
+  festDef(29, 'robotArm', 'ロボットのアーム', 'ロボットのアーム', 'tall', 'tall',
     ['late'], 6, { h: 3.7, w: 0.95, sprite: 'robot', variant: 'arm' }),
-  festDef(30, 'rabbitEar', 'ウサギ耳', 'ウサギの耳', 'tall', 'tall',
+  festDef(30, 'rabbitEar', 'ウサギの耳', 'ウサギの耳', 'tall', 'tall',
     ['light', 'late'], 10,
     { h: 2.15, w: 0.95, sprite: 'rabbit', variant: 'earHop' }),
   festDef(31, 'turtle', 'カメ甲羅', 'カメ', 'low', 'low', ['late'], 3,
@@ -1533,7 +1542,7 @@ var CHARGE_FEST_POOL = [
     ['late'], 6, { h: 2.65, w: 1.05, sprite: 'guard', variant: 'spear' }),
   festDef(37, 'snowman', '雪だるま', '雪だるま', 'tall', 'tall', ['late'], 6,
     { h: 2.35, w: 1.45, sprite: 'snowman', variant: 'melt', weather: 'snow' }),
-  festDef(38, 'scarecrow', 'かかしカラス', 'カラス', 'info', 'info', ['late'],
+  festDef(38, 'scarecrow', 'かかしとカラス', 'カラス', 'info', 'info', ['late'],
     6, { sprite: 'scarecrow', variant: 'crow', collide: false }),
   festDef(39, 'capThrow', 'リクのキャップ', 'キャップ', 'sky', 'sky', ['late'],
     6, { r: 0.48, sprite: 'cap', variant: 'arcSmall' }),
@@ -1546,7 +1555,7 @@ var CHARGE_FEST_POOL = [
     ['light', 'late'], 10, { h: 2.18, w: 0.9, sprite: 'kai' }),
   festDef(43, 'yuuHair', 'ユウの長髪', 'ユウ', 'info', 'info',
     ['light', 'late'], 10, { sprite: 'yuu', variant: 'hair', collide: false }),
-  festDef(44, 'renLight', 'レンの避雷', 'レン', 'info', 'info',
+  festDef(44, 'renLight', 'レンの雷', 'レン', 'info', 'info',
     ['light', 'late'], 6,
     { sprite: 'ren', variant: 'lightning', collide: false, weather: 'thunder' }),
   festDef(45, 'postEscape', '逃げるポスト', 'ポスト', 'physics', 'wind',
@@ -2061,6 +2070,20 @@ function chargeLaunchOffset(kick, elapsed) {
   }
   return 0;
 }
+// 判定結果の派生値（かすめ・報酬・子供キャッチ）をそろえる。
+// かすめは成功かつ守備・ギミックの縁から CHARGE_GRAZE_CLEAR 以内。
+// 子供キャッチはブロック時（袋キャッチを除く）に1ゲーム1回だけ。
+function chargeSimDone(out, opts) {
+  out.graze = !!(out.goal && out.minClear <= CHARGE_GRAZE_CLEAR);
+  out.nearDef = out.grazeDefIndex;
+  out.nearT = out.clearT || 0;
+  out.reward = out.rewardPoints || 0;
+  out.rewardName = out.rewards.length
+    ? out.rewards.map(function (r) { return r.name; }).join('・') : null;
+  out.childCatch = !!(opts && opts.childCatchAvailable && out.block &&
+    out.block.kind !== 'catch');
+  return out;
+}
 function simChargeKick(kick, teeZ, contactY, aimRad, power01, curve01,
                        elapsed, opts) {
   opts = opts || {};
@@ -2092,7 +2115,7 @@ function simChargeKick(kick, teeZ, contactY, aimRad, power01, curve01,
   var out = { block: null, minClear: Infinity, clearName: null,
               goal: false, cross: null, events: [], rewards: [],
               rewardPoints: 0, softHits: [], bounce: false,
-              childCatch: false, grazeDefIndex: -1, t: 0 };
+              childCatch: false, grazeDefIndex: -1, clearT: 0, t: 0 };
   var usedEvent = {};
   var splitObstacles = [];
   var splitAt = -1;
@@ -2129,6 +2152,7 @@ function simChargeKick(kick, teeZ, contactY, aimRad, power01, curve01,
           out.minClear = clear;
           out.clearName = CHARGE_TYPES[paths[i].type].label + '守備';
           out.grazeDefIndex = i;
+          out.clearT = t;
         }
         if (b.p.y <= reachY && d <= paths[i].reachR) {
           out.block = { t: t, x: b.p.x, y: b.p.y, z: b.p.z,
@@ -2138,7 +2162,7 @@ function simChargeKick(kick, teeZ, contactY, aimRad, power01, curve01,
             lat: ls.lat, s: ls.s };
           out.minClear = 0;
           out.t = t;
-          return out;
+          return chargeSimDone(out, opts);
         }
       }
       // ギミック障害物
@@ -2201,7 +2225,7 @@ function simChargeKick(kick, teeZ, contactY, aimRad, power01, curve01,
             lat: ls.lat, s: ls.s };
           out.minClear = 0;
           out.t = t;
-          return out;
+          return chargeSimDone(out, opts);
         }
       }
       // ゴーレム核（当たると崩れて道が開く）
@@ -2245,6 +2269,7 @@ function simChargeKick(kick, teeZ, contactY, aimRad, power01, curve01,
           out.minClear = oClear;
           out.clearName = o.name;
           out.grazeDefIndex = -1;
+          out.clearT = t;
         }
         if (!hit) continue;
         if (o.action === 'soft') {
@@ -2295,7 +2320,7 @@ function simChargeKick(kick, teeZ, contactY, aimRad, power01, curve01,
             gimmickId: o.id, lat: ls.lat, s: ls.s };
           out.minClear = 0;
           out.t = t;
-          return out;
+          return chargeSimDone(out, opts);
         }
       }
     }
@@ -2307,16 +2332,16 @@ function simChargeKick(kick, teeZ, contactY, aimRad, power01, curve01,
       out.cross = { x: cx, y: cy, t: t, centerX: centerX };
       out.goal = Math.abs(cx - centerX) < POST_X && cy > BAR_Y;
       out.t = t;
-      return out;
+      return chargeSimDone(out, opts);
     }
     if (b.p.y < BALL_R && b.v.y < 0) {
       out.t = t;
       out.landZ = b.p.z;
-      return out;
+      return chargeSimDone(out, opts);
     }
   }
   out.t = t;
-  return out;
+  return chargeSimDone(out, opts);
 }
 // 旧API互換: 守備だけの判定を返す形に寄せる
 function simChargeDefense(place, teeZ, contactY, aimRad, power01, curve01,
@@ -2835,10 +2860,33 @@ function sanitizeGolfProgress(pr) {
     tide: Math.max(0, Math.min(3, Math.floor(+pr.tide) || 0))
   };
 }
+// ボール位置の写し。地形の無い上面（吊り荷・リフト椅子・円柱・低天井・
+// 胸壁など）で止まった場合は上面高さ h と支持物 top を一緒に残す。
+// h の無い旧セーブは地面基準として扱う
+function golfBallCopy(b) {
+  if (!b) return { u: 0, v: 0 };
+  var o = { u: b.u, v: b.v };
+  if (b.h > 0) o.h = b.h;
+  if (b.top) {
+    o.top = { dyn: b.top.dyn, box: b.top.box,
+              du: b.top.du || 0, dv: b.top.dv || 0 };
+  }
+  return o;
+}
 function sanitizeGolfBall(b) {
-  return (b && isFinite(+b.u) && isFinite(+b.v))
-    ? { u: Math.max(-10, Math.min(220, +b.u)), v: Math.max(-40, Math.min(40, +b.v)) }
-    : { u: 0, v: 0 };
+  if (!(b && isFinite(+b.u) && isFinite(+b.v))) return { u: 0, v: 0 };
+  var o = { u: Math.max(-10, Math.min(220, +b.u)),
+            v: Math.max(-40, Math.min(40, +b.v)) };
+  if (isFinite(+b.h) && +b.h > 0) o.h = Math.min(16, +b.h);
+  if (o.h && b.top && isFinite(+b.top.dyn) && isFinite(+b.top.box)) {
+    o.top = {
+      dyn: Math.max(0, Math.min(31, Math.floor(+b.top.dyn))),
+      box: Math.max(0, Math.min(31, Math.floor(+b.top.box))),
+      du: Math.max(-10, Math.min(10, +b.top.du || 0)),
+      dv: Math.max(-10, Math.min(10, +b.top.dv || 0))
+    };
+  }
+  return o;
 }
 function sanitizeGolfPlayer(pl, idx) {
   pl = (pl && typeof pl === 'object') ? pl : {};
@@ -3135,8 +3183,8 @@ function sanitizeGolfStats(g) {
           var pr = cs2.byDiff[d.key].progress;
           if (cs2.progress2 || !pr) return;
           var pl = sanitizeGolfPlayer(null);
-          pl.ball = { u: pr.ball.u, v: pr.ball.v };
-          pl.prev = { u: pr.ball.u, v: pr.ball.v };
+          pl.ball = golfBallCopy(pr.ball);
+          pl.prev = golfBallCopy(pr.ball);
           pl.strokes = pr.strokes;
           pl.scores = pr.scores.slice();
           cs2.progress2 = sanitizeGolfProgress2({
@@ -5542,7 +5590,7 @@ function updateFestivalFx(view, clock, frame, nowMs) {
     var sp = part.sprite;
     sp.visible = false;
     if (part.role === 'hat' && f && f.charge && f.defense &&
-        f.defense.goal && f.chargeGraze &&
+        f.defense.goal && f.defense.graze &&
         f.defense.grazeDefIndex >= 0 && S.defenders[f.defense.grazeDefIndex]) {
       var dp = chargeDefenderPos(S.defenders[f.defense.grazeDefIndex],
         f.chargeElapsed + f.t);
@@ -5631,11 +5679,11 @@ function runupPlantDepth(elapsed) {
 }
 function runupPlantLabel(elapsed) {
   var offset = elapsed - RUNUP_DUR;
-  var pos = Math.abs(offset) <= 0.12 ? '横（踏み込み）'
-    : offset < 0 ? '手前（早い）' : '越えた（遅い）';
-  var sec = Math.abs(offset) < 0.005 ? '同時'
-    : Math.abs(offset).toFixed(2) + '秒' + (offset < 0 ? '前' : '後');
-  return sec + '・' + pos;
+  if (Math.abs(offset) <= 0.12) return '踏み込みぴったり';
+  if (offset < -0.3) return '踏み込みよりかなり早い';
+  if (offset < 0) return '踏み込みより少し早い';
+  if (offset > 0.3) return '踏み込みよりかなり遅い';
+  return '踏み込みより少し遅い';
 }
 var kickerGroup = new THREE.Group();
 kickerGroup.visible = false;
@@ -10665,6 +10713,14 @@ function golfLieAt(hole, u, v, tide, diffKey, dynT) {
   var terr = golfTerrainAt(hole, u, v, tide, diffKey, dynT);
   return GOLF_LIE[terr.type] || GOLF_LIE.fairway;
 }
+// 上面に乗っている間は下の地面地形ではなく屋根ライで打つ
+function golfLieForBall(hole, ball, tide, diffKey, dynT) {
+  if (ball && ball.h > 0) {
+    var terrH = golfTerrainAt(hole, ball.u, ball.v, tide, diffKey, dynT).h || 0;
+    if (ball.h > terrH + 0.05) return GOLF_LIE.roof;
+  }
+  return golfLieAt(hole, ball.u, ball.v, tide, diffKey, dynT);
+}
 function golfHeightCourse(hole) {
   return !!(hole && (hole.yamaCourse || hole.valleyCourse || hole.mineCourse ||
                     hole.snowCourse));
@@ -10831,7 +10887,7 @@ function golfBridgeLiftAt(hole, sh, t, diffKey) {
 // 罰打で戻る位置が跳ね橋の上なら、手前岸へ戻す（上がった橋の上に戻して落とし直さない）
 function golfSafeReturn(hole, pos) {
   var sh = golfBridgeShapeAt(hole, pos.u, pos.v);
-  if (!sh) return { u: pos.u, v: pos.v };
+  if (!sh) return golfBallCopy(pos);
   return { u: sh.u1 - 2, v: 0 };
 }
 // 罰打の戻り先: 分岐帯の罰地形へ落としたら帯手前のバンカーへ置く
@@ -11777,7 +11833,7 @@ function golfMakeShot(hole, start, dir, input, contactY, opts) {
   var aimRad = Math.max(-(AIM_MAX + 0.014),
     Math.min(AIM_MAX + 0.014,
       (input.aim || 0) + (input.aimOffset || 0) * equip.blurMul));
-  var lie = golfLieAt(hole, start.u, start.v, opts.tide || 0, diffKey,
+  var lie = golfLieForBall(hole, start, opts.tide || 0, diffKey,
     opts.dynT0 || 0);
   var power01 = input.power *
     (1 - Math.min(0.25, (input.powerLoss || 0) * equip.blurMul)) * lie.powerMul;
@@ -11796,10 +11852,10 @@ function golfMakeShot(hole, start, dir, input, contactY, opts) {
       startTerr.type === 'onsen') {
     startTerr = golfTerrainAt(hole, start.u, start.v, opts.tide || 0, diffKey);
   }
-  var groundH = startTerr.h || 0;
+  var groundH = Math.max(startTerr.h || 0, start.h || 0);
   var p0 = golfWorld(hole, start.u, start.v, 0.30 + groundH);
   return {
-    hole: hole, start: { u: start.u, v: start.v }, dir: shotDir, diff: diffKey,
+    hole: hole, start: golfBallCopy(start), dir: shotDir, diff: diffKey,
     postHalf: golfPostHalf(diffKey), areaHalf: golfAreaHalf(diffKey),
     goalH: golfGoalH(hole),
     maxTerrH: hole.maxTerrH != null ? hole.maxTerrH : 8,
@@ -12445,8 +12501,10 @@ function golfSimShot(holeIdx, start, dir, input, contactY, opts) {
     rollDeg: st.posture ? st.posture.rollDeg : null,
     steamLift: !!st.steamLift, currentBoost: !!st.currentBoost, endY: st.b.p.y,
     waterfall: !!st.waterfall, ceiling: !!st.ceiling, onLift: !!st.onLift,
-    endTerrain: golfTerrainAt(hole, endUV.u, endUV.v, st.tide, st.diff,
-      st.dynT0 + st.t).type
+    endH: st.topSupport && st.outcome === 'rest' ? st.topSupport.h : null,
+    endTerrain: st.topSupport && st.outcome === 'rest' ? 'roof'
+      : golfTerrainAt(hole, endUV.u, endUV.v, st.tide, st.diff,
+          st.dynT0 + st.t).type
   };
 }
 // ポストまで38m以内で、入る強さの帯をフリックの線の色に出す（予測軌道は出さない）
@@ -12735,7 +12793,7 @@ function golfCpuPlan(opts) {
         Math.max(8, target.u - ball.u));
     }
   }
-  var terrPen = { fairway: 0, goalarea: 0, asphalt: 0.5, stone: 0.5, slab: 0.5,
+  var terrPen = { fairway: 0, goalarea: 0, roof: 0.5, asphalt: 0.5, stone: 0.5, slab: 0.5,
                   rough: 2.5, roof: 2.5, bunker: 5, mud: 6, steps: 3, crest: 0,
                   rail: 0, flow: 1.5, lift: 0, ledge: 2.5,
                   snowfield: 1.5, ice: 1 };
@@ -16243,9 +16301,47 @@ function hideGolfScene() {
   hideWaitingGolfBalls();
   ballMesh.material.color.set(0xffffff);
 }
+// 動く上面（吊り荷・リフト椅子など）に止まったボールは支持物と一緒に
+// 運ばれる。支持物が消えたら高さだけ残してその場に止まる
+function golfSyncTopBall(owner) {
+  if (!S.golfPlayers || !S.golfPlayers[owner]) return false;
+  if (owner === S.golfTurn && S.phase === 'flight') return false;
+  var pl = S.golfPlayers[owner];
+  var ball = owner === S.golfTurn ? S.golfBall : pl.ball;
+  if (!ball || !ball.top) return false;
+  var hole = golfHole();
+  var dyns = golfDynFor(hole, S.golfDiff);
+  var dyn = dyns[ball.top.dyn];
+  var bx = dyn ? golfDynBoxes(dyn, S.golfDynClock, S.golfDiff, hole)[ball.top.box]
+               : null;
+  if (!bx) { delete ball.top; return false; }
+  var cu = (bx.u1 + bx.u2) / 2, cv = (bx.v1 + bx.v2) / 2;
+  var du = Math.max(-(bx.u2 - bx.u1) / 2 + 0.05,
+             Math.min((bx.u2 - bx.u1) / 2 - 0.05, ball.top.du || 0));
+  var dv = Math.max(-(bx.v2 - bx.v1) / 2 + 0.05,
+             Math.min((bx.v2 - bx.v1) / 2 - 0.05, ball.top.dv || 0));
+  var nu = cu + du, nv = cv + dv;
+  var changed = Math.abs(nu - ball.u) > 0.001 ||
+    Math.abs(nv - ball.v) > 0.001 || Math.abs(bx.h - (ball.h || 0)) > 0.001;
+  ball.u = nu; ball.v = nv; ball.h = bx.h;
+  if (owner === S.golfTurn) pl.ball = golfBallCopy(ball);
+  else if (S.golfBall && owner !== S.golfTurn) { /* 待つ側は pl.ball が正 */ }
+  return changed;
+}
+function golfSyncTopBalls() {
+  if (!S.golf || !S.golfPlayers) return false;
+  var changed = false;
+  var n = golfIsVersus() ? S.golfPlayers.length : 1;
+  for (var i = 0; i < n; i++) {
+    if (golfSyncTopBall(i)) changed = true;
+  }
+  return changed;
+}
 function golfBallGroundH(ball) {
   var hole = golfHole();
   var b = ball || S.golfBall;
+  // 上面で止まったボールは上面の高さで描く（地面へ瞬間移動しない）
+  if (b.h > 0) return b.h;
   // 跳ね橋の床を転がっているボールは、橋が上がりきっても床面の高さに乗る
   // （床が上がるのにボールだけ置いていかれない）
   for (var i = 0; i < S.golfBridgeRolls.length; i++) {
@@ -16272,7 +16368,7 @@ function golfBallGroundH(ball) {
     S.golfDynClock).h || 0;
 }
 function golfBallVisualPos(hole, ball) {
-  var lie = golfLieAt(hole, ball.u, ball.v, S.golfTide, S.golfDiff,
+  var lie = golfLieForBall(hole, ball, S.golfTide, S.golfDiff,
     S.golfDynClock);
   return golfWorld(hole, ball.u, ball.v,
     0.14 - lie.sink + golfBallGroundH(ball));
@@ -16318,7 +16414,7 @@ function golfSyncWaitingBalls() {
     }
     var other = S.golfPlayers[owner];
     var op = golfBallVisualPos(hole, other.ball);
-    var olie = golfLieAt(hole, other.ball.u, other.ball.v, S.golfTide,
+    var olie = golfLieForBall(hole, other.ball, S.golfTide,
       S.golfDiff, S.golfDynClock);
     vis.mesh.material.color.set(golfBallTint(owner));
     vis.group.position.set(op.x, op.y, op.z);
@@ -16335,8 +16431,9 @@ function golfSyncWaitingBalls() {
   });
 }
 function golfPlaceBallVisual() {
+  golfSyncTopBalls();
   var hole = golfHole();
-  var lie = golfLieAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide, S.golfDiff,
+  var lie = golfLieForBall(hole, S.golfBall, S.golfTide, S.golfDiff,
     S.golfDynClock);
   var gh = golfBallGroundH();
   var p = golfBallVisualPos(hole, S.golfBall);
@@ -16364,7 +16461,7 @@ function golfUpdateContactMark() {
   var hole = golfHole();
   var f = golfDirWorld(S.golfDir);
   var p = golfWorld(hole, S.golfBall.u, S.golfBall.v,
-    0.14 - golfLieAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide, S.golfDiff,
+    0.14 - golfLieForBall(hole, S.golfBall, S.golfTide, S.golfDiff,
       S.golfDynClock).sink +
     golfBallGroundH());
   contactMark.position.set(p.x - f.x * 0.09, p.y + S.contact.y * 0.14, p.z - f.z * 0.09);
@@ -16462,8 +16559,8 @@ function golfChooseTurn() {
 function golfSyncMirror() {
   if (!S.golfPlayers) return;
   var pl = S.golfPlayers[S.golfTurn];
-  pl.ball = { u: S.golfBall.u, v: S.golfBall.v };
-  pl.prev = { u: S.golfPrev.u, v: S.golfPrev.v };
+  pl.ball = golfBallCopy(S.golfBall);
+  pl.prev = golfBallCopy(S.golfPrev);
   pl.strokes = S.golfStrokes;
   // 対人は接触点も各自の指定を残す（交代しても相手の設定に変わらない）
   if (S.golfMode === 'pvp' && S.phase === 'aim') pl.contactY = S.contact.y;
@@ -16471,8 +16568,8 @@ function golfSyncMirror() {
 function golfLoadTurn(turn) {
   S.golfTurn = turn;
   var pl = S.golfPlayers[turn];
-  S.golfBall = { u: pl.ball.u, v: pl.ball.v };
-  S.golfPrev = { u: pl.prev.u, v: pl.prev.v };
+  S.golfBall = golfBallCopy(pl.ball);
+  S.golfPrev = golfBallCopy(pl.prev);
   S.golfStrokes = pl.strokes;
   S.golfScores = S.golfPlayers[0].scores;
 }
@@ -16495,8 +16592,8 @@ function golfSnapshot(turnOverride) {
     tide: S.golfTide, shotIndex: S.golfShotIndex,
     contactY: S.golfPlayerContactY,
     players: S.golfPlayers.map(function (pl) {
-      return { ball: { u: pl.ball.u, v: pl.ball.v },
-               prev: { u: pl.prev.u, v: pl.prev.v },
+      return { ball: golfBallCopy(pl.ball),
+               prev: golfBallCopy(pl.prev),
                strokes: pl.strokes, scores: pl.scores.slice(),
                done: pl.done, cut: !!pl.cut,
                contactY: pl.contactY != null ? pl.contactY : null,
@@ -16716,6 +16813,12 @@ function startGolfHole(idx, resume) {
   golfDynPushReset();
   if (resume) {
     S.golfPlayers = resume.players;
+    // 動的時計はホール開始から振り直すため、支持物への追随だけ外す。
+    // 位置と上面高さは残るので地面へは落ちない
+    S.golfPlayers.forEach(function (pl) {
+      if (pl.ball) delete pl.ball.top;
+      if (pl.prev) delete pl.prev.top;
+    });
   } else if (S.golfExtra) {
     S.golfPlayers = golfFreshPlayers(hole, true);
   } else {
@@ -16883,6 +16986,9 @@ function showDetail(title, rows) {
     body.appendChild(row);
   });
   document.getElementById('detailPanel').style.display = 'block';
+}
+function hideDetail() {
+  document.getElementById('detailPanel').style.display = 'none';
 }
 function attachLongPress(el, fn) {
   var timer = null, fired = false;
@@ -17381,6 +17487,7 @@ function golfBeginTurnHold() {
         }).join('・')
       : '');
   document.getElementById('btnGolfTurnStart').textContent = name + 'が蹴る';
+  hideDetail();
   document.getElementById('golfTurnPanel').style.display = 'block';
   refreshHUD();
 }
@@ -17393,6 +17500,7 @@ function golfBeginTurn(snap) {
   }
 }
 function golfBeginAim(cam, snap) {
+  hideDetail();
   S.golfAutoToken++;
   if (S.golfMode === 'pvp') versusSetPose(S.golfTurn, 'stand', 0);
   // CPUの番で借りた接触点を自分の指定に戻す。対人は各自の指定に戻す
@@ -17442,6 +17550,7 @@ function golfBeginAim(cam, snap) {
 // CPUの番: 理想フリックを逆算し、技能誤差を加えた仮想フリックの形跡を
 // 青い線で描いてから、同じ入力解釈・物理で蹴る。タップで早送り。
 function golfBeginCpuTurn(snap) {
+  hideDetail();
   S.golfAutoToken++;
   golfSaveProgress();
   var scoreDiff = 0;
@@ -17617,7 +17726,7 @@ function golfKick(input, trace) {
                              shot: shotNo, pts: pts });
   }
   S.golfStrokes += 1;
-  S.golfPrev = { u: S.golfBall.u, v: S.golfBall.v };
+  S.golfPrev = golfBallCopy(S.golfBall);
   golfSyncMirror();
   var st = golfMakeShot(hole, S.golfBall, S.golfDir, input, S.contact.y,
     { tide: S.golfTide, dynT0: S.golfDynClock, diff: S.golfDiff,
@@ -17997,15 +18106,17 @@ function golfAdvanceTide() {
   if (!dyn) return;
   S.golfTide = (S.golfTide + 1) % dyn.levels.length;
   golfUpdateDynVis();
-  if (golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide, S.golfDiff).type === 'sea') {
+  if (!S.golfBall.h &&
+      golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide, S.golfDiff).type === 'sea') {
     S.golfBall.v = dyn.levels[S.golfTide] - 0.6;
   }
   if (golfIsVersus() && S.golfPlayers) {
     // 待つ側全員も岸へ寄せる（置いていかれる選手を作らない）
     S.golfPlayers.forEach(function (other, oi) {
       if (oi === S.golfTurn || other.done) return;
-      if (golfTerrainAt(hole, other.ball.u, other.ball.v,
-          S.golfTide, S.golfDiff).type === 'sea') {
+      if (!other.ball.h &&
+          golfTerrainAt(hole, other.ball.u, other.ball.v,
+            S.golfTide, S.golfDiff).type === 'sea') {
         other.ball.v = dyn.levels[S.golfTide] - 0.6;
       }
     });
@@ -18017,6 +18128,7 @@ function golfCap() { return golfHole().par + 4; }
 function golfRelieveStuck() {
   var hole = golfHole();
   var moved = false;
+  if (S.golfBall.h > 0) return false;   // 上面のボールは降ろさない
   if (Math.abs(S.golfBall.u - hole.L) < 3.6 &&
       Math.abs(S.golfBall.v) < golfPostHalf() + 0.8) {
     S.golfBall.u = hole.L + (S.golfBall.u >= hole.L ? 5.5 : -5.5);
@@ -18071,6 +18183,7 @@ function golfCheckBridgeRolls() {
     if (isCurrent && S.phase === 'flight') continue;
     if (golfBridgeRollFor(owner)) continue;
     var ball = isCurrent ? S.golfBall : pl.ball;
+    if (ball.h > 0) continue;
     var sh = golfBridgeShapeAt(hole, ball.u, ball.v);
     if (!sh) continue;
     var lift = golfBridgeLiftAt(hole, sh, S.golfDynClock, S.golfDiff);
@@ -18309,12 +18422,12 @@ function golfDynPushStep(owner, hole, dyns, t, h) {
   var pl = S.golfPlayers[owner];
   var isCurrent = owner === S.golfTurn;
   var src = isCurrent ? S.golfBall : pl.ball;
-  var ball = { u: src.u, v: src.v };
-  var start = { u: ball.u, v: ball.v };
+  var ball = golfBallCopy(src);
+  var start = golfBallCopy(src);
   var terr = golfTerrainAt(hole, ball.u, ball.v, S.golfTide, S.golfDiff, t);
-  var ballY = (terr.h || 0) + BALL_R;
+  var ballY = (src.h > 0 ? src.h : (terr.h || 0)) + BALL_R;
   var deckDelta = 0;
-  if (terr.shipDeck != null && dyns[terr.shipDeck]) {
+  if (!src.h && terr.shipDeck != null && dyns[terr.shipDeck]) {
     // 船の甲板で止まっているボールは船と一緒に運ばれる
     var shipNow2 = golfDynState(dyns[terr.shipDeck], t, S.golfDiff);
     var shipPrev2 = golfDynState(dyns[terr.shipDeck], t - h, S.golfDiff);
@@ -18358,8 +18471,8 @@ function golfDynPushStep(owner, hole, dyns, t, h) {
   }
   if (contactDyn < 0) {
     if (deckDelta) {
-      pl.ball = { u: ball.u, v: ball.v };
-      if (isCurrent) S.golfBall = { u: ball.u, v: ball.v };
+      pl.ball = golfBallCopy(ball);
+      if (isCurrent) S.golfBall = golfBallCopy(ball);
       return { type: 'move', owner: owner };
     }
     if (ep.active) {
@@ -18377,9 +18490,14 @@ function golfDynPushStep(owner, hole, dyns, t, h) {
     ep.origin = start;
   }
   ep.dyn = contactDyn;
-  pl.ball = { u: ball.u, v: ball.v };
-  if (isCurrent) S.golfBall = { u: ball.u, v: ball.v };
+  // 押し出されたら支持物への追随は外す（高さは残す）
   if (Math.hypot(ball.u - start.u, ball.v - start.v) > 1e-9) {
+    delete ball.top;
+  }
+  pl.ball = golfBallCopy(ball);
+  if (isCurrent) S.golfBall = golfBallCopy(ball);
+  if (!ball.h &&
+      Math.hypot(ball.u - start.u, ball.v - start.v) > 1e-9) {
     var terr2 = golfTerrainAt(hole, ball.u, ball.v,
       S.golfTide, S.golfDiff, t);
     if (GOLF_DYN_PUSH_HAZARD[terr2.type]) {
@@ -18395,6 +18513,7 @@ function golfDynPushRelief(owner) {
   var hole = golfHole();
   var pl = S.golfPlayers[owner];
   var ball = owner === S.golfTurn ? S.golfBall : pl.ball;
+  if (ball.h > 0) return;
   if (Math.abs(ball.u - hole.L) < 3.6 &&
       Math.abs(ball.v) < golfPostHalf() + 0.8) {
     ball.u = hole.L + (ball.u >= hole.L ? 5.5 : -5.5);
@@ -18408,8 +18527,8 @@ function golfDynPushRelief(owner) {
       ball.v = pv + (d > 0.001 ? dv * k : 0);
     }
   });
-  pl.ball = { u: ball.u, v: ball.v };
-  if (owner === S.golfTurn) S.golfBall = { u: ball.u, v: ball.v };
+  pl.ball = golfBallCopy(ball);
+  if (owner === S.golfTurn) S.golfBall = golfBallCopy(ball);
 }
 function golfUpdateDynPush() {
   if (!S.golf || !S.golfPlayers || S.golfStage !== 'play') {
@@ -18521,7 +18640,7 @@ function golfApplyDynPushPenalty(ev) {
   pl.strokes += 1;
   if (S.golfMode === 'cpu') cpuReactShot(owner, 'bad');
   pl.ball = golfSafeReturn(hole, ev.origin);
-  pl.prev = { u: pl.ball.u, v: pl.ball.v };
+  pl.prev = golfBallCopy(pl.ball);
   var cut = false;
   if (pl.strokes >= cap) {
     pl.strokes = cap;
@@ -18532,8 +18651,8 @@ function golfApplyDynPushPenalty(ev) {
     else pl.scores[S.golfHole] = pl.strokes;
   }
   if (wasCurrent) {
-    S.golfBall = { u: pl.ball.u, v: pl.ball.v };
-    S.golfPrev = { u: pl.prev.u, v: pl.prev.v };
+    S.golfBall = golfBallCopy(pl.ball);
+    S.golfPrev = golfBallCopy(pl.prev);
     S.golfStrokes = pl.strokes;
   }
   if (!wasCurrent && S.phase === 'flight') {
@@ -18587,7 +18706,7 @@ function golfFinishShot() {
   var hole = golfHole();
   var endUV = golfUV(hole, st.b.p);
   var endDynT = st.dynT0 + st.t;
-  if (st.outcome === 'rest' && !st.bridge) {
+  if (st.outcome === 'rest' && !st.bridge && !st.topSupport) {
     // 止まった場所が終了時刻の地形で罰地形なら、その判定にする
     // （上がった跳ね橋の範囲＝溶岩で石畳表示にしない。ただし床に乗って
     // 転がり切った／止まったボールは溶岩判定にしない）
@@ -18617,7 +18736,7 @@ function golfFinishShot() {
       : st.outcome === 'onsen' ? '温泉プール'
       : st.outcome === 'lava' ? '溶岩' : 'OB';
     S.golfBall = golfPenaltyReturn(hole, S.golfPrev, endUV);
-    S.golfPrev = { u: S.golfBall.u, v: S.golfBall.v };
+    S.golfPrev = golfBallCopy(S.golfBall);
     if (S.golfStrokes >= cap) {
       S.golfStrokes = cap;
       holeDone = true;
@@ -18628,11 +18747,24 @@ function golfFinishShot() {
       detail = who + label + '、+1打罰。' + S.golfStrokes + '打。';
     }
   } else {
-    // 静止: 次のキックへ（障害物・壁に密着したら無罰で離す）
+    // 静止: 次のキックへ（障害物・壁に密着したら無罰で離す）。
+    // 地形の無い上面で止まったら上面高さと支持物を残し、表示も
+    // 次打もその高さから始める（地面へ瞬間移動させない）
+    var topSup = st.topSupport || null;
     S.golfBall = { u: endUV.u, v: endUV.v };
-    var restPos = { u: endUV.u, v: endUV.v };
+    if (topSup) {
+      S.golfBall.h = topSup.h;
+      if (topSup.dyn != null) {
+        S.golfBall.top = {
+          dyn: topSup.dyn, box: topSup.dynBox,
+          du: endUV.u - (topSup.u1 + topSup.u2) / 2,
+          dv: endUV.v - (topSup.v1 + topSup.v2) / 2
+        };
+      }
+    }
+    var restPos = golfBallCopy(S.golfBall);
     var relieved = false;
-    golfObstaclesFor(hole, S.golfDiff).forEach(function (ob) {
+    if (!topSup) golfObstaclesFor(hole, S.golfDiff).forEach(function (ob) {
       var dx = S.golfBall.u - ob.u, dy = S.golfBall.v - ob.v;
       var d = Math.hypot(dx, dy);
       var rr = golfObstacleRadiusAt(ob, 0) + 0.35;
@@ -18643,7 +18775,7 @@ function golfFinishShot() {
         relieved = true;
       }
     });
-    (hole.walls || []).forEach(function (w) {
+    if (!topSup) (hole.walls || []).forEach(function (w) {
       var terrW = golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide,
         S.golfDiff, endDynT);
       if (terrW.type === 'roof') return;
@@ -18667,7 +18799,7 @@ function golfFinishShot() {
       if (relievedTerr.type === 'water' || relievedTerr.type === 'ob' ||
           relievedTerr.type === 'sea' || relievedTerr.type === 'onsen' ||
           relievedTerr.type === 'lava') {
-        S.golfBall = restPos;
+        S.golfBall = golfBallCopy(restPos);
         relieved = false;
       }
     }
@@ -18678,10 +18810,9 @@ function golfFinishShot() {
     } else {
       var terr = st.bridge
         ? { type: 'slab', slope: true }   // 跳ね橋の床の上
+        : topSup ? { type: 'roof', slope: false, h: topSup.h }
         : golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide,
             S.golfDiff, endDynT);
-      var lie = golfLieAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide,
-        S.golfDiff, endDynT);
       title = GOLF_TERRAIN_LABEL[terr.type] + (terr.slope ? '・傾斜' : '');
       titleClass = terr.type === 'fairway' || terr.type === 'goalarea' ||
         terr.type === 'asphalt' || terr.type === 'stone' ||
@@ -18809,6 +18940,12 @@ function golfHoleEnd() {
     }, null, body);
 }
 // 6ホール終了: 結果画面で止まる（自動で1ホール目へ戻さない）
+// 途中保存を消すのは最終結果が確定したときだけ。同点・延長選択の間は
+// 残し、リロードや離脱から「続き」で同点画面へ戻れるようにする
+function golfClearProgress() {
+  if (S.golfRandom8) S.stats.golf.random8.progress = null;
+  else golfCourseStats(S.golfCourse).progress2 = null;
+}
 function golfCourseEnd() {
   var holes = golfCourseHoles();
   var par = golfRoundPar();
@@ -18817,8 +18954,6 @@ function golfCourseEnd() {
   var diffLabel = golfDiffDef(diffKey).label;
   S.golfFinished = true;
   S.golfStage = 'holeEnd';
-  if (S.golfRandom8) S.stats.golf.random8.progress = null;
-  else golfCourseStats(ci).progress2 = null;
   if (S.golfMode === 'pvp') {
     // ノックアウト: 残り1人で終了、または全ホール終了時は生存者の
     // 合計打数で決め、同点1位は延長1ホール。記録は通常対人と分離し、
@@ -18908,6 +19043,7 @@ function golfCourseEnd() {
         koStats.lastGolfChampion = kDraw ? '引き分け'
           : versusPlayerLabel(kWinners[0]);
       }
+      golfClearProgress();
       saveData();
       var kWMode = S.golfWeatherMode, kEquip = S.golfEquip;
       var kRandom8 = S.golfRandom8;
@@ -19000,6 +19136,7 @@ function golfCourseEnd() {
     }
     var pDraw = pWinners.length >= pCount ||
       (!pExtraPlayed && pTiedFirst.length >= 2 && S.golfRecorded);
+    golfClearProgress();
     saveData();
     var pWMode = S.golfWeatherMode, pEquip = S.golfEquip;
     var pRandom8 = S.golfRandom8;
@@ -19097,10 +19234,14 @@ function golfCourseEnd() {
           } },
         { label: 'コース選択', fn: function () {
             golfRecordCpuResult(0);
+            golfClearProgress();
+            saveData();
             leaveGolfToCourseSelect();
           } },
         { label: 'ホーム', fn: function () {
             golfRecordCpuResult(0);
+            golfClearProgress();
+            saveData();
             goHome();
           } }
       ], cpuBody(null));
@@ -19112,6 +19253,7 @@ function golfCourseEnd() {
       : (totA < totB ? 1 : totA > totB ? -1 : 0);
     cpuReact(win < 0 ? 'happy' : win > 0 ? 'sad' : 'bow', 0, true);
     golfRecordCpuResult(win);
+    golfClearProgress();
     var rec = S.golfRandom8 ? S.stats.golf.random8
                             : S.stats.golf.cpuChars[S.golfCpuChar];
     saveData();
@@ -19156,6 +19298,7 @@ function golfCourseEnd() {
       bucket.diff = diffKey;
     }
   }
+  golfClearProgress();
   saveData();
   var recordLabel = S.golfRandom8 ? 'ランダム8ホール ベスト'
     : S.golfEquip !== 'none'
@@ -20256,21 +20399,74 @@ function targetLabel(def) {
   var kind = def.type === 'ring' ? 'リング 高さ' + def.cy.toFixed(1) + 'm' : '地面の的';
   return '的あて ' + (S.targetIdx + 1) + '/10・' + kind + '・' + dist + 'm・' + weatherLabel(def);
 }
-function chargeLabel() {
-  var dist = Math.round(Math.hypot(S.place.x, S.teeZ));
-  var kick = chargeCurrentKick();
-  var fest = '';
-  if (kick && kick.gimmicks.length) {
-    fest = '・' + kick.gimmicks.map(function (inst) {
-      return inst.def.name;
-    }).join('＋');
-    if (kick.idx >= 7) fest = '・お祭り ' + fest.slice(1);
+// ギミック名に効果が分かる一言を添える（名前だけでは読み取れないため）
+var FEST_HINT = {
+  shoulder3: '高い壁', shoulderCombo: '高い壁',
+  throwHuman: '空を横切る', cannon: '空を横切る',
+  doubleJump: '跳んで高くなる', stretcher: '横切る', intruder: '横切る',
+  daruma: '守備が止まっては進む', gulls: '空を横切る',
+  dragonWind: '風を起こす', dragonTail: '尻尾が横切る',
+  bat: '空を横切る', catTee: '遅れるとボールをずらす',
+  catGroom: '横から飛びかかる', dog: '跳んで止める',
+  sheep: '当たっても止まらない', penguin: '滑って横切る',
+  cow: '低い壁', cowCat: '猫が立つと高くなる',
+  skeletonHand: '地面から出てくる', kangaroo: '跳んで高くなる',
+  pouch: '袋に入ると止まる', pouchRabbit: '袋に入ると止まる',
+  rabbitHole: '穴から出てくる', crab: 'はさみを上げる',
+  bear: '立ち上がる', owl: '見てるだけ',
+  skeletonFall: 'ばらばらに落ちてくる', robotArm: '腕が伸びて高くなる',
+  rabbitEar: '耳が跳ねて高くなる', turtle: '当てると跳ねる',
+  fox: 'フェイントで寄る', monkey: '尾でぶら下がる',
+  slime: '当てると分かれる', golem: '核に当てると崩れる',
+  guardSpear: '槍が回る', snowman: 'だんだん低くなる',
+  scarecrow: '見てるだけ', capThrow: '帽子が飛んでくる',
+  dango: '当てると+1点', afro: '当たっても止まらない',
+  mohawk: '硬い壁', yuuHair: '髪で風向きが見える',
+  renLight: '見てるだけ', postEscape: 'ポストが左右に動く',
+  windFace: '風が変わる', waveWind: '風を起こす',
+  trolley: '横切る', bus: '横切る', tram: '突風が来る',
+  basket: '入れると+3点', dragonSkeleton: '空を横切る'
+};
+function festDisplayName(inst) {
+  if (inst.def.id === 'gravity' && inst.gravName) return inst.gravName;
+  return inst.def.name;
+}
+function festHint(inst) {
+  if (inst.def.id === 'gravity') {
+    return inst.gravName === '月の重力' ? 'ふわりと飛ぶ' : '少しふわりと飛ぶ';
   }
-  var dbl = S.chargeStreak > 0 && S.chargeStreak % 3 === 0
-    ? '・基礎点2倍' : '';
-  return 'チャージ ' + (S.chargeIdx + 1) + '/10・' + zoneLabel(S.place) +
-    '・ポストまで' + dist + 'm・' + weatherLabel(S.place) +
-    '・守備 ' + chargeCompLabel(S.chargeIdx) + fest + dbl;
+  return FEST_HINT[inst.def.id] || '';
+}
+// 風は向きと強さの言葉で（ギミックで増えた風も含む実際の風）
+function chargeWindPhrase(kick) {
+  var frame = festFrame(S.place, S.teeZ);
+  var lat = kick.wind.wx * frame.right.x + kick.wind.wz * frame.right.z;
+  var along = kick.wind.wx * frame.dir.x + kick.wind.wz * frame.dir.z;
+  var spd = Math.hypot(lat, along);
+  if (spd < 0.5) return '無風';
+  var strength = spd >= 16 ? '嵐のような' : spd >= 10 ? '強い' :
+    spd >= 5 ? '' : '弱い';
+  if (Math.abs(lat) >= Math.abs(along) * 0.7) {
+    return (lat > 0 ? '左から' : '右から') + strength + '風';
+  }
+  return strength + (along > 0 ? '追い風' : '向かい風');
+}
+// チャージHUDは2行: 1行目=何本目・距離・風、2行目=ギミックと一言
+function chargeLabel() {
+  var kick = S.chargePlan.kicks[S.chargeIdx];
+  var line1 = (S.chargeIdx + 1) + '本目　ポストまで' +
+    Math.round(Math.hypot(S.place.x, S.teeZ)) + 'm　' +
+    chargeWindPhrase(kick);
+  var line2;
+  if (kick.gimmicks.length) {
+    line2 = kick.gimmicks.map(function (inst) {
+      var hint = festHint(inst);
+      return festDisplayName(inst) + (hint ? '（' + hint + '）' : '');
+    }).join('＋');
+  } else {
+    line2 = '入れば2点、守備をかすめれば3点';
+  }
+  return line1 + '\n' + line2;
 }
 /* 地面の的サブ画面: 俯瞰図（ティー・距離の目盛り・的の円・風の矢印）と
    中心までの距離・風の成分・各点の半径。予測軌道は出さない。 */
@@ -20506,8 +20702,10 @@ function refreshHUD() {
           '／合計 ' + golfParDiffText(doneDiff);
       }
     }
-    var terr = golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide,
-      S.golfDiff, S.golfDynClock);
+    var terr = S.golfBall.h > 0
+      ? { type: 'roof', slope: false, h: S.golfBall.h }
+      : golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide,
+          S.golfDiff, S.golfDynClock);
     var equipKey = S.golfMode === 'cpu' && S.golfTurn === 1
       ? S.golfCpuEquip : S.golfEquip;
     var heightDiff = golfHeightCourse(hole)
@@ -20530,7 +20728,7 @@ function refreshHUD() {
       ' / ' + CHARGE_SCORE_CAP + '点';
     elHudSub.textContent = (S.chargeIdx + 1) + '/10本目・連続 ' +
       S.chargeStreak + '本' +
-      (S.chargeStreak > 0 && S.chargeStreak % 3 === 0 ? '・次2倍' : '');
+      (S.chargeStreak > 0 && S.chargeStreak % 3 === 0 ? '・次は点が2倍' : '');
     elBest.textContent = 'ベストスコア ' + S.stats.charge.bestScore + '点';
     elPlace.textContent = chargeLabel();
   } else if (S.target) {
@@ -21220,6 +21418,7 @@ function beginTargetTurnHold() {
         }).join('・')
       : '');
   document.getElementById('btnTargetTurnStart').textContent = name + 'が蹴る';
+  hideDetail();
   document.getElementById('targetTurnPanel').style.display = 'block';
   refreshHUD();
 }
@@ -21461,6 +21660,7 @@ function goHome() {
   refreshHUD();
 }
 function beginAim() {
+  hideDetail();
   S.phase = 'aim';
   S.flight = null;
   $('golfBar').style.display = 'none';
@@ -21936,6 +22136,7 @@ function resetImportConfirm() {
   btn.classList.remove('confirm');
 }
 function hidePanels() {
+  hideDetail();
   $('startPanel').style.display = 'none';
   $('practicePanel').style.display = 'none';
   $('settingsPanel').style.display = 'none';
@@ -22165,7 +22366,7 @@ $('btnRecordsBack').addEventListener('click', function () {
 });
 $('btnDetailClose').addEventListener('click', function () {
   this.blur();
-  document.getElementById('detailPanel').style.display = 'none';
+  hideDetail();
 });
 $('btnSettingsBack').addEventListener('click', function () {
   this.blur();
@@ -22384,7 +22585,7 @@ function doKick(input, trace, releaseStamp) {
     chargeDouble: !!(S.charge && S.chargeStreak > 0 &&
       S.chargeStreak % 3 === 0),
     chargePlantBonus: false, chargeReward: 0, chargeChild: false,
-    festEventIdx: 0,
+    festEventIdx: 0, festRewardIdx: 0,
     gustEff: chargeKickPlan && chargeKickPlan.gust
       ? effectiveWind(S.place, S.teeZ, chargeKickPlan.gust) : null,
     // ブロック・かすめ・報酬判定は蹴った時点で決定的に確定する
@@ -22648,21 +22849,25 @@ function stepFlight(dtReal) {
       while (f.festEventIdx < f.defense.events.length &&
              f.t >= f.defense.events[f.festEventIdx].t) {
         var ev = f.defense.events[f.festEventIdx++];
-        if (ev.kind === 'soft' || ev.kind === 'core' ||
-            ev.kind === 'slime') {
-          f.b.v.x *= ev.keep; f.b.v.y *= ev.keep; f.b.v.z *= ev.keep;
-          if (ev.kind === 'slime') festivalSound('pop');
-        } else if (ev.kind === 'shell') {
-          var spNow = Math.hypot(f.b.v.x, f.b.v.z);
-          f.b.v.x = ev.dirX * spNow * ev.keep;
-          f.b.v.z = ev.dirZ * spNow * ev.keep;
-          festivalSound('pop');
+        // 判定シミュレーションが確定した速度変化をそのまま再生する
+        if (ev.vAfter) {
+          f.b.v.x = ev.vAfter.x; f.b.v.y = ev.vAfter.y;
+          f.b.v.z = ev.vAfter.z;
         }
+        festivalSound('pop');
       }
     }
     // 偏向用の姿勢（物理の刻み）。転がり中は転がり回転へ寄せる
     if (f.rolling) ballPostureRollStep(f.posture, f.b.v.x, f.b.v.z, h);
     else ballPostureStep(f.posture, h);
+    // 報酬（お団子・バスケット）に当たった合図
+    if (f.defense && f.defense.rewards) {
+      while (f.festRewardIdx < f.defense.rewards.length &&
+             f.t >= f.defense.rewards[f.festRewardIdx].t) {
+        f.festRewardIdx++;
+        festivalSound('bell');
+      }
+    }
     // ブロック: 蹴った時点で確定した時刻・位置で守備の手に当たって落ちる
     if (f.blockPlan && !f.blocked && f.t >= f.blockPlan.t) {
       f.blocked = true;
@@ -22680,7 +22885,7 @@ function stepFlight(dtReal) {
         f.b.v.z = -2.0;
         f.b.v.y = 4.2;
         festivalSound('bell');
-      } else if (f.blockPlan.kind === 'pouch') {
+      } else if (f.blockPlan.kind === 'catch') {
         f.b.v.x *= 0.1; f.b.v.z *= 0.1;
         f.b.v.y = -0.6;
         festivalSound('pop');
@@ -22876,10 +23081,10 @@ function fillDiag(f) {
     var cat = f.target
       ? (f.power < f.band.lo ? '弱い' : (f.power > f.band.hi ? '強い' : '入る範囲'))
       : (f.power < f.band.lo ? '届かない' : (f.power > f.band.hi ? '過剰' : '十分'));
-    pVal.textContent = pct + '%・' + cat;
+    pVal.textContent = f.charge ? cat : pct + '%・' + cat;
   } else {
     bandEl.style.display = 'none';
-    pVal.textContent = pct + '%・届かない';
+    pVal.textContent = f.charge ? '届かない' : pct + '%・届かない';
   }
   // 曲がり: 中央が0、左/右へ最大10m
   var curve = Math.max(-10, Math.min(10, f.curve));
@@ -22888,11 +23093,16 @@ function fillDiag(f) {
   else { cFill.style.left = (50 + curve / 10 * 50) + '%'; cFill.style.width = (-curve / 10 * 50) + '%'; }
   $('diagCurveVal').textContent = Math.abs(f.curve) < 0.2 ? 'ほぼなし'
     : (f.curve > 0 ? '右へ' : '左へ') +
-      (Math.abs(f.curve) >= 10 ? '10m以上' : Math.abs(f.curve).toFixed(1) + 'm');
+      (f.charge
+        ? (Math.abs(f.curve) >= 5 ? '大きく' : '少し')
+        : (Math.abs(f.curve) >= 10 ? '10m以上'
+           : Math.abs(f.curve).toFixed(1) + 'm'));
   // ブレ: 0〜10px
   $('diagBlurFill').style.left = '0';
   $('diagBlurFill').style.width = Math.min(100, f.blur / 10 * 100) + '%';
-  $('diagBlurVal').textContent = f.blur.toFixed(1) + 'px';
+  $('diagBlurVal').textContent = f.charge
+    ? (f.blur < 2 ? '小さい' : f.blur < 5 ? 'ふつう' : '大きい')
+    : f.blur.toFixed(1) + 'px';
   drawDiagFlick(S.lastFlick);
 }
 function restartRun() {
@@ -23015,6 +23225,101 @@ function runupResultNode(f, extraNode) {
   ctx.fillText('踏み込み足', fx - 62, fy + 52 > 282 ? fy - 52 : fy + 52);
   return wrap;
 }
+// チャージ結果は最大3行。仕様数値（％・秒・縁までの距離）は出さず、
+// 世界の中で起きたことだけを書く。
+function chargeBlockSentence(plan) {
+  if (!plan) return '止められた';
+  if (plan.kind === 'catch') return '袋に入ってしまった';
+  if (plan.defIndex >= 0) return '守備の手に止められた';
+  var name = plan.name || 'お祭りの何か';
+  if (name === 'バス') return 'バスにぶつかった';
+  if (name === 'カモメ' || name === 'コウモリ') {
+    return name + 'に当たって止まった';
+  }
+  return name + 'に止められた';
+}
+function chargeMissSentence(f) {
+  if (f.postHit) return 'ポストに当たって外れた';
+  if (f.barHit) return 'クロスバーに当たって外れた';
+  var cross = f.defense && f.defense.cross;
+  if (cross) {
+    var cx = cross.x - (cross.centerX || 0);
+    if (Math.abs(cx) >= POST_X) {
+      return (cx > 0 ? '右' : '左') + 'へ外れた';
+    }
+    return 'バーの下を通った';
+  }
+  return 'ポストまで届かなかった';
+}
+function chargeEventSentence(ev) {
+  if (ev.kind === 'bounce') return 'カメの甲羅で跳ねた';
+  if (ev.kind === 'split') return 'スライムに当たって分かれた';
+  if (ev.kind === 'core') return 'ゴーレムの核に当たって崩した';
+  return ev.name + 'に当たって、少し勢いが落ちた';
+}
+function chargeResultText(f, lastC) {
+  var lines = [];
+  var off = f.chargeQuality ? f.chargeQuality.plantOffset : 0;
+  var weakRunup = !!(f.chargeQuality && f.chargeQuality.q < 0.92 &&
+    f.failReason !== 'overrun');
+  // 1行目: 結果と基礎点、または止められた理由
+  if (f.failReason === 'overrun') {
+    lines.push('踏み込みを過ぎて、蹴れなかった');
+  } else if (f.blocked && f.blockPlan) {
+    lines.push(chargeBlockSentence(f.blockPlan));
+  } else if (f.goal) {
+    lines.push((f.chargeGraze ? 'かすめて入った！ ' : '入った！ ') +
+      f.chargeBasePoints + '点' + (f.chargeDouble ? '（2倍）' : ''));
+  } else {
+    lines.push(chargeMissSentence(f));
+  }
+  // 2行目: 得点の内訳（踏み込み・報酬・子供キャッチ）
+  var bonus = [];
+  if (f.chargePlantBonus) bonus.push('踏み込みぴったり +1点');
+  if (f.defense && f.defense.rewards) {
+    f.defense.rewards.forEach(function (r) {
+      bonus.push(r.name === 'ポストのバスケット'
+        ? 'バスケットに入った +' + r.points + '点'
+        : r.name + 'に当てた +' + r.points + '点');
+    });
+  }
+  if (f.chargeChild) bonus.push('観客の子がキャッチ +1点');
+  if (bonus.length) lines.push(bonus.join('、'));
+  // 3行目: 世界内の言い換え（イベント・かすめ・助走・次2倍）
+  var notes = [];
+  if (f.defense && f.defense.events && f.failReason !== 'overrun') {
+    var seenEv = {};
+    f.defense.events.forEach(function (ev) {
+      var txt = chargeEventSentence(ev);
+      if (!seenEv[txt]) { seenEv[txt] = 1; notes.push(txt); }
+    });
+  }
+  if (f.goal && f.chargeGraze && f.defense && f.defense.clearName) {
+    notes.push(f.defense.clearName + 'の縁をかすめた');
+  }
+  if (weakRunup && !f.goal) {
+    notes.push('助走が足りず、球が伸びなかった');
+  } else if (!f.chargePlantBonus && f.failReason !== 'overrun' &&
+             Math.abs(off) > CHARGE_PLANT_WINDOW) {
+    notes.push(off < 0 ? '踏み込みより早く蹴った'
+                       : '踏み込みを過ぎてから蹴った');
+  } else if (!f.goal && f.failReason !== 'overrun' &&
+             Math.abs(off) <= CHARGE_PLANT_WINDOW && !weakRunup) {
+    notes.push('踏み込みはぴったりだった');
+  }
+  if (f.chargeRawPoints > f.chargePoints) {
+    notes.push('合計は' + CHARGE_SCORE_CAP + '点まで');
+  }
+  if (!lastC && S.chargeStreak > 0 && S.chargeStreak % 3 === 0) {
+    notes.push('次の1本は点が2倍');
+  }
+  if (notes.length) {
+    // 3行に収める。得点内訳の行が無いときは言い換えを2行目へ
+    if (lines.length < 3) lines.push(notes.join('。'));
+    else lines[2] += '。' + notes.join('。');
+  }
+  return lines.slice(0, 3).join('\n');
+}
 function decideResult() {
   var f = S.flight;
   f.decided = true;
@@ -23035,20 +23340,21 @@ function decideResult() {
     // 判定は蹴った時点の決定的シミュレーションが正。表示飛行と一致させる
     if (f.defense) {
       f.goal = !!f.defense.goal;
-      f.chargeGraze = !!(f.goal && f.defense.graze);
+      f.chargeGraze = !!f.defense.graze;
     } else {
-      f.chargeGraze = !!(f.goal && f.defense &&
-        f.defense.minClear <= CHARGE_GRAZE_CLEAR);
+      f.chargeGraze = false;
     }
     var basePts = f.goal ? (f.chargeGraze ? 3 : 2) : 0;
     if (f.chargeDouble && basePts > 0) basePts *= 2;
     f.chargePlantBonus = !!(f.goal && f.chargeQuality &&
       Math.abs(f.chargeQuality.plantOffset) <= CHARGE_PLANT_WINDOW);
-    f.chargeReward = f.defense ? (f.defense.reward || 0) : 0;
+    f.chargeReward = f.defense ? (f.defense.rewardPoints || 0) : 0;
     f.chargeChild = !!(f.defense && f.defense.childCatch);
     var rawPts = basePts + (f.chargePlantBonus ? 1 : 0) +
       f.chargeReward + (f.chargeChild ? 1 : 0);
     // 合計40点で頭打ち。実際に加算される分だけをこの本の点数にする
+    f.chargeRawPoints = rawPts;
+    f.chargeBasePoints = basePts;
     f.chargePoints = Math.max(0,
       Math.min(rawPts, CHARGE_SCORE_CAP - S.chargeScore));
   }
@@ -23407,61 +23713,9 @@ function decideResult() {
       btnPractice.onclick = function () { btnPractice.blur(); goHome(); };
     }
   } else if (f.charge) {
-    // チャージ: 全10本スコア制。診断はスペックのみ
+    // チャージ: 全10本スコア制。結果は最大3行、世界内の言葉だけで書く
     var lastC = S.chargeIdx === CHARGE_KICKS.length - 1;
-    var off = f.chargeQuality ? f.chargeQuality.plantOffset : 0;
-    var plantTxt = f.failReason === 'overrun'
-      ? '踏み込みから' + CHARGE_GRACE.toFixed(2) + '秒過ぎても蹴らなかった。'
-      : off < 0
-        ? '踏み込みの' + Math.abs(off).toFixed(2) + '秒前に蹴った。'
-        : '踏み込みから' + off.toFixed(2) + '秒で蹴った。';
-    if (f.chargeQuality && f.chargeQuality.q < 0.92 && f.failReason !== 'overrun') {
-      plantTxt += '助走不足。初速上限' + Math.round(f.chargeQuality.vMul * 100) +
-        '%、カーブ上限' + Math.round(f.chargeQuality.curveCap * 100) + '%。';
-    }
-    var diagTxt;
-    var breakdown = [];
-    if (f.goal) {
-      breakdown.push((f.chargeGraze ? 'かすめ3点' : '成功2点') +
-        (f.chargeDouble ? '×2倍' : ''));
-      if (f.chargePlantBonus) breakdown.push('踏み込み+1点');
-    }
-    if (f.chargeReward > 0) {
-      breakdown.push((f.defense && f.defense.rewardName
-        ? f.defense.rewardName : '報酬') + '+' + f.chargeReward + '点');
-    }
-    if (f.chargeChild) breakdown.push('子供キャッチ+1点');
-    if (f.failReason === 'overrun') {
-      diagTxt = plantTxt;
-    } else if (f.blocked && f.blockPlan) {
-      diagTxt = (f.blockPlan.failText ||
-        (CHARGE_TYPES[f.blockPlan.defType].label + '守備にブロックされた')) +
-        '。ボール高さ' + f.blockPlan.height.toFixed(1) + 'm' +
-        (f.blockPlan.reachY != null
-          ? '、到達高' + f.blockPlan.reachY.toFixed(1) + 'm' : '') +
-        '。' + plantTxt;
-      if (breakdown.length) diagTxt += ' ' + breakdown.join('・') + '。';
-    } else if (f.goal) {
-      diagTxt = (f.chargeGraze ? 'かすめ成功。' : '成功。') +
-        (f.defense && isFinite(f.defense.minClear)
-          ? '一番近い指先・縁まで' +
-            f.defense.minClear.toFixed(2) + 'm。' : '') +
-        breakdown.join('・') + '。' + plantTxt;
-    } else {
-      diagTxt = missDetail(f) + plantTxt;
-      if (breakdown.length) diagTxt += ' ' + breakdown.join('・') + '。';
-    }
-    if (f.defense && f.defense.events && f.defense.events.length &&
-        f.failReason !== 'overrun') {
-      var evNames = [];
-      f.defense.events.forEach(function (ev) {
-        if (evNames.indexOf(ev.name) < 0) evNames.push(ev.name);
-      });
-      diagTxt += ' ' + evNames.join('、') + 'に当たった。';
-    }
-    if (!lastC && S.chargeStreak > 0 && S.chargeStreak % 3 === 0) {
-      diagTxt += ' 次の1本は基礎点2倍。';
-    }
+    var diagTxt = chargeResultText(f, lastC);
     resultTitle.textContent = lastC
       ? '合計 ' + S.chargeScore + ' / ' + CHARGE_SCORE_CAP + '点'
       : f.chargePoints + '点';
@@ -23482,7 +23736,7 @@ function decideResult() {
           { k: '進行', v: (S.chargeIdx + 1) + '/10本' },
           { k: '連続', v: S.chargeStreak + '本' +
               (S.chargeStreak > 0 && S.chargeStreak % 3 === 0
-                ? '（次2倍）' : '') },
+                ? '（次は点が2倍）' : '') },
           { k: 'ベストスコア', v: S.stats.charge.bestScore + '点' }]));
     if (lastC) {
       // 10本終了後は結果画面で止まる。自動で次のラウンドへは進まない
@@ -23903,12 +24157,14 @@ function animate() {
         ? (S.golfFlight.speedMul || 1) : 1;
       S.golfDynClock += dt * dynMul;
       golfUpdateDynVis();
+      var topMoved = golfSyncTopBalls();
       if ((S.phase === 'aim' || S.phase === 'cpuTrace' ||
            S.phase === 'result') &&
-          (golfHole().dyn || []).some(function (d) {
-            return d.type === 'lift' || d.type === 'bridge';
-          })) {
-        golfPlaceBallVisual();   // 昇降機・跳ね橋の上のボールは床と一緒に動く
+          (topMoved ||
+           (golfHole().dyn || []).some(function (d) {
+             return d.type === 'lift' || d.type === 'bridge';
+           }))) {
+        golfPlaceBallVisual();   // 昇降機・跳ね橋・動く上面のボールは一緒に動く
       }
       golfCheckBridgeRolls();
       golfUpdateBridgeRolls();
@@ -24029,7 +24285,7 @@ function animate() {
     renderer.render(scene, camera);
   } catch (err) {
     errBox.style.display = 'block';
-    errBox.textContent = 'エラー: ' + err.message;
+    errBox.textContent = 'うまく表示できなかった。ホームへ戻ってください。';
   }
 }
 
@@ -24133,14 +24389,15 @@ window.__conversionKick = {
   golfUpdateDynPush: golfUpdateDynPush,
   cpuReact: cpuReact,
   golfBridgeShapeAt: golfBridgeShapeAt,
-  golfDebugSetBall: function (owner, u, v, prevU, prevV, strokes) {
+  golfDebugSetBall: function (owner, u, v, prevU, prevV, strokes, h) {
     var pl = S.golfPlayers[owner];
     pl.ball = { u: u, v: v };
     pl.prev = { u: prevU, v: prevV };
+    if (h > 0) { pl.ball.h = h; pl.prev.h = h; }
     if (strokes != null) pl.strokes = strokes;
     if (owner === S.golfTurn) {
-      S.golfBall = { u: u, v: v };
-      S.golfPrev = { u: prevU, v: prevV };
+      S.golfBall = golfBallCopy(pl.ball);
+      S.golfPrev = golfBallCopy(pl.prev);
       S.golfStrokes = pl.strokes;
     }
     golfPlaceBallVisual();
