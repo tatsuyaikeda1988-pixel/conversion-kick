@@ -21134,8 +21134,13 @@ function sfxNoise(t, dur) {
 function sfxFilter(type, freq, q, freqEnd, t, dur) {
   var f = AC.createBiquadFilter();
   f.type = type; f.Q.value = q == null ? 0.8 : q;
-  f.frequency.setValueAtTime(freq, t);
-  if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+  // 固定フィルタは時刻省略で呼ぶ。setValueAtTimeにundefinedを渡すと
+  // 例外になるので、省略時は現在時刻に寄せる
+  var t0 = (t == null || !isFinite(t)) ? AC.currentTime : t;
+  f.frequency.setValueAtTime(freq, t0);
+  if (freqEnd) {
+    f.frequency.exponentialRampToValueAtTime(freqEnd, t0 + (dur || 0.1));
+  }
   return f;
 }
 /* 共鳴部分音1本: f0からf1へわずかに下降する（電子ドラム的な大下降はしない） */
@@ -23265,6 +23270,7 @@ function resetToHomeScene() {
   snapCameraToAim();
 }
 function goHome() {
+  errBox.style.display = 'none';   // ホームへ戻れたら古いエラー表示は消す
   golfSaveProgress();   // ゴルフ途中ならホール・打数を保存して離脱
   resetToHomeScene();
   $('startPanel').style.display = 'block';
