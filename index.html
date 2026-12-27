@@ -11129,7 +11129,8 @@ function golfDynBoxes(dyn, t, diffKey, hole) {
     var stern = dyn.len * 0.5, bow = dyn.len / 2 + 2.5;
     var crossBoxes = [{ u1: dyn.u - dyn.beam / 2, u2: dyn.u + dyn.beam / 2,
               v1: st.v - (st.dir > 0 ? stern : bow),
-              v2: st.v + (st.dir > 0 ? bow : stern), y0: 0, h: 1.7 }];
+              v2: st.v + (st.dir > 0 ? bow : stern), y0: 0, h: 1.7,
+              terrainTop: true }];   // 甲板は石畳地形で乗れる
     var cabinV = st.v + st.dir * (-dyn.len / 4);
     crossBoxes.push({ u1: dyn.u - 1.55, u2: dyn.u + 1.55,
                       v1: cabinV - 1.5, v2: cabinV + 1.5,
@@ -11474,7 +11475,39 @@ function golfDynSafeWindow(dyn, laneV, laneU, diffKey) {
   }
   return safe / n;
 }
-// 箱との衝突: 浅い方の軸で反射して押し出す（決定的）。soft は柔らかく止まる
+// 上面への弱い着地（屋根地形の無い箱・円柱・低天井の上面）:
+// 反発0.20・水平速度を落として跳ね、跳ねが1.4m/s以下なら上面で
+// 転がりに移る（support の範囲を出たら落ちる。動く箱は範囲が
+// 動くので止まれず転がって落ちる）
+function golfTopSettle(st, uv, topH, horizMul, support) {
+  var impact = -st.b.v.y;
+  st.b.p.y = topH + BALL_R;
+  st.b.v.x *= horizMul; st.b.v.z *= horizMul;
+  st.b.v.y = impact * 0.20;
+  st.hitObstacle = true;
+  if (impact > 1.3) {
+    if (st.posture) st.posture.rollDeg = 0;
+    st.bounces = (st.bounces || 0) + 1;
+    st.lastBounce = { x: st.b.p.x, z: st.b.p.z, groundY: topH,
+      impact: impact, terrain: 'roof' };
+  }
+  if (!st.landed) {
+    st.landed = true;
+    st.landUV = { u: uv.u, v: uv.v };
+    st.landTerrain = 'roof';
+  }
+  if (st.b.v.y <= 1.4) {
+    st.b.v.y = 0;
+    st.mode = 'roll';
+    st.groundH = topH;
+    st.topSupport = support;
+  }
+}
+// 箱との衝突: 上面から入った場合は横へ押し出さない。屋根・岩棚・
+// 甲板など上面地形がある箱は地形着地（反発0.15・水平保持0.20・
+// 減速6.0）に任せ、無い箱は上面で弱く跳ねる。側面は浅い方の軸で
+// 反射して押し出すが、1サブステップの押し出しは水平速度×刻み
+// +0.05mまで（深く入り込んでも瞬間移動しない）。soft は柔らかく止まる
 function golfBoxCollide(st, hole, boxes) {
   var uv = golfUV(hole, st.b.p);
   for (var j = 0; j < boxes.length; j++) {
@@ -11483,22 +11516,46 @@ function golfBoxCollide(st, hole, boxes) {
     if (bx.y0 && st.b.p.y + BALL_R <= bx.y0) continue;   // 格子門・ドラゴンの下
     if (uv.u <= bx.u1 - BALL_R || uv.u >= bx.u2 + BALL_R ||
         uv.v <= bx.v1 - BALL_R || uv.v >= bx.v2 + BALL_R) continue;
+    // 上面着地: 前サブステップで上面より上にいて落下中、中心が
+    // 矩形の内側（膨らませない）なら上面。端の外は側面判定
+    if (st.mode === 'air' && st.b.v.y < 0 && st._prevY != null &&
+        st._prevY - BALL_R >= bx.h - 0.02 &&
+        uv.u >= bx.u1 && uv.u <= bx.u2 &&
+        uv.v >= bx.v1 && uv.v <= bx.v2) {
+      if (bx.terrainTop) continue;
+      golfTopSettle(st, uv, bx.h, 0.35,
+        { u1: bx.u1, u2: bx.u2, v1: bx.v1, v2: bx.v2, h: bx.h,
+          dyn: bx._dyn, dynBox: bx._dynBox });
+      continue;
+    }
     var du1 = uv.u - (bx.u1 - BALL_R), du2 = (bx.u2 + BALL_R) - uv.u;
     var dv1 = uv.v - (bx.v1 - BALL_R), dv2 = (bx.v2 + BALL_R) - uv.v;
     var vu = -st.b.v.z, vv = st.b.v.x;
     var rest = bx.rest != null ? bx.rest : bx.soft ? 0.18 : 0.45;
     var minPen = Math.min(du1, du2, dv1, dv2);
+    var cap = Math.hypot(vu, vv) * (st._stepH || 1 / 240) + 0.05;
+    var reflected = false;
     if (minPen === du1 || minPen === du2) {
-      if ((minPen === du1 && vu > 0) || (minPen === du2 && vu < 0)) vu = -vu * rest;
-      uv.u = minPen === du1 ? bx.u1 - BALL_R : bx.u2 + BALL_R;
+      if ((minPen === du1 && vu > 0) || (minPen === du2 && vu < 0)) {
+        vu = -vu * rest; reflected = true;
+      }
+      var targetU = minPen === du1 ? bx.u1 - BALL_R : bx.u2 + BALL_R;
+      uv.u += Math.max(-cap, Math.min(cap, targetU - uv.u));
     } else {
-      if ((minPen === dv1 && vv > 0) || (minPen === dv2 && vv < 0)) vv = -vv * rest;
-      uv.v = minPen === dv1 ? bx.v1 - BALL_R : bx.v2 + BALL_R;
+      if ((minPen === dv1 && vv > 0) || (minPen === dv2 && vv < 0)) {
+        vv = -vv * rest; reflected = true;
+      }
+      var targetV = minPen === dv1 ? bx.v1 - BALL_R : bx.v2 + BALL_R;
+      uv.v += Math.max(-cap, Math.min(cap, targetV - uv.v));
     }
-    var velMul = bx.velMul != null ? bx.velMul : bx.soft ? 0.55 : 1;
-    if (velMul !== 1) { vu *= velMul; vv *= velMul; }
+    // 減衰は反射した時だけ（押し出し上限で箱の中に残っても
+    // 毎サブステップ速度が削られ続けない）
+    if (reflected) {
+      var velMul = bx.velMul != null ? bx.velMul : bx.soft ? 0.55 : 1;
+      if (velMul !== 1) { vu *= velMul; vv *= velMul; }
+      if (st.mode === 'air') st.b.v.y *= bx.soft ? 0.35 : 0.6;
+    }
     st.b.v.z = -vu; st.b.v.x = vv;
-    if (st.mode === 'air') st.b.v.y *= bx.soft ? 0.35 : 0.6;
     st.hitObstacle = true;
     var push = golfWorld(hole, uv.u, uv.v, st.b.p.y);
     st.b.p.x = push.x; st.b.p.z = push.z;
@@ -11508,6 +11565,8 @@ function golfDynCollide(st, hole, t) {
   var dyns = st.dyns || golfDynFor(hole, st.diff);
   for (var i = 0; i < dyns.length; i++) {
     var boxes = golfDynBoxes(dyns[i], t, st.diff, hole);
+    // 上面で転がる間の支持範囲を追えるよう、箱の出所を付ける
+    boxes.forEach(function (bx, bi) { bx._dyn = i; bx._dynBox = bi; });
     if (dyns[i].type === 'bridge') {
       // 床に乗って転がっているボールには、上がった床の判定箱を当てない
       // （床面に拘束されて傾斜を蝶番側へ転がる）。床面の上へ降りてくる
@@ -11564,8 +11623,17 @@ function golfStaticBoxes(hole) {
       }
       return;
     }
+    // 屋根・岩棚の地形が同じ矩形・同じ高さで重なる壁は、上面から
+    // 落ちたら箱判定を止めて地形着地に任せる（横へ押し出さない）
+    var terrainTop = (hole.land || []).some(function (sh) {
+      return (sh.type === 'roof' || sh.type === 'ledge') &&
+        sh.shape !== 'ellipse' &&
+        Math.abs(sh.u1 - w.u1) < 0.01 && Math.abs(sh.u2 - w.u2) < 0.01 &&
+        Math.abs(sh.v1 - w.v1) < 0.01 && Math.abs(sh.v2 - w.v2) < 0.01 &&
+        Math.abs((sh.h || 0) - (baseH + w.h)) < 0.01;
+    });
     boxes.push({ u1: w.u1, u2: w.u2, v1: w.v1, v2: w.v2,
-                 y0: baseH, h: baseH + w.h });
+                 y0: baseH, h: baseH + w.h, terrainTop: terrainTop });
     if (hole.castleCourse && w.h >= 4) {
       // 胸壁ブロック列（長い辺沿い・高さ0.85m）
       var alongU2 = (w.u2 - w.u1) > (w.v2 - w.v1);
@@ -11757,6 +11825,8 @@ function golfMakeShot(hole, start, dir, input, contactY, opts) {
     landed: false, landUV: null, landTerrain: null,
     tide: opts.tide || 0, dynT0: opts.dynT0 || 0, skips: 0, splashes: 0,
     outcome: null, crossed: null, hitObstacle: false, done: false,
+    topSupport: null,   // 地形の無い上面で転がっている間の支持範囲
+    _prevY: null, _prevUV: null, _stepH: 1 / 240,
     bridge: null,   // 跳ね橋の床に乗っている間の床面拘束 {dyn,s,vs,v,vv}
     hasBridge: (hole.dyn || []).some(function (d) {
       return d.type === 'bridge';
@@ -11777,6 +11847,7 @@ function golfStepShot(st, dtReal, stepHz) {
   for (var s = 0; s < steps && !st.done; s++) {
     var prevUV = golfUV(hole, st.b.p);
     var prevY = st.b.p.y;
+    st._prevUV = prevUV; st._prevY = prevY; st._stepH = h;
     st.t += h;
     if (st.t > 14) { golfFinish(st, 'rest'); break; }
     // 偏向用の姿勢を物理の刻みで進める（空中はそのまま、転がりは
@@ -11813,15 +11884,21 @@ function golfStepShot(st, dtReal, stepHz) {
         }
       }
       if (hole.ceilings) {
-        // 低天井: 高く蹴ると天井に当たって落ちる
+        // 低天井: 高く蹴ると下面に当たって落ちる（半径分を補正し
+        // 反発0.35）。上面へ落ちたら弱く跳ねて転がる
         for (var cei = 0; cei < hole.ceilings.length; cei++) {
           var ce = hole.ceilings[cei];
           if (uv.u >= ce.u1 && uv.u <= ce.u2 && uv.v >= ce.v1 && uv.v <= ce.v2 &&
-              st.b.p.y > ce.h) {
-            st.b.p.y = ce.h;
-            if (st.b.v.y > 0) st.b.v.y = -st.b.v.y * 0.45;
-            st.hitObstacle = true;
-            st.ceiling = true;
+              st.b.p.y > ce.h - BALL_R) {
+            if (st.b.v.y < 0 && prevY - BALL_R >= ce.h - 0.02) {
+              golfTopSettle(st, uv, ce.h, 0.35,
+                { u1: ce.u1, u2: ce.u2, v1: ce.v1, v2: ce.v2, h: ce.h });
+            } else if (st.b.v.y > 0 && prevY - BALL_R < ce.h - 0.02) {
+              st.b.p.y = ce.h - BALL_R;
+              st.b.v.y = -st.b.v.y * 0.35;
+              st.hitObstacle = true;
+              st.ceiling = true;
+            }
           }
         }
       }
@@ -11848,11 +11925,20 @@ function golfStepShot(st, dtReal, stepHz) {
         var dx = uv.u - tr.u, dy = uv.v - tr.v;
         var d = Math.hypot(dx, dy);
         var rr = golfObstacleRadiusAt(tr, st.b.p.y - trBaseH) + BALL_R;
-        if (d < rr && d > 0.001 && st.b.p.y >= trBaseH - BALL_R) {
+        var topY = trBaseH + golfObstacleTop(tr);
+        var topR = golfObstacleRadiusAt(tr, golfObstacleTop(tr));
+        if (st.b.v.y < 0 && prevY - BALL_R >= topY - 0.02 &&
+            d <= Math.max(topR, 0.2) && st.b.p.y >= trBaseH - BALL_R) {
+          // 上面着地: 半径方向へ押し出さず弱く跳ねる（水平×0.40）
+          golfTopSettle(st, uv, topY, 0.40,
+            { cyl: true, cu: tr.u, cv: tr.v,
+              r: Math.max(topR, 0.25), h: topY });
+        } else if (d < rr && d > 0.001 && st.b.p.y >= trBaseH - BALL_R) {
           // uv座標で反射してからワールド速度へ戻す（vu: u方向, vv: v方向）
           var vu = -st.b.v.z, vv = st.b.v.x;
           var nx = dx / d, ny = dy / d;
           var vn = vu * nx + vv * ny;
+          var capC = Math.hypot(vu, vv) * h + 0.05;
           if (vn < 0) {
             vu = (vu - 1.45 * vn * nx) * 0.55;
             vv = (vv - 1.45 * vn * ny) * 0.55;
@@ -11860,7 +11946,8 @@ function golfStepShot(st, dtReal, stepHz) {
             st.b.v.y *= 0.5;
             st.hitObstacle = true;
           }
-          var push = golfWorld(hole, tr.u + nx * rr, tr.v + ny * rr, st.b.p.y);
+          var pushD = d + Math.min(rr - d, capC);
+          var push = golfWorld(hole, tr.u + nx * pushD, tr.v + ny * pushD, st.b.p.y);
           st.b.p.x = push.x; st.b.p.z = push.z;
           uv = golfUV(hole, st.b.p);
         }
@@ -12070,6 +12157,54 @@ function golfStepShot(st, dtReal, stepHz) {
     } else {
       // 転がり: 地形の減速＋傾斜の下り加速。次のキックの阻害は GOLF_LIE で入れる
       var uv2 = golfUV(hole, st.b.p);
+      // 地形の無い上面（動的箱・円柱・低天井・胸壁など）で転がる間は
+      // 支持範囲に拘束する。減速6.0（屋根と同じ）。範囲を出たら落ち、
+      // 動く箱は範囲が動くので止まれず転がって落ちる
+      if (st.topSupport) {
+        var sup = st.topSupport;
+        var supGone = false;
+        if (sup.dyn != null && st.dyns[sup.dyn]) {
+          var supBoxes = golfDynBoxes(st.dyns[sup.dyn],
+            st.dynT0 + st.t, st.diff, hole);
+          var supBx = supBoxes[sup.dynBox];
+          if (supBx) {
+            sup.u1 = supBx.u1; sup.u2 = supBx.u2;
+            sup.v1 = supBx.v1; sup.v2 = supBx.v2; sup.h = supBx.h;
+          } else supGone = true;
+        }
+        var insideSup = !supGone && (sup.cyl
+          ? Math.hypot(uv2.u - sup.cu, uv2.v - sup.cv) <= sup.r
+          : (uv2.u >= sup.u1 && uv2.u <= sup.u2 &&
+             uv2.v >= sup.v1 && uv2.v <= sup.v2));
+        if (!insideSup) {
+          st.topSupport = null;
+          st.mode = 'air';
+          st.b.v.y = 0;
+          continue;
+        }
+        var supVx = st.b.v.x, supVz = st.b.v.z;
+        var supSp = Math.hypot(supVx, supVz);
+        if (supSp > 0.01) {
+          supVx -= supVx / supSp * 6.0 * h;
+          supVz -= supVz / supSp * 6.0 * h;
+        }
+        st.b.p.y = BALL_R + sup.h;
+        st.groundH = sup.h;
+        if (supSp < 0.35 || Math.hypot(supVx, supVz) < 0.35) {
+          st.b.v.x = 0; st.b.v.z = 0; st.b.v.y = 0;
+          golfFinish(st, 'rest');
+          break;
+        }
+        var rvSup = ballRollVeer(st.posture, supVx, supVz, h, 'roof');
+        st.b.v.x = rvSup.vx; st.b.v.z = rvSup.vz; st.b.v.y = 0;
+        st.rollPrevUV = { u: uv2.u, v: uv2.v };
+        st.b.p.x += st.b.v.x * h;
+        st.b.p.z += st.b.v.z * h;
+        st.b.p.y = BALL_R + sup.h;
+        golfDynCollide(st, hole, st.dynT0 + st.t);
+        golfWallCollide(st, hole);
+        continue;
+      }
       // 跳ね橋の床に乗ったら床面拘束へ移る。橋が上がっても置いていかれず、
       // 床と一緒に持ち上がりながら傾斜を蝶番側へ転がって向こう岸へ出る。
       // 地形判定が溶岩に変わる高さ（GOLF_BRIDGE_UP_LIFT）を過ぎても落ちない
@@ -12262,13 +12397,15 @@ function golfStepShot(st, dtReal, stepHz) {
             var onx = odx / od, ony = ody / od;
             var ovu = -st.b.v.z, ovv = st.b.v.x;
             var ovn = ovu * onx + ovv * ony;
+            var ocap = Math.hypot(ovu, ovv) * h + 0.05;
             if (ovn < 0) {
               ovu = (ovu - 1.6 * ovn * onx) * 0.45;
               ovv = (ovv - 1.6 * ovn * ony) * 0.45;
               st.b.v.z = -ovu; st.b.v.x = ovv;
               st.hitObstacle = true;
             }
-            var opush = golfWorld(hole, ob.u + onx * orr, ob.v + ony * orr, st.b.p.y);
+            var opushD = od + Math.min(orr - od, ocap);
+            var opush = golfWorld(hole, ob.u + onx * opushD, ob.v + ony * opushD, st.b.p.y);
             st.b.p.x = opush.x; st.b.p.z = opush.z;
             uvR = golfUV(hole, st.b.p);
           }
