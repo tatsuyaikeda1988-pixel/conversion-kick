@@ -4681,7 +4681,7 @@ function consumeBounceFx(state) {
     lb.impact / 9)) * terrK * (1.15 - 0.55 * tip);
   spawnDust({ x: lb.x, z: lb.z }, strength, lb.groundY,
             0.55 + 0.9 * (1 - tip));
-  bounceSound(tip, lb.impact);
+  bounceSound(tip, lb.impact, lb.terrain);
 }
 var GOLF_BALL_TINTS = [0xffffff, 0xff7a1a, 0x37c8d8, 0xa06ee8];
 var GOLF_BALL_COLOR_NAMES = ['白', '橙', '青', '紫'];
@@ -5698,22 +5698,94 @@ function hideFestival() {
 function festivalSound(kind) {
   if (!S.sound || !audio()) return;
   var t = AC.currentTime;
-  function tone(type, f0, f1, dur, vol) {
-    var o = AC.createOscillator(), g = AC.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f0, t);
-    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(AC.destination);
-    o.start(t); o.stop(t + dur + 0.02);
+  var dry = AC.createGain(); dry.gain.value = 1;
+  dry.connect(sfxOut());
+  if (kind === 'drum') {
+    // 和太鼓: 皮の打撃ノイズ＋膜の共鳴＋胴の低域
+    var send = AC.createGain(); send.gain.value = 0.12;
+    dry.connect(send).connect(kickReverb());
+    sfxNoise(t, 0.07)
+      .connect(sfxFilter('lowpass', 900, 0.7, 500, t, 0.05))
+      .connect(sfxEnv(t, 0.18, 0.001, 0.05))
+      .connect(dry);
+    sfxTone('sine', 118, 72, t, 0.34, dry, 0.42, 0.002);
+    sfxTone('sine', 176, 168, t, 0.20, dry, 0.16, 0.002);
+    sfxTone('sine', 235, 226, t, 0.12, dry, 0.08, 0.002);
+  } else if (kind === 'whistle') {
+    // 審判ホイッスル（作中の実物）: ノイズを共鳴させ、玉のうなりを付ける
+    var g = sfxEnv(t, 0.40, 0.01, 0.17);
+    g.connect(dry);
+    sfxNoise(t, 0.22)
+      .connect(sfxFilter('bandpass', 2350, 9))
+      .connect(g);
+    sfxNoise(t, 0.22)
+      .connect(sfxFilter('bandpass', 4700, 9))
+      .connect(sfxEnv(t, 0.12, 0.01, 0.17))
+      .connect(dry);
+    var lfo = AC.createOscillator(); lfo.frequency.value = 28;
+    var lfoGain = AC.createGain(); lfoGain.gain.value = 0.20;
+    lfo.connect(lfoGain).connect(g.gain);
+    lfo.start(t); lfo.stop(t + 0.22);
+  } else if (kind === 'gull') {
+    // カモメの鳴き声: 倍音を声道フィルタで絞り、震えを付ける
+    [0, 0.34].forEach(function (delay, i) {
+      var ct = t + delay;
+      var o = AC.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(1350, ct);
+      o.frequency.exponentialRampToValueAtTime(820, ct + 0.28);
+      var vib = AC.createOscillator(); vib.frequency.value = 22;
+      var vibGain = AC.createGain(); vibGain.gain.value = 40;
+      vib.connect(vibGain).connect(o.frequency);
+      var bp = sfxFilter('bandpass', 1600, 2, 1000, ct, 0.28);
+      var g = sfxEnv(ct, i === 0 ? 0.13 : 0.09, 0.02, 0.28);
+      o.connect(bp).connect(g).connect(dry);
+      o.start(ct); o.stop(ct + 0.34);
+      vib.start(ct); vib.stop(ct + 0.34);
+      sfxNoise(ct, 0.3)
+        .connect(sfxFilter('bandpass', 1200, 1.5))
+        .connect(sfxEnv(ct, 0.04, 0.02, 0.26))
+        .connect(dry);
+    });
+  } else if (kind === 'dragon') {
+    // 龍の唸り: 低い喉音を粗い振幅変調と息のノイズで作る
+    var o2 = AC.createOscillator(); o2.type = 'sawtooth';
+    o2.frequency.setValueAtTime(58, t);
+    o2.frequency.exponentialRampToValueAtTime(44, t + 0.7);
+    var lp = sfxFilter('lowpass', 420, 1.2, 180, t, 0.7);
+    var g2 = sfxEnv(t, 0.20, 0.05, 0.65);
+    o2.connect(lp).connect(g2).connect(dry);
+    o2.start(t); o2.stop(t + 0.78);
+    var am = AC.createOscillator(); am.frequency.value = 24;
+    var amGain = AC.createGain(); amGain.gain.value = 0.08;
+    am.connect(amGain).connect(g2.gain);
+    am.start(t); am.stop(t + 0.78);
+    sfxTone('sine', 116, 92, t, 0.6, dry, 0.06, 0.05);
+    sfxNoise(t, 0.68)
+      .connect(sfxFilter('lowpass', 300, 0.7))
+      .connect(sfxEnv(t, 0.08, 0.05, 0.6))
+      .connect(dry);
+  } else if (kind === 'bell') {
+    // 鈴・風鈴: 打撃ノイズ＋非調和な金属部分音
+    var send2 = AC.createGain(); send2.gain.value = 0.2;
+    dry.connect(send2).connect(kickReverb());
+    sfxNoise(t, 0.05)
+      .connect(sfxFilter('bandpass', 3200, 1.2))
+      .connect(sfxEnv(t, 0.05, 0.001, 0.03))
+      .connect(dry);
+    [[1568, 0.10, 0.50], [2093, 0.06, 0.38],
+     [2637, 0.035, 0.26], [3520, 0.02, 0.16]].forEach(function (part) {
+      var f = part[0] * (1 + (Math.random() - 0.5) * 0.01);
+      sfxTone('sine', f, f, t, part[2], dry, part[1], 0.001);
+    });
+  } else if (kind === 'pop') {
+    // 柔らかい壁・キャッチ: 革の鈍い接触（球殻共鳴を弱く共有）
+    sfxNoise(t, 0.09)
+      .connect(sfxFilter('lowpass', 700, 0.7, 400, t, 0.07))
+      .connect(sfxEnv(t, 0.16, 0.003, 0.07))
+      .connect(dry);
+    shellResonance(t, dry, 0.28, 0.95, 0.45, 0.4);
+    sfxTone('sine', 90, 60, t, 0.10, dry, 0.12, 0.003);
   }
-  if (kind === 'drum') { tone('sine', 130, 55, 0.32, 0.4); }
-  else if (kind === 'whistle') { tone('square', 2100, 1900, 0.16, 0.05); }
-  else if (kind === 'gull') { tone('sawtooth', 1500, 900, 0.28, 0.045); }
-  else if (kind === 'dragon') { tone('sawtooth', 110, 55, 0.7, 0.16); }
-  else if (kind === 'bell') { tone('sine', 1560, 1560, 0.35, 0.07); }
-  else if (kind === 'pop') { tone('sine', 520, 900, 0.12, 0.12); }
 }
 function festivalRunupSound(kick) {
   if (!kick) return;
@@ -18977,7 +19049,13 @@ function golfKick(input, trace) {
   trailPush(st.b.p);
   burstMat.color.set(0x9fd97a);
   fireBurst(st.b.p, golfDirWorld(st.dir));
-  kickSound(st.power, 1);
+  var kickTerr = golfTerrainAt(hole, S.golfBall.u, S.golfBall.v,
+    S.golfTide, S.golfDiff, S.golfDynClock);
+  kickSound(st.power, 1 - 0.05 * Math.abs(S.contact.y + 0.15), {
+    surface: (S.golfBall.h || 0) > (kickTerr.h || 0) + 0.05
+      ? 'roof' : kickTerr.type,
+    mode: 'golf', curve01: (input && input.curve) || 0
+  });
   refreshHUD();
 }
 function golfStepFlight(dt) {
@@ -18992,7 +19070,7 @@ function golfStepFlight(dt) {
     landMark.visible = true;
     burstMat.color.set(st.outcome === 'lava' ? 0xff9a2e : 0xcfe4ff);
     fireBurst(st.b.p, golfDirWorld(st.dir));
-    splashSound();
+    splashSound(st.outcome === 'lava' ? 'lava' : 'water');
   }
   ballGroup.position.set(st.b.p.x, st.b.p.y, st.b.p.z);
   // 回転の見た目: 空中は従来どおり、着地後も止めずに転がり回転へ
@@ -19048,7 +19126,7 @@ function golfStepFlight(dt) {
   }
   if (st.hitObstacle && !st.clangDone) {
     st.clangDone = true;
-    clangSound();
+    clangSound(golfObstacleMaterial(st.hole));
   }
   if (st.done) golfFinishShot();
 }
@@ -19851,8 +19929,8 @@ function golfApplyDynPushPenalty(ev) {
   var p = golfWorld(hole, ev.at.u, ev.at.v, 0.15);
   burstMat.color.set(ev.hazard === 'lava' ? 0xff9a2e : 0xcfe4ff);
   fireBurst(p, golfDirWorld(0));
-  if (ev.hazard === 'ob') clangSound();
-  else splashSound();
+  if (ev.hazard === 'ob') clangSound('wood');
+  else splashSound(ev.hazard === 'lava' ? 'lava' : 'water');
   var cap = golfCap();
   pl.strokes += 1;
   if (S.golfMode === 'cpu') cpuReactShot(owner, 'bad');
@@ -20994,7 +21072,13 @@ function updateBurst(dt) {
   burstGeo.attributes.position.needsUpdate = true;
 }
 
-/* ================= 音（Web Audio合成） ================= */
+/* ================= 音（Web Audio合成） =================
+   方針: 外部サンプルなし。すべての音を「ノイズ（接触・擦れ）＋
+   非調和な共鳴部分音＋包絡」で素材ごとに合成する。単音の電子ビープは
+   使わない（唯一の例外は作中の審判ホイッスルで、実物同様に
+   ノイズ＋うなりで作る）。強さ・芯・地面素材で音量／明るさ／長さが
+   連動し、スマホスピーカーで聞こえる中域（180〜600Hzの共鳴と
+   1.5〜4kHzのアタック）を主役にする。 */
 var AC = null;
 function audio() {
   if (!AC) {
@@ -21011,40 +21095,166 @@ function noiseBuffer(ctx) {
   return buf;
 }
 var sharedNoise = null;
+/* 全効果音の共通出力: sfxBus → 45Hzハイパス → コンプレッサー。
+   再生できない超低域でヘッドルームを消費せず、キック＋観客＋太鼓＋
+   衝突が重なっても割れないようにする（潰すためではない）。 */
+var sfxNodes = null;
+function sfxBus() {
+  if (!AC) return null;
+  if (sfxNodes) return sfxNodes;
+  var input = AC.createGain(); input.gain.value = 0.9;
+  var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 45;
+  var comp = AC.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4;
+  comp.attack.value = 0.003; comp.release.value = 0.16;
+  input.connect(hp).connect(comp).connect(AC.destination);
+  sfxNodes = { input: input, compIn: comp };
+  return sfxNodes;
+}
+function sfxOut() {
+  var b = sfxBus();
+  return b ? b.input : AC.destination;
+}
+function clamp01(v) { return Math.max(0, Math.min(1, v || 0)); }
+/* 包絡: attack秒で立ち上げ、decay秒で指数減衰 */
+function sfxEnv(t, peak, attack, decay) {
+  var g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+  return g;
+}
+/* 共有ノイズをランダムな開始位置から再生し、毎回の波形を変える */
+function sfxNoise(t, dur) {
+  if (!sharedNoise) sharedNoise = noiseBuffer(AC);
+  var s = AC.createBufferSource(); s.buffer = sharedNoise;
+  s.start(t, Math.random() * 1.4, dur + 0.05);
+  return s;
+}
+function sfxFilter(type, freq, q, freqEnd, t, dur) {
+  var f = AC.createBiquadFilter();
+  f.type = type; f.Q.value = q == null ? 0.8 : q;
+  f.frequency.setValueAtTime(freq, t);
+  if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+  return f;
+}
+/* 共鳴部分音1本: f0からf1へわずかに下降する（電子ドラム的な大下降はしない） */
+function sfxTone(type, f0, f1, t, dur, dest, peak, attack) {
+  var o = AC.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  if (f1 && f1 !== f0) {
+    o.frequency.exponentialRampToValueAtTime(f1, t + Math.min(dur, 0.09));
+  }
+  var g = sfxEnv(t, peak, attack == null ? 0.002 : attack, dur);
+  o.connect(g).connect(dest);
+  o.start(t); o.stop(t + dur + 0.05);
+  return g;
+}
+/* ラグビーボールの球殻共鳴（非調和な部分音列）。キック・接地・
+   ブロック・キャッチで共有し、同じボールの同一性を保つ。
+   [基準周波数Hz, 相対ゲイン, 基準減衰秒] */
+var SHELL_PARTIALS = [
+  [118, 0.34, 0.19], [181, 0.26, 0.145], [274, 0.17, 0.10], [423, 0.09, 0.065]
+];
+function shellResonance(t, dest, master, fScale, decayScale, hiScale) {
+  SHELL_PARTIALS.forEach(function (part, i) {
+    var f = part[0] * fScale * (1 + (Math.random() - 0.5) * 0.03);
+    var hi = i >= 2 ? hiScale : 1;
+    sfxTone('sine', f * 1.05, f, t,
+      part[2] * decayScale, dest, master * part[1] * hi);
+  });
+}
+/* 地面素材プロファイル: 柔らかい地面ほど高域が落ち、擦れが長く残る。
+   硬い地面は擦れが短く明るく、共鳴が少し長く残る */
+function surfaceProfile(surface) {
+  switch (surface) {
+    case 'bunker': case 'mud':
+      return { vol: 0.85, bright: 0.55, scrape: 0.16, scrapeF: [260, 700],
+               scrapeDur: 0.11, shellDecay: 0.7, attack: 0.6 };
+    case 'snow': case 'snowfield':
+      return { vol: 0.85, bright: 0.5, scrape: 0.15, scrapeF: [300, 800],
+               scrapeDur: 0.10, shellDecay: 0.75, attack: 0.55 };
+    case 'stone': case 'asphalt': case 'slab': case 'steps':
+    case 'rail': case 'ice': case 'roof': case 'ledge': case 'crest':
+      return { vol: 1, bright: 1.15, scrape: 0.07, scrapeF: [900, 2400],
+               scrapeDur: 0.04, shellDecay: 1.15, attack: 1.1 };
+    case 'rough':
+      return { vol: 0.94, bright: 0.85, scrape: 0.13, scrapeF: [420, 1200],
+               scrapeDur: 0.08, shellDecay: 0.9, attack: 0.9 };
+    case 'tee':
+      return { vol: 1, bright: 1.05, scrape: 0.045, scrapeF: [600, 1600],
+               scrapeDur: 0.04, shellDecay: 1, attack: 1.1 };
+    default: /* grass / fairway / goalarea / flow / lift */
+      return { vol: 1, bright: 1, scrape: 0.10, scrapeF: [500, 1500],
+               scrapeDur: 0.065, shellDecay: 1, attack: 1 };
+  }
+}
+/* キック用短残響（0.8秒・暗め）。ポスト用の長い残響とは分ける。
+   屋外スタジアムの広がりであってホールにしない */
+var kickVerbIn = null;
+function kickReverb() {
+  if (!AC) return null;
+  if (kickVerbIn) return kickVerbIn;
+  var len = Math.floor(AC.sampleRate * 0.8);
+  var ir = AC.createBuffer(2, len, AC.sampleRate);
+  for (var ch = 0; ch < 2; ch++) {
+    var d = ir.getChannelData(ch);
+    for (var i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.0);
+    }
+  }
+  var conv = AC.createConvolver(); conv.buffer = ir;
+  var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+  var wet = AC.createGain(); wet.gain.value = 0.9;
+  kickVerbIn = AC.createGain(); kickVerbIn.gain.value = 1;
+  kickVerbIn.connect(conv).connect(lp).connect(wet)
+    .connect(sfxBus().compIn);
+  return kickVerbIn;
+}
 var rainGain = null, rainGain2 = null;
 var crowdAmbGain = null, crowdAmbFilter = null;
 function startRainSound() {
   if (!AC || rainGain) return;
   if (!sharedNoise) sharedNoise = noiseBuffer(AC);
-  // 低い雨音
+  // 低い雨音（ローパス2段で白ノイズの刺さりを落とす）
   var src = AC.createBufferSource(); src.buffer = sharedNoise; src.loop = true;
-  var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300;
+  var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+  var lp2 = AC.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 700;
   rainGain = AC.createGain(); rainGain.gain.value = 0;
-  src.connect(lp).connect(rainGain).connect(AC.destination);
+  src.connect(lp).connect(lp2).connect(rainGain).connect(sfxOut());
   src.start();
   // 高い雨粒の音
   var src2 = AC.createBufferSource(); src2.buffer = sharedNoise; src2.loop = true;
   src2.playbackRate.value = 1.73;
   var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600;
+  var bp = AC.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 4200; bp.Q.value = 0.5;
   rainGain2 = AC.createGain(); rainGain2.gain.value = 0;
-  src2.connect(hp).connect(rainGain2).connect(AC.destination);
+  src2.connect(hp).connect(bp).connect(rainGain2).connect(sfxOut());
   src2.start();
 }
 function startCrowdAmbient() {
   if (!AC || crowdAmbGain) return;
   if (!sharedNoise) sharedNoise = noiseBuffer(AC);
-  var src = AC.createBufferSource(); src.buffer = sharedNoise; src.loop = true;
-  src.playbackRate.value = 0.71;
-  crowdAmbFilter = AC.createBiquadFilter();
-  crowdAmbFilter.type = 'bandpass'; crowdAmbFilter.frequency.value = 500; crowdAmbFilter.Q.value = 0.4;
   crowdAmbGain = AC.createGain(); crowdAmbGain.gain.value = 0;
-  src.connect(crowdAmbFilter).connect(crowdAmbGain).connect(AC.destination);
-  src.start();
-  // ざわめきの緩やかな増減
-  var lfo = AC.createOscillator(); lfo.frequency.value = 0.07;
-  var lfoGain = AC.createGain(); lfoGain.gain.value = 0.0035;
-  lfo.connect(lfoGain).connect(crowdAmbGain.gain);
-  lfo.start();
+  crowdAmbGain.connect(sfxOut());
+  // 声の帯域を2つ重ね、別々の緩やかな増減で「人の群れ」らしくする
+  [[500, 0.4, 0.71, 1, 0.07, 0.35], [950, 0.6, 0.53, 0.55, 0.11, 0.5]]
+    .forEach(function (cfg, i) {
+      var src = AC.createBufferSource();
+      src.buffer = sharedNoise; src.loop = true;
+      src.playbackRate.value = cfg[2];
+      var bp = AC.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = cfg[0]; bp.Q.value = cfg[1];
+      var g = AC.createGain(); g.gain.value = cfg[3];
+      src.connect(bp).connect(g).connect(crowdAmbGain);
+      src.start(0, i * 0.7);
+      if (i === 0) crowdAmbFilter = bp;
+      var lfo = AC.createOscillator(); lfo.frequency.value = cfg[4];
+      var lfoGain = AC.createGain(); lfoGain.gain.value = cfg[3] * cfg[5];
+      lfo.connect(lfoGain).connect(g.gain);
+      lfo.start();
+    });
 }
 var reverbIn = null;
 function clangReverb() {
@@ -21059,113 +21269,254 @@ function clangReverb() {
   var conv = AC.createConvolver(); conv.buffer = ir;
   var wet = AC.createGain(); wet.gain.value = 0.5;
   reverbIn = AC.createGain(); reverbIn.gain.value = 1;
-  reverbIn.connect(conv).connect(wet).connect(AC.destination);
+  reverbIn.connect(conv).connect(wet).connect(sfxBus().compIn);
   return reverbIn;
 }
-function kickSound(power01, eff) {
+/* キック音（5層合成）:
+   A 靴・革の接触アタック / B 球殻共鳴4本 / C 空気圧の胴鳴り /
+   D 芝・ティー・地面の擦れ / E 初期反射＋短残響。
+   強さで音量・明るさ・長さが連動し、芯外し（eff低）は鈍く擦れる。
+   opts: { surface, mode:'main'|'target'|'charge'|'golf', curve01 } */
+function kickSound(power01, eff, opts) {
   if (!S.sound || !audio()) return;
+  opts = opts || {};
   var t = AC.currentTime;
-  var osc = AC.createOscillator(), g = AC.createGain();
-  var f0 = 82 + power01 * 62 + eff * 46;      // 芯ほど高く、強さで上がる
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(f0 * 1.7, t);
-  osc.frequency.exponentialRampToValueAtTime(f0, t + 0.09);
-  g.gain.setValueAtTime(0.65, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-  osc.connect(g).connect(AC.destination);
-  osc.start(t); osc.stop(t + 0.26);
-  if (!sharedNoise) sharedNoise = noiseBuffer(AC);
-  var src = AC.createBufferSource(); src.buffer = sharedNoise;
-  var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700 + power01 * 900;
-  var ng = AC.createGain();
-  ng.gain.setValueAtTime(0.32, t);
-  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-  src.connect(lp).connect(ng).connect(AC.destination);
-  src.start(t); src.stop(t + 0.12);
+  var p = clamp01(power01);
+  var e = eff == null ? 1 : eff;
+  var off = clamp01((0.95 - e) / 0.55);        // 芯外し度
+  var drive = Math.pow(p, 0.72);
+  var master = (0.16 + 0.72 * drive) * (1 - 0.18 * off);
+  var bright = 0.35 + 0.65 * p;
+  var prof = surfaceProfile(opts.surface || 'tee');
+  var dry = AC.createGain();
+  dry.gain.value = 0.85 * prof.vol;
+  dry.connect(sfxOut());
+  // E 空間: 初期反射2本＋短残響（ドライが主役。モードで量だけ変える）
+  [[0.018, 0.05, 1800], [0.037, 0.03, 1200]].forEach(function (r) {
+    var dl = AC.createDelay(0.1); dl.delayTime.value = r[0];
+    var lp = sfxFilter('lowpass', r[2], 0.7);
+    var g = AC.createGain(); g.gain.value = r[1];
+    dry.connect(dl).connect(lp).connect(g).connect(sfxOut());
+  });
+  var revAmt = opts.mode === 'target' ? 0.06
+    : opts.mode === 'charge' ? 0.08 : 0.12;
+  var send = AC.createGain(); send.gain.value = revAmt;
+  dry.connect(send).connect(kickReverb());
+  // A 接触アタック: 革と靴底の「パッ」。芯外しは低く長く擦れる
+  var atkF = (2100 + 1800 * bright + 500 * e) * prof.bright * (1 - 0.2 * off);
+  var atkDur = (0.02 + 0.015 * p) * (1 + 0.5 * off);
+  sfxNoise(t, atkDur + 0.02)
+    .connect(sfxFilter('bandpass', atkF, 1.0))
+    .connect(sfxFilter('highpass', 900, 0.7))
+    .connect(sfxEnv(t,
+      master * (0.26 + 0.36 * p) * prof.attack * (1 - 0.35 * off) *
+        (0.9 + Math.random() * 0.2),
+      0.0015, atkDur))
+    .connect(dry);
+  // B 球殻共鳴: 強いほど高次部分音が増え、芯外しは鈍る
+  var fScale = 0.92 + 0.18 * p + 0.08 * (e - 0.9);
+  shellResonance(t, dry, master * (0.8 + 0.35 * p) * (1 - 0.12 * off),
+    fScale, (0.8 + 0.45 * p) * prof.shellDecay * (1 - 0.25 * off),
+    (0.55 + 0.65 * p) * (1 - 0.45 * off));
+  // C 胴鳴り: 空気圧の低域。球殻より前に出さない
+  sfxTone('sine', 86 + 28 * p, 54 + 14 * p, t, 0.16 + 0.16 * p, dry,
+    master * (0.38 + 0.30 * p) * (1 - 0.15 * off), 0.003);
+  // D 擦れ: 地面素材とカーブで質感が変わる
+  var scrapeDur = prof.scrapeDur * (1 + 0.6 * off);
+  sfxNoise(t, scrapeDur + 0.02)
+    .connect(sfxFilter('bandpass', prof.scrapeF[0], 0.7,
+      prof.scrapeF[1], t, scrapeDur))
+    .connect(sfxEnv(t,
+      master * (prof.scrape + 0.08 * off +
+        0.05 * Math.abs(opts.curve01 || 0)),
+      0.004, scrapeDur))
+    .connect(dry);
 }
-// 接地音: tip=1（先端）ほど高く硬く短く、tip=0（腹）ほど低く鈍く長く。
-// 強さは落下速度で決まる
-function bounceSound(tip, impact) {
+/* チャージのブロック: キック音の流用をやめ、手・腕・体に当たる
+   低中域の鈍い接触音にする（高域アタックなし） */
+function blockSound(strength) {
   if (!S.sound || !audio()) return;
   var t = AC.currentTime;
-  var vol = Math.max(0.06, Math.min(0.5, impact / 22));
-  var f0 = 105 + tip * 185;                    // 腹105Hz〜先端290Hz
-  var decay = 0.20 - tip * 0.11;               // 腹は長く、先端は短く
-  var osc = AC.createOscillator(), g = AC.createGain();
-  osc.type = tip > 0.6 ? 'triangle' : 'sine';
-  osc.frequency.setValueAtTime(f0 * 1.45, t);
-  osc.frequency.exponentialRampToValueAtTime(f0, t + decay * 0.6);
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + decay);
-  osc.connect(g).connect(AC.destination);
-  osc.start(t); osc.stop(t + decay + 0.03);
-  if (!sharedNoise) sharedNoise = noiseBuffer(AC);
-  var src = AC.createBufferSource(); src.buffer = sharedNoise;
-  var filt = AC.createBiquadFilter();
-  // 腹は低音のぼふっ、先端は高音のこつっ
-  filt.type = tip > 0.5 ? 'bandpass' : 'lowpass';
-  filt.frequency.value = 420 + tip * 1900;
-  filt.Q.value = 0.9;
-  var ng = AC.createGain();
-  ng.gain.setValueAtTime(vol * (0.45 + tip * 0.5), t);
-  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.05 + (1 - tip) * 0.07);
-  src.connect(filt).connect(ng).connect(AC.destination);
-  src.start(t); src.stop(t + 0.16);
+  var s = strength == null ? 0.7 : strength;
+  var dry = AC.createGain(); dry.gain.value = 0.8;
+  dry.connect(sfxOut());
+  var send = AC.createGain(); send.gain.value = 0.05;
+  dry.connect(send).connect(kickReverb());
+  sfxNoise(t, 0.12)
+    .connect(sfxFilter('lowpass', 650, 0.7, 340, t, 0.09))
+    .connect(sfxEnv(t, 0.34 * s, 0.004, 0.09))
+    .connect(dry);
+  shellResonance(t, dry, 0.30 * s, 0.9, 0.5, 0.35);
+  sfxTone('sine', 78, 52, t, 0.16, dry, 0.30 * s, 0.004);
 }
-function clangSound() {
+/* 接地音: キックと球殻共鳴を共有。tip=1（先端）ほど高次部分音が
+   残って短く硬く、tip=0（腹）ほど低次と胴鳴りが長く鈍い。
+   地面素材で擦れの帯域も変わる。音量はキックの35〜60%階層 */
+function bounceSound(tip, impact, terrain) {
   if (!S.sound || !audio()) return;
   var t = AC.currentTime;
-  var verb = clangReverb();   // ポスト直撃の余韻
-  [1244, 1867, 2491, 3317].forEach(function (f, i) {
-    var o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'sine'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.20 / (i + 1), t);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.85 - i * 0.13);
-    o.connect(g);
-    g.connect(AC.destination);
-    if (verb) g.connect(verb);
-    o.start(t); o.stop(t + 0.9);
+  var vol = Math.max(0.05, Math.min(0.5, impact / 22));
+  var prof = surfaceProfile(terrain || 'grass');
+  var dry = AC.createGain(); dry.gain.value = 0.9 * prof.vol;
+  dry.connect(sfxOut());
+  shellResonance(t, dry, vol * (1.05 - 0.4 * tip),
+    0.94 + 0.35 * tip,
+    (1.15 - 0.55 * tip) * prof.shellDecay,
+    0.25 + 0.9 * tip);
+  sfxTone('sine', 84 + 30 * tip, 56 + 16 * tip, t, 0.20 - 0.09 * tip,
+    dry, vol * (0.5 - 0.25 * tip), 0.003);
+  var scrapeDur = (0.05 + (1 - tip) * 0.06) * (prof.scrapeDur / 0.065);
+  sfxNoise(t, scrapeDur + 0.02)
+    .connect(sfxFilter('bandpass',
+      (420 + tip * 1600) * prof.bright, 0.9,
+      (300 + tip * 900) * prof.bright, t, scrapeDur))
+    .connect(sfxEnv(t, vol * (0.35 + 0.3 * tip) * prof.attack,
+      0.002, scrapeDur))
+    .connect(dry);
+}
+/* 衝突音: 素材で分ける。ポスト・リングは金属、木箱・台は木、
+   岩・石畳は石、水槽はガラス、雪・柔らかい物は鈍い音。
+   打撃ノイズ＋素材の共鳴部分音＋残響量で識別する */
+var CLANG_PROFILES = {
+  metal: { parts: [[1244, 0.20, 0.80], [1867, 0.11, 0.62],
+                   [2491, 0.07, 0.46], [3317, 0.045, 0.34]],
+           noise: ['bandpass', 3200, 0.16, 0.035], verb: 0.5 },
+  container: { parts: [[392, 0.22, 0.50], [587, 0.13, 0.38],
+                       [941, 0.07, 0.26]],
+           noise: ['bandpass', 1800, 0.14, 0.04], verb: 0.3 },
+  wood: { parts: [[196, 0.30, 0.16], [317, 0.18, 0.11], [512, 0.09, 0.07]],
+          noise: ['lowpass', 900, 0.30, 0.045], verb: 0.08 },
+  stone: { parts: [[148, 0.26, 0.12], [263, 0.12, 0.08]],
+           noise: ['bandpass', 1100, 0.34, 0.05], verb: 0.1 },
+  glass: { parts: [[2093, 0.14, 0.28], [2960, 0.09, 0.20],
+                   [3912, 0.05, 0.13]],
+           noise: ['bandpass', 4200, 0.12, 0.03], verb: 0.25 },
+  soft: { parts: [[96, 0.22, 0.14]],
+          noise: ['lowpass', 420, 0.30, 0.09], verb: 0 }
+};
+function clangSound(material, strength) {
+  if (!S.sound || !audio()) return;
+  var t = AC.currentTime;
+  var prof = CLANG_PROFILES[material] || CLANG_PROFILES.metal;
+  var s = strength == null ? 1 : strength;
+  var dry = AC.createGain(); dry.gain.value = s;
+  dry.connect(sfxOut());
+  if (prof.verb > 0) {
+    var send = AC.createGain(); send.gain.value = prof.verb;
+    dry.connect(send).connect(clangReverb());
+  }
+  sfxNoise(t, prof.noise[3] + 0.02)
+    .connect(sfxFilter(prof.noise[0], prof.noise[1], 0.9))
+    .connect(sfxEnv(t, prof.noise[2], 0.001, prof.noise[3]))
+    .connect(dry);
+  prof.parts.forEach(function (part) {
+    var f = part[0] * (1 + (Math.random() - 0.5) * 0.02);
+    sfxTone('sine', f, f, t, part[2], dry, part[1], 0.001);
   });
 }
-function splashSound() {
-  if (!S.sound || !audio()) return;
-  if (!sharedNoise) sharedNoise = noiseBuffer(AC);
-  var t = AC.currentTime;
-  var src = AC.createBufferSource();
-  src.buffer = sharedNoise;
-  var filt = AC.createBiquadFilter();
-  filt.type = 'bandpass'; filt.frequency.value = 900; filt.Q.value = 0.8;
-  var g = AC.createGain();
-  g.gain.setValueAtTime(0.14, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-  src.connect(filt).connect(g).connect(AC.destination);
-  src.start(t); src.stop(t + 0.3);
+/* ゴルフ障害物の素材はコースの世界観で決める（ポスト単体は金属のまま） */
+function golfObstacleMaterial(hole) {
+  if (!hole) return 'wood';
+  if (hole.aquariumCourse) return 'glass';
+  if (hole.snowCourse) return 'soft';
+  if (hole.desertCourse || hole.castleCourse || hole.mineCourse) return 'stone';
+  if (hole.portCourse) return 'container';
+  return 'wood';
 }
+/* 水しぶき: 飛沫ノイズの掃引＋水滴＋低い「ぼちゃん」。
+   溶岩は低く泡立つ音、温泉は柔らかい水音 */
+function splashSound(kind) {
+  if (!S.sound || !audio()) return;
+  var t = AC.currentTime;
+  var dry = AC.createGain(); dry.gain.value = 1;
+  dry.connect(sfxOut());
+  if (kind === 'lava') {
+    sfxNoise(t, 0.55)
+      .connect(sfxFilter('lowpass', 300, 0.7, 170, t, 0.5))
+      .connect(sfxEnv(t, 0.22, 0.01, 0.5))
+      .connect(dry);
+    sfxNoise(t, 0.34)
+      .connect(sfxFilter('bandpass', 2400, 0.8))
+      .connect(sfxEnv(t, 0.03, 0.02, 0.3))
+      .connect(dry);
+    for (var i = 0; i < 4; i++) {
+      sfxTone('sine', 150 - i * 12, 62, t + i * 0.09, 0.14, dry, 0.07, 0.01);
+    }
+    return;
+  }
+  var soft = kind === 'onsen' ? 0.7 : 1;
+  sfxNoise(t, 0.36)
+    .connect(sfxFilter('lowpass', 1600, 0.7, 450, t, 0.32))
+    .connect(sfxEnv(t, 0.20 * soft, 0.005, 0.32))
+    .connect(dry);
+  sfxTone('sine', 320, 90, t, 0.12, dry, 0.10 * soft, 0.004);
+  var drops = kind === 'onsen' ? 3 : 5;
+  for (var j = 0; j < drops; j++) {
+    var dt = 0.05 + j * 0.045 + Math.random() * 0.03;
+    sfxNoise(t + dt, 0.07)
+      .connect(sfxFilter('bandpass', 900 + Math.random() * 1500, 6))
+      .connect(sfxEnv(t + dt, 0.05 * soft, 0.002, 0.05))
+      .connect(dry);
+  }
+}
+/* 観客の反応: 成功は声の帯域が上がって膨らみ拍手が重なる、
+   失敗は帯域が下がって短く沈む。メロディーではなく人の声の
+   質感で成否が分かる */
 function crowdSound(success) {
   if (!S.sound || !audio()) return;
   var t = AC.currentTime;
-  if (!sharedNoise) sharedNoise = noiseBuffer(AC);
-  var src = AC.createBufferSource(); src.buffer = sharedNoise; src.loop = true;
-  var bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.55;
-  var g = AC.createGain();
+  var dry = AC.createGain(); dry.gain.value = 1;
+  dry.connect(sfxOut());
+  var send = AC.createGain(); send.gain.value = 0.18;
+  dry.connect(send).connect(kickReverb());
+  var dur = success ? 2.4 : 1.4;
+  var peak = success ? 0.30 : 0.15;
+  [[480, 1], [820, 0.7], [1250, 0.45]].forEach(function (band, i) {
+    if (!sharedNoise) sharedNoise = noiseBuffer(AC);
+    var src = AC.createBufferSource();
+    src.buffer = sharedNoise; src.loop = true;
+    src.playbackRate.value = 0.71 - i * 0.09;
+    var bp = AC.createBiquadFilter();
+    bp.type = 'bandpass'; bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(band[0], t);
+    bp.frequency.exponentialRampToValueAtTime(
+      band[0] * (success ? 1.33 : 0.7), t + dur * 0.45);
+    var g = AC.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak * band[1],
+      t + (success ? 0.45 : 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp).connect(g).connect(dry);
+    src.start(t, i * 0.6); src.stop(t + dur + 0.05);
+  });
   if (success) {
-    bp.frequency.setValueAtTime(620, t);
-    bp.frequency.linearRampToValueAtTime(980, t + 0.5);
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.exponentialRampToValueAtTime(0.30, t + 0.45);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 2.4);
-    src.connect(bp).connect(g).connect(AC.destination);
-    src.start(t); src.stop(t + 2.5);
-  } else {
-    bp.frequency.setValueAtTime(520, t);
-    bp.frequency.linearRampToValueAtTime(300, t + 0.9);
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.exponentialRampToValueAtTime(0.16, t + 0.3);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
-    src.connect(bp).connect(g).connect(AC.destination);
-    src.start(t); src.stop(t + 1.6);
+    // 拍手: 不規則な短い破裂音の集まり
+    for (var i = 0; i < 14; i++) {
+      var ct = t + 0.15 + Math.random() * 1.1;
+      sfxNoise(ct, 0.05)
+        .connect(sfxFilter('highpass', 1400, 0.7))
+        .connect(sfxEnv(ct, 0.055, 0.001, 0.03))
+        .connect(dry);
+    }
   }
 }
+/* UIタップ: 電子ビープではなく、指先の触感に近い短い接触音。
+   音ON/OFFボタン自体は対象外（切る瞬間に鳴らさない） */
+function uiTapSound() {
+  if (!S.sound || !audio()) return;
+  var t = AC.currentTime;
+  sfxNoise(t, 0.04)
+    .connect(sfxFilter('bandpass', 1900, 1.2))
+    .connect(sfxEnv(t, 0.045, 0.001, 0.025))
+    .connect(sfxOut());
+  sfxTone('sine', 320, 240, t, 0.03, sfxOut(), 0.02, 0.001);
+}
+document.addEventListener('pointerdown', function (ev) {
+  var el = ev.target;
+  if (!el || !el.closest) return;
+  var btn = el.closest('button');
+  if (btn && btn.id !== 'btnSound') uiTapSound();
+}, true);
 
 /* ================= フリックの形跡 ================= */
 // data: { pts:[{x,y,t}], speeds:[px/s], band:{lo,hi}|null, blur:px, w, h }
@@ -22343,20 +22694,23 @@ function updateRunupVis(nowMs, dt) {
 function stepSound(plant, idx) {
   if (!S.sound || !audio()) return;
   var t = AC.currentTime;
-  var osc = AC.createOscillator(), g = AC.createGain();
-  osc.type = 'sine';
-  osc.frequency.value = plant ? 150 : 360 + (idx || 0) * 65;
-  g.gain.setValueAtTime(plant ? 0.17 : 0.045 + (idx || 0) * 0.009, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + (plant ? 0.16 : 0.08));
-  osc.connect(g).connect(AC.destination);
-  osc.start(t); osc.stop(t + (plant ? 0.18 : 0.09));
+  var dry = AC.createGain(); dry.gain.value = 1;
+  dry.connect(sfxOut());
+  // 芝を踏む音: 土と芝の擦れ＋足裏の低い衝撃
+  var scrapeDur = plant ? 0.09 : 0.06;
+  sfxNoise(t, scrapeDur + 0.02)
+    .connect(sfxFilter('lowpass', plant ? 1100 : 800, 0.7, 400, t, scrapeDur))
+    .connect(sfxEnv(t, plant ? 0.20 : 0.07 + (idx || 0) * 0.008,
+      0.002, scrapeDur))
+    .connect(dry);
+  sfxTone('sine', 96, 64, t, plant ? 0.14 : 0.08, dry,
+    plant ? 0.22 : 0.08, 0.002);
   if (plant) {
-    var click = AC.createOscillator(), cg = AC.createGain();
-    click.type = 'square'; click.frequency.value = 1320;
-    cg.gain.setValueAtTime(0.045, t);
-    cg.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-    click.connect(cg).connect(AC.destination);
-    click.start(t); click.stop(t + 0.06);
+    // 踏み込み: スパイクが芝を掴む擦れ
+    sfxNoise(t, 0.06)
+      .connect(sfxFilter('bandpass', 1900, 1.2))
+      .connect(sfxEnv(t, 0.05, 0.001, 0.04))
+      .connect(dry);
   }
 }
 // 助走開始: キッカーの助走と守備のチャージが同時開始。以後キャンセル不可で、
@@ -23913,7 +24267,11 @@ function doKick(input, trace, releaseStamp) {
   trailReset();
   trailPush(lp.p);
   fireBurst(lp.p, lp.dir);
-  kickSound(power01, eff);
+  kickSound(power01, eff, {
+    surface: 'tee',
+    mode: S.charge ? 'charge' : S.target ? 'target' : 'main',
+    curve01: curve01
+  });
   refreshHUD();
 }
 
@@ -24024,7 +24382,7 @@ function stepTarget(f, prev) {
     if (p.y < topY && radial < wallR && prad >= wallR - 0.02 && radial > 0.001) {
       var ux = p.x / radial, uz = p.z / radial;
       var vn = v.x * ux + v.z * uz;
-      if (vn < 0) { v.x -= 1.42 * vn * ux; v.z -= 1.42 * vn * uz; clangSound(); }
+      if (vn < 0) { v.x -= 1.42 * vn * ux; v.z -= 1.42 * vn * uz; clangSound('wood'); }
       p.x = ux * wallR; p.z = uz * wallR;
     }
   }
@@ -24187,7 +24545,7 @@ function stepFlight(dtReal) {
         f.b.v.y = -Math.abs(f.b.v.y) * 0.22 - 1.2;
       }
       f.b.omega.x *= 0.3; f.b.omega.y *= 0.3; f.b.omega.z *= 0.3;
-      kickSound(0.25, 0.4);
+      blockSound(0.75);
       crowdSound(false);
       crowdUniforms.uExcite.value = 0.25;
     }
