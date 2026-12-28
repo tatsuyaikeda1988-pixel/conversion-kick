@@ -9774,7 +9774,9 @@ var GOLF_MINE_HOLES = [
     slope: [],
     land: [
       { shape: 'rect', u1: 82, u2: 114, v1: -7.6, v2: -4.4, type: 'rail', h: 3 },
-      { shape: 'rect', u1: 8, u2: 48, v1: 5.4, v2: 8.6, type: 'rail', h: 0 },
+      // レールは石段（u38〜48）の手前で止める。段を貫いて平らに延ばすと
+      // 深さ3mの溝になり、底からは正面へ抜けられない（はめ込み）
+      { shape: 'rect', u1: 8, u2: 38, v1: 5.4, v2: 8.6, type: 'rail', h: 0 },
       { shape: 'rect', u1: 62, u2: 70, v1: 12, v2: 18, type: 'steps', h1: 0, h2: 3 },
       { shape: 'rect', u1: 54, u2: 66, v1: 9, v2: 17, type: 'stone', h: 0 },
       { shape: 'rect', u1: 90, u2: 120, v1: -14, v2: 14, type: 'stone', h: 3 },
@@ -10217,6 +10219,10 @@ var GOLF_SNOW_HOLES = [
       { shape: 'rect', u1: 84, u2: 108, v1: -13, v2: -1, type: 'ice',
         h1: 0, h2: 6 },
       { shape: 'rect', u1: 64, u2: 108, v1: 1, v2: 15, type: 'snowfield',
+        h1: 0, h2: 6 },
+      // 氷と雪の坂の間の中央帯も坂にする。平らな雪原のままだと
+      // 両側の坂に挟まれた深さ6mの溝の底で正面へ抜けられない
+      { shape: 'rect', u1: 84, u2: 108, v1: -1, v2: 1, type: 'snowfield',
         h1: 0, h2: 6 },
       { shape: 'rect', u1: -8, u2: 64, v1: -16, v2: 16, type: 'snowfield', h: 0 },
       { shape: 'rect', u1: -10, u2: 142, v1: -26, v2: 26, type: 'snowfield', h: 0 }
@@ -15044,6 +15050,35 @@ function golfCpuPlan(opts) {
         Math.max(-0.95, Math.min(0.7, best.contact + kOff * scale)));
       if (cand.score < best.score) best = cand;
     });
+  }
+  // 詰み回避: 前方候補がどれも前進しない（崖面・溝の底で跳ね返って
+  // 同じ場所に戻る）時は、横・後ろへ回り込む脱出ショットを探す。
+  // 前進できる通常の場面では候補も結果も変えない
+  var bestRemain = Math.hypot(hole.L - best.sim.endU, -best.sim.endV);
+  if (!best.sim.goal && startRemain > 6 && bestRemain >= startRemain - 2) {
+    var escBest = null, escScore = Infinity;
+    [0.6, -0.6, 1.1, -1.1, 1.57, -1.57, 2.2, -2.2, Math.PI]
+      .forEach(function (dOff) {
+        [0.3, 0.5, 0.7].forEach(function (pw) {
+          [-0.85, -0.4].forEach(function (ct) {
+            var cand = tryShot(baseDir + dOff,
+              Math.min(powerCap, pw), 0, ct);
+            var r = cand.sim;
+            if (r.outcome !== 'rest') return;
+            var disp = Math.hypot(r.endU - ball.u, r.endV - ball.v);
+            if (disp < 5) return;
+            var remain = Math.hypot(hole.L - r.endU, -r.endV);
+            var pen = (terrPen[r.endTerrain] != null
+              ? terrPen[r.endTerrain] : 4) * penMul;
+            var sc = remain * 0.6 + pen + Math.max(0, 10 - disp) * 1.5;
+            if (golfHeightCourse(hole)) {
+              sc += Math.abs((r.endY - BALL_R) - golfGoalH(hole)) * 0.7;
+            }
+            if (sc < escScore) { escScore = sc; escBest = cand; }
+          });
+        });
+      });
+    if (escBest) best = escBest;
   }
   // 技能誤差: シード+打数インデックスで決まる（リロードで引き直せない）
   var rng = mulberry((opts.seed >>> 0) ^
@@ -20905,6 +20940,33 @@ function golfConfirmConv() {
   S.golfTurn = nextTurn;
   golfBeginTurn(false);
 }
+// ポスト方向の正面が崖・壁で塞がれているか（溝の底・崖面に密着した
+// 位置からは正面へ抜けられないので、向きを振る案内を出す）
+function golfForwardBlocked() {
+  var hole = golfHole(), ball = S.golfBall;
+  if (!ball || ball.conv) return false;
+  var terr = golfTerrainAt(hole, ball.u, ball.v, S.golfTide, S.golfDiff,
+    S.golfDynClock);
+  var h0 = Math.max(ball.h || 0, terr.h || 0);
+  var gd = Math.atan2(-ball.v, hole.L - ball.u);
+  var boxes = golfStaticBoxes(hole);
+  var dists = [1.5, 2.5, 3.5];
+  for (var i = 0; i < dists.length; i++) {
+    var u = ball.u + Math.cos(gd) * dists[i];
+    var v = ball.v + Math.sin(gd) * dists[i];
+    var h = golfTerrainAt(hole, u, v, S.golfTide, S.golfDiff,
+      S.golfDynClock).h || 0;
+    for (var j = 0; j < boxes.length; j++) {
+      var b = boxes[j];
+      if (b.ceiling) continue;
+      if (u >= b.u1 && u <= b.u2 && v >= b.v1 && v <= b.v2) {
+        h = Math.max(h, b.h);
+      }
+    }
+    if (h >= h0 + 2.2) return true;
+  }
+  return false;
+}
 // 向きの表示: ポスト方向からどれだけ振れているか
 function golfDirHintText() {
   var hole = golfHole();
@@ -20915,7 +20977,8 @@ function golfDirHintText() {
   var deg = Math.round(diff * 180 / Math.PI);
   var dirTxt = deg === 0 ? 'ポスト方向'
     : 'ポストから' + (deg > 0 ? '右' : '左') + Math.abs(deg) + '°';
-  return '◀ ドラッグで向き ▶　' + dirTxt;
+  return '◀ ドラッグで向き ▶　' + dirTxt +
+    (golfForwardBlocked() ? '　正面は崖・壁。向きを振って回り込める' : '');
 }
 function golfSyncCamButton() {
   var btn = document.getElementById('btnGolfCam');
