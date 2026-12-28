@@ -4728,7 +4728,7 @@ function ballRollVeer(posture, vx, vz, h, terrain) {
   var th = deg * Math.PI / 180;
   var c = Math.cos(th), sn = Math.sin(th);
   // 先端が立っている間は倒れ込みの抵抗で少し余分に減速する
-  var drag = Math.exp(-0.45 * tip * tip * terrK * h);
+  var drag = Math.exp(-0.30 * tip * tip * terrK * h);
   out.vx = sp * drag * (fx * c + rx * sn);
   out.vz = sp * drag * (fz * c + rz * sn);
   out.deg = deg;
@@ -11438,18 +11438,18 @@ var GOLF_ROLL = {
   rough:   { keep: 0.25, decel: 5.5, bounce: 0.18 },
   bunker:  { keep: 0.06, decel: 12, bounce: 0.05 },
   mud:     { keep: 0.04, decel: 14, bounce: 0.03 },
-  asphalt: { keep: 0.62, decel: 1.35, bounce: 0.42 },   // よく転がる
+  asphalt: { keep: 0.56, decel: 1.8, bounce: 0.38 },    // よく転がる
   stone:   { keep: 0.16, decel: 7.5, bounce: 0.12 },    // 止まる
-  slab:    { keep: 0.55, decel: 2.2, bounce: 0.50 },    // 城の石畳は高反発
-  roof:    { keep: 0.20, decel: 6.0, bounce: 0.15 },    // ラフ扱い
-  steps:   { keep: 0.30, decel: 2.2, bounce: 0.25 },    // 石段（坂の傾斜が摩擦に勝ち、止まらない）
-  crest:   { keep: 0.82, decel: 1.6, bounce: 0.62 },    // 紋章床（跳ねて転がりが伸びる）
-  rail:    { keep: 0.55, decel: 0.9, bounce: 0.30 },    // レール（線路沿いに誘導）
-  flow:    { keep: 0.40, decel: 1.8, bounce: 0.25 },    // 水流（傾斜で押し流す）
+  slab:    { keep: 0.50, decel: 2.6, bounce: 0.44 },    // 城の石畳は高反発
+  roof:    { keep: 0.20, decel: 5.2, bounce: 0.15 },    // ラフ扱い
+  steps:   { keep: 0.30, decel: 1.9, bounce: 0.25 },    // 石段（坂の傾斜が摩擦に勝ち、止まらない）
+  crest:   { keep: 0.72, decel: 2.1, bounce: 0.52 },    // 紋章床（跳ねて転がりが伸びる）
+  rail:    { keep: 0.55, decel: 1.2, bounce: 0.30 },    // レール（線路沿いに誘導）
+  flow:    { keep: 0.40, decel: 1.5, bounce: 0.25 },    // 水流（傾斜で押し流す）
   lift:    { keep: 0.18, decel: 7.0, bounce: 0.10 },    // 昇降機の床
   ledge:   { keep: 0.20, decel: 6.0, bounce: 0.15 },    // 岩棚（ラフ扱い）
   snowfield: { keep: 0.28, decel: 4.5, bounce: 0.12 },  // 雪原（埋まって止まる）
-  ice:     { keep: 0.78, decel: 0.75, bounce: 0.38 }    // 氷（よく滑る）
+  ice:     { keep: 0.68, decel: 1.3, bounce: 0.32 }     // 氷（よく滑るが有限で止まる）
 };
 // ライの阻害: 次のキックの威力・曲がり上限・打ち出し角・ボールの沈み。
 // バンカー／泥は止まるだけの得にならないよう、脱出に強いフリックが要る
@@ -11623,7 +11623,7 @@ function golfBridgeSlopeAccel(lift) {
   if (lift <= GOLF_BRIDGE_ROLL_LIFT) return 0;
   return GOLF_BRIDGE_GRAV_K * GRAV * Math.sin(lift * GOLF_BRIDGE_ANGLE);
 }
-var GOLF_BRIDGE_FRICTION = 1.1;
+var GOLF_BRIDGE_FRICTION = 1.5;
 var GOLF_BRIDGE_DRAG = 0.08;
 /* 橋の運動学: 位相から lift・傾斜θ・角速度ω・角加速度α（平滑化済み）を
    決定的に返す。周期は下りている55%→上がる13%→上がったまま18%→
@@ -13004,7 +13004,15 @@ function golfBoxDepenetrate(st, hole, boxes) {
       else if (pensC[0].f === 'v2') { cv2 = bx.v2 + BALL_R; if (cvv < 0) cvv = -cvv * 0.45; }
       else if (pensC[0].f === 'top') {
         cy2 = bx.h + BALL_R;
-        if (st.b.v.y < 0) st.b.v.y = -st.b.v.y * 0.35;
+        // 上面地形の箱は地形着地に任せる（vy を跳ね返すと着地判定を
+        // 逃して摩擦なしで滑り続ける）。地形の無い上面は上面転がりへ
+        if (!bx.terrainTop && st.mode === 'air' && st.b.v.y < 0) {
+          golfTopSettle(st, { u: cu, v: cv2 }, bx.h, 0.35,
+            { u1: bx.u1, u2: bx.u2, v1: bx.v1, v2: bx.v2, h: bx.h,
+              dyn: bx._dyn, dynBox: bx._dynBox });
+          cy2 = st.b.p.y;
+          cvu = -st.b.v.z; cvv = st.b.v.x;
+        }
       } else {
         cy2 = y0 - BALL_R;
         if (st.b.v.y > 0) st.b.v.y = -Math.max(0.5, st.b.v.y * 0.45);
@@ -13027,7 +13035,14 @@ function golfBoxDepenetrate(st, hole, boxes) {
       if (dy > 0) {
         var tp2 = golfWorld(hole, uv.u, uv.v, bx.h + BALL_R);
         st.b.p.x = tp2.x; st.b.p.y = tp2.y; st.b.p.z = tp2.z;
-        if (st.b.v.y < 0) st.b.v.y = -st.b.v.y * 0.35;
+        // vy を小さく跳ね返すと着地判定を毎刻み逃し、空中扱いのまま
+        // 摩擦なしで床を滑り続ける。上面地形の箱は地形着地へ、
+        // 地形の無い上面は上面転がりへつなぐ
+        if (!bx.terrainTop && st.mode === 'air' && st.b.v.y < 0) {
+          golfTopSettle(st, { u: uv.u, v: uv.v }, bx.h, 0.35,
+            { u1: bx.u1, u2: bx.u2, v1: bx.v1, v2: bx.v2, h: bx.h,
+              dyn: bx._dyn, dynBox: bx._dynBox });
+        }
       } else if (st.mode === 'roll' || edgeD <= 0.35) {
         var pens3 = [
           { f: 'u1', d: uv.u - bx.u1 }, { f: 'u2', d: bx.u2 - uv.u },
@@ -13463,7 +13478,12 @@ function golfCylinderCollide(st, hole, cyls) {
     if (dNow < rNow + BALL_R && st.b.p.y >= cy.h &&
         st.b.p.y < cy.h + BALL_R) {
       st.b.p.y = cy.h + BALL_R;
-      if (st.b.v.y < 0) st.b.v.y = -st.b.v.y * 0.35;
+      if (st.mode === 'air' && st.b.v.y < 0) {
+        // 上面で小さく跳ね返し続けると摩擦なしで滑る。上面転がりへ
+        golfTopSettle(st, uv, cy.h, 0.35,
+          { cyl: true, cu: cy.u, cv: cy.v,
+            r: Math.max(rNow, 0.25), h: cy.h });
+      }
       st.hitObstacle = true;
       if (cy.ceiling) st.ceiling = true;
       golfMarkSegFrom(st, hole);
@@ -13592,7 +13612,14 @@ function golfObstacleCollide(st, hole) {
             var signY = rimY === topY ? 1 : -1;
             var ppO = golfWorld(hole, ou, ov, rimY + signY * BALL_R);
             st.b.p.x = ppO.x; st.b.p.y = ppO.y; st.b.p.z = ppO.z;
-            if (st.b.v.y * signY < 0) st.b.v.y = -st.b.v.y * 0.35;
+            if (signY > 0 && st.mode === 'air' && st.b.v.y < 0) {
+              // 上面で小さく跳ね返し続けると摩擦なしで滑る。上面転がりへ
+              golfTopSettle(st, { u: ou, v: ov }, topY, 0.40,
+                { cyl: true, cu: tr.u, cv: tr.v,
+                  r: Math.max(topR, 0.25), h: topY });
+            } else if (st.b.v.y * signY < 0) {
+              st.b.v.y = -st.b.v.y * 0.35;
+            }
             st.hitObstacle = true;
             rimHit = true;
           }
@@ -13722,7 +13749,10 @@ function golfPostCollide(st, hole) {
     if (st.b.p.y >= topY && st.b.p.y < topY + BALL_R &&
         Math.hypot(uv.u - hole.L, uv.v - pv) < 0.17) {
       st.b.p.y = topY + BALL_R;
-      if (st.b.v.y < 0) st.b.v.y = -st.b.v.y * 0.35;
+      if (st.mode === 'air' && st.b.v.y < 0) {
+        golfTopSettle(st, uv, topY, 0.35,
+          { cyl: true, cu: hole.L, cv: pv, r: 0.17, h: topY });
+      }
       st.hitObstacle = true;
       golfMarkSegFrom(st, hole);
       segP = golfSegFrom(st, uv);
@@ -14215,7 +14245,10 @@ function golfStepShot(st, dtReal, stepHz) {
           continue;
         }
       }
-      if (st.b.p.y <= BALL_R + groundY && st.b.v.y < 0 &&
+      // vy が小さい正の値でも着地として扱う: 床・デッキ上面の
+      // めり込み解消が vy を小さく跳ね返すと、vy<0 の条件を毎刻み
+      // 逃して空中扱いのまま摩擦なしで滑り続けるため
+      if (st.b.p.y <= BALL_R + groundY && st.b.v.y <= 0.25 &&
           (prevY >= groundY - 0.02 ||
            terrNow.type === 'water' || terrNow.type === 'sea' ||
            terrNow.type === 'lava' || terrNow.type === 'onsen' ||
@@ -14283,7 +14316,7 @@ function golfStepShot(st, dtReal, stepHz) {
       // 転がり: 地形の減速＋傾斜の下り加速。次のキックの阻害は GOLF_LIE で入れる
       var uv2 = golfUV(hole, st.b.p);
       // 地形の無い上面（動的箱・円柱・低天井・胸壁など）で転がる間は
-      // 支持範囲に拘束する。減速6.0（屋根と同じ）。範囲を出たら落ち、
+      // 支持範囲に拘束する。減速5.2（屋根と同じ）。範囲を出たら落ち、
       // 動く箱は範囲が動くので止まれず転がって落ちる
       if (st.topSupport) {
         var sup = st.topSupport;
@@ -14312,12 +14345,17 @@ function golfStepShot(st, dtReal, stepHz) {
         var supVx = st.b.v.x, supVz = st.b.v.z;
         var supSp = Math.hypot(supVx, supVz);
         if (supSp > 0.01) {
-          supVx -= supVx / supSp * 6.0 * h;
-          supVz -= supVz / supSp * 6.0 * h;
+          supVx -= supVx / supSp * 5.2 * h;
+          supVz -= supVz / supSp * 5.2 * h;
         }
         st.b.p.y = BALL_R + sup.h;
         st.groundH = sup.h;
         if (supSp < 0.35 || Math.hypot(supVx, supVz) < 0.35) {
+          // 摩擦で落とした後の速度で止める。固体判定が速度を変えた
+          // 時だけ押し出されたものとして転がりを続ける（判定前の
+          // 速度を読み直すと摩擦の減速が毎刻み打ち消され、0.35m/s
+          // 付近で延々と転がり続ける）
+          var supPreVx = st.b.v.x, supPreVz = st.b.v.z;
           golfSolidCollide(st, hole, st.dynT0 + st.t);
           var supUV2 = golfUV(hole, st.b.p);
           var stillSup = sup.cyl
@@ -14330,7 +14368,10 @@ function golfStepShot(st, dtReal, stepHz) {
             st.b.v.y = 0;
             continue;
           }
-          if (Math.hypot(st.b.v.x, st.b.v.z) < 0.35) {
+          var supPushed = Math.hypot(st.b.v.x - supPreVx,
+            st.b.v.z - supPreVz) > 0.02 &&
+            Math.hypot(st.b.v.x, st.b.v.z) >= 0.35;
+          if (!supPushed) {
             st.b.v.x = 0; st.b.v.z = 0; st.b.v.y = 0;
             golfFinish(st, 'rest');
             break;
@@ -14498,24 +14539,32 @@ function golfStepShot(st, dtReal, stepHz) {
       var vx = st.b.v.x, vz = st.b.v.z;
       var sp = Math.hypot(vx, vz);
       var ax = 0, az = 0;
-      if (terr2.slope) {
-        ax += terr2.slope.dv * 1.3;
-        az += -terr2.slope.du * 1.3;
+      // 傾斜の加速は摩擦+1.6まで。強い傾斜でも際限なく加速せず、
+      // 下りで転がりが伸びる範囲に収める
+      var slopeAcc = terr2.slope
+        ? Math.hypot(terr2.slope.du, terr2.slope.dv) * 1.3 : 0;
+      if (terr2.slope && slopeAcc > 0) {
+        var slopeK = Math.min(1, (roll2.decel + 1.6) / slopeAcc);
+        ax += terr2.slope.dv * 1.3 * slopeK;
+        az += -terr2.slope.du * 1.3 * slopeK;
+        slopeAcc *= slopeK;
       }
       if (terr2.type === 'rail') {
-        // トロッコレール: 転がりが線路沿い（ゴール方向）に誘導される
-        az += -3.0;
+        // トロッコレール: 転がりが線路沿い（ゴール方向）に誘導される。
+        // 誘導の加速は摩擦を少し上回る程度に抑え、加速し続けない
+        az += -2.2;
         ax += -vx * 2.0;
       }
       if (sp > 0.01) {
-        ax += -vx / sp * roll2.decel;
-        az += -vz / sp * roll2.decel;
+        // 転がり抵抗＋速度抵抗。速い転がりほど強く減速し、低速の
+        // 寄せの転がりは従来どおり
+        var rollResist = roll2.decel + 0.025 * sp * sp;
+        ax += -vx / sp * rollResist;
+        az += -vz / sp * rollResist;
       }
       vx += ax * h; vz += az * h;
       var sp2 = Math.hypot(vx, vz);
       // 摩擦で止まる（傾斜が摩擦より強い所では止まらない）
-      var slopeAcc = terr2.slope
-        ? Math.hypot(terr2.slope.du, terr2.slope.dv) * 1.3 : 0;
       var liftMoving = false;
       if (terr2.type === 'lift' && terr2.lift != null && hole.dyn &&
           hole.dyn[terr2.lift]) {
@@ -14524,8 +14573,12 @@ function golfStepShot(st, dtReal, stepHz) {
       }
       if (sp2 < 0.35 && slopeAcc <= roll2.decel && !liftMoving) {
         // 止まる直前に動く固体（スプライト等）が寄ってきた分を
-        // 押し出してから止まる（固体の中で静止しない）
+        // 押し出してから止まる（固体の中で静止しない）。ただし
+        // 転がりを続けるのは固体判定が速度を変えた時だけ。判定前の
+        // 速度（摩擦で落とす前）を読み直すと減速が毎刻み打ち消され、
+        // 0.35m/s付近で延々と転がり続ける
         var stopX = st.b.p.x, stopY = st.b.p.y, stopZ = st.b.p.z;
+        var stopPreVx = st.b.v.x, stopPreVz = st.b.v.z;
         golfSolidCollide(st, hole, st.dynT0 + st.t);
         var stopUV = golfUV(hole, st.b.p);
         var stopTerr = golfTerrainAt(hole, stopUV.u, stopUV.v,
@@ -14536,7 +14589,8 @@ function golfStepShot(st, dtReal, stepHz) {
           // 崖の中へ押し込まれる分は崖の手前で止まる
           st.b.p.x = stopX; st.b.p.y = stopY; st.b.p.z = stopZ;
         }
-        if (Math.hypot(st.b.v.x, st.b.v.z) >= 0.35) {
+        if (Math.hypot(st.b.v.x - stopPreVx, st.b.v.z - stopPreVz) > 0.02 &&
+            Math.hypot(st.b.v.x, st.b.v.z) >= 0.35) {
           vx = st.b.v.x; vz = st.b.v.z;
         } else {
         st.b.v.x = 0; st.b.v.z = 0; st.b.v.y = 0;
@@ -20985,6 +21039,9 @@ function golfKick(input, trace) {
 function golfStepFlight(dt) {
   var st = S.golfFlight;
   if (!st) return;
+  if (st.mode === 'roll' && !st.bridge) {
+    st.rollPlayT = (st.rollPlayT || 0) + dt;
+  }
   var wasLanded = st.landed;
   var wasSplashes = st.splashes;
   golfStepShot(st, dt);
@@ -26948,7 +27005,16 @@ function stepFlight(dtReal) {
         var rv2 = ballRollVeer(f.posture, f.b.v.x, f.b.v.z, h, null);
         f.b.v.x = rv2.vx; f.b.v.z = rv2.vz;
       }
-      f.b.v.x *= (1 - 1.8 * h); f.b.v.z *= (1 - 1.8 * h);
+      // 転がり抵抗: 速度比例の抵抗だけだと低速で延々と転がるので、
+      // 一定の減速（乾性摩擦）を併せて有限時間で止める
+      var rollSpNow = Math.hypot(f.b.v.x, f.b.v.z);
+      if (rollSpNow > 0.01) {
+        var rollSpNext = Math.max(0,
+          rollSpNow - (2.2 + 1.2 * rollSpNow) * h);
+        if (rollSpNext < 0.2) rollSpNext = 0;
+        f.b.v.x *= rollSpNext / rollSpNow;
+        f.b.v.z *= rollSpNext / rollSpNow;
+      }
     }
   }
   // ボールの見た目（回転）: 空中は従来どおり。着地後も回転を止めず、
@@ -28207,6 +28273,11 @@ function animate() {
       // 跳ね橋などの描画とショット判定の時刻を一致させる
       var dynMul = (S.phase === 'flight' && S.golfFlight)
         ? (S.golfFlight.speedMul || 1) : 1;
+      // 長い坂・屋根の転がりが1.5秒を超えたら再生を速める（判定と
+      // 動的オブジェクトの時計も同じ倍率で進めるので食い違わない）
+      if (S.phase === 'flight' && S.golfFlight &&
+          S.golfFlight.mode === 'roll' && !S.golfFlight.bridge &&
+          (S.golfFlight.rollPlayT || 0) > 1.5) dynMul *= 2.5;
       S.golfDynClock += dt * dynMul;
       golfUpdateDynVis();
       var topMoved = golfSyncTopBalls();
@@ -28228,8 +28299,7 @@ function animate() {
       if (S.phase === 'cpuTrace') golfUpdateCpuTrace(nowMs);
       if (S.phase === 'golfConv') golfUpdateConv(nowMs);
       if (S.phase === 'flight') {
-        var mul = S.golfFlight ? (S.golfFlight.speedMul || 1) : 1;
-        golfStepFlight(dt * mul);
+        golfStepFlight(dt * dynMul);
       }
       golfUpdateCamera(dt);
     } else if (S.phase === 'flight' || S.phase === 'result' || S.phase === 'over') {
