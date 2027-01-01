@@ -3262,8 +3262,8 @@ var S = {
   golfDiffSel: 'normal',    // コース選択画面で選んでいるコースの厳しさ
   golfFlight: null,         // ゴルフ飛行状態
   golfCourse: 0,            // ゴルフのコース（0=入門、1=離島・海、2=町・温泉街、3=魔王城、4=山城、5=渓谷ダム・吊り橋、6=風車牧場、7=地下鉱山・坑道）
-  golfRandom8: false,       // 寄せ集め8ホール中（コース選択の1つ）
-  golfHoleList: null,       // 寄せ集め8のホール構成 [{ci,hi}]（通常コースは null）
+  golfRandom8: false,       // ランダム8ホール中（コース選択の1つ）
+  golfHoleList: null,       // ランダム8のホール構成 [{ci,hi}]（通常コースは null）
   golfExtraRef: null,       // 延長ホールの構成 {ci,hi}
   golfExtraWeather: null,   // 延長ホールの天候
   golfTide: 0,              // 潮位の段階（浜辺ホール。1打ごとに一段階進む）
@@ -3485,7 +3485,7 @@ function emptyGolfCpuCharStats() {
            courseBest: Array.from({ length: GOLF_COURSE_COUNT }, function () { return null; }), weather: weather };
 }
 function emptyGolfRandom8Stats() {
-  // 寄せ集め8ホール対決の記録（通常コース・キャラ別記録とは分離）
+  // ランダム8ホール対決の記録（通常コース・キャラ別記録とは分離）
   var byChar = {};
   GOLF_CPU_CHARS.forEach(function (ch) { byChar[ch.key] = { w: 0, l: 0, d: 0 }; });
   return { w: 0, l: 0, d: 0, best: null, bestSeed: null, byChar: byChar,
@@ -3499,7 +3499,7 @@ function emptyGolfRandom8Stats() {
                      off: { best: null, bestSeed: null } } },
            progress: null, last: null };
 }
-// 寄せ集め8のベスト置き場（バー側 or 以前の蹴り方本体）。
+// ランダム8のベスト置き場（バー側 or 以前の蹴り方本体）。
 // method 省略時は現在のラウンド／選択中の決め方
 function golfRandom8BestBucket(barKey, method) {
   var r8 = S.stats.golf.random8;
@@ -12409,9 +12409,9 @@ function golfRoundPar() {
   return golfCourseHoles().reduce(function (a, h) { return a + h.par; }, 0);
 }
 function golfRoundName() {
-  return S.golfRandom8 ? '寄せ集め8ホール' : GOLF_COURSES[S.golfCourse].name;
+  return S.golfRandom8 ? 'ランダム8ホール' : GOLF_COURSES[S.golfCourse].name;
 }
-// 寄せ集め8ホール: 解放済みコースのホールだけからシードで選ぶ
+// ランダム8ホール: 解放済みコースのホールだけからシードで選ぶ
 // （未解放コースを先に見せない）。解放済みが9ホール未満なら
 // シャッフルし直して継ぎ足す（重複あり。8ホール+延長1ホール分を返す）
 function golfRandomHoleRefs(seed) {
@@ -21950,7 +21950,7 @@ function golfStartRound(ci, diffKey, opts, onCancel) {
 function openGolfCoursePanel() {
   hidePanels();
   resultPanel.style.display = 'none';
-  // まずゲームモード、次にコース。寄せ集め8ホールはコースの1つ
+  // まずゲームモード、次にコース。ランダム8ホールはコースの1つ
   golfSegRow('golfModeRow',
     [{ key: 'solo', label: 'ひとり' }, { key: 'cpu', label: 'CPUと対戦' },
      { key: 'pvp', label: '友だちと対戦（2〜4人）' }],
@@ -21973,7 +21973,7 @@ function openGolfCoursePanel() {
       !golfCourseUnlocked(ci), function () { openGolfSetup(ci); },
       golfUnlockHint(ci)));
   });
-  list.appendChild(golfCourseCard('寄せ集め8ホール', '8ホール',
+  list.appendChild(golfCourseCard('ランダム8ホール', '8ホール',
     golfRandom8BestBucket(S.barSel.golf).best, false, function () {
       openGolfSetup(0, null, { random8: true });
     }));
@@ -22065,7 +22065,7 @@ function golfSetupStartFreshNow() {
   var setup = S.golfSetup;
   if (!setup) return;
   // 天候まかせは「始める」を押した瞬間に抽選する。開始画面では決まって
-  // いないので、見て引き直すこともできない。寄せ集め8ホールだけはホール
+  // いないので、見て引き直すこともできない。ランダム8ホールだけはホール
   // 構成とパーがシードで決まるため、開始画面を開いた時の抽選を使う
   // （天候はどちらも開始前には見えない）。
   var seed = (S.golfWeatherSel === 'random' && !setup.random8)
@@ -22091,7 +22091,7 @@ function renderGolfSetup() {
       }, 0)
     : golfCoursePar(ci);
   document.getElementById('golfSetupTitle').textContent =
-    setup.random8 ? '寄せ集め8ホール' : GOLF_COURSES[ci].name;
+    setup.random8 ? 'ランダム8ホール' : GOLF_COURSES[ci].name;
   var setupProgress = setup.random8 ? S.stats.golf.random8.progress
     : golfCourseStats(ci).progress2;
   // 設定画面の表示は選択モードのみで決める。途中保存は別枠の案内に分離し、
@@ -24665,7 +24665,7 @@ function golfCourseEnd() {
       }
       if (rec && S.golfRandom8) {
         var r8bestNow = golfRandom8BestBucket(S.barMode).best;
-        meta.push({ k: '通算 寄せ集め8ホール',
+        meta.push({ k: '通算 ランダム8ホール',
           v: rec.w + '勝' + rec.l + '敗' + rec.d + '分' +
             '・最少（' + roundBarLabel + '）' +
             (r8bestNow === null ? '―' : r8bestNow + '打'),
@@ -24776,7 +24776,7 @@ function golfCourseEnd() {
   golfClearProgress();
   saveData();
   var recordLabel = (S.golfRandom8
-    ? '寄せ集め8ホール最少（装備「' + roundMethodLabel + '」）'
+    ? 'ランダム8ホール最少（装備「' + roundMethodLabel + '」）'
     : roundMethod === 'slot' ? 'スロット最少'
     : roundMethod === 'none' ? '装備なし最少'
     : S.golfEquip !== 'none'
@@ -24839,7 +24839,7 @@ function golfRecordCpuResult(win) {
   if (S.golfRecorded) return;
   S.golfRecorded = true;
   if (S.golfRandom8) {
-    // 寄せ集め8ホールの記録は通常コースと分離する
+    // ランダム8ホールの記録は通常コースと分離する
     var r8 = S.stats.golf.random8;
     if (win > 0) r8.w++;
     else if (win < 0) r8.l++;
@@ -26214,7 +26214,7 @@ function statsSummaryText() {
   return '自己ベスト ' + S.best + '本／的あて ' + S.stats.target.best +
     '点' + tcpuTxt + '／チャージ ' + S.stats.charge.bestScore +
     '点／ゴルフ ' + golfBest +
-    '／寄せ集め8 ' + r8s.w + '勝' + r8s.l + '敗' + r8s.d + '分';
+    '／ランダム8 ' + r8s.w + '勝' + r8s.l + '敗' + r8s.d + '分';
 }
 function targetLabel(def) {
   var dist = Math.round(Math.hypot(def.x, S.teeZ));
@@ -26462,7 +26462,7 @@ function refreshHUD() {
     var hole = golfHole();
     var holes = golfCourseHoles();
     var curRef = golfCurrentRef();
-    elStreak.textContent = (S.golfRandom8 ? '寄せ集め8'
+    elStreak.textContent = (S.golfRandom8 ? 'ランダム8'
         : GOLF_COURSES[S.golfCourse].short) +
       '（' + golfDiffDef(S.golfDiff).label + '） ' +
       (S.golfExtra ? '延長' : 'H' + (S.golfHole + 1) + '/' + holes.length) +
@@ -28386,7 +28386,7 @@ function updateRecords() {
   var r8row = document.createElement('div');
   r8row.className = 'recRow';
   var r8b = document.createElement('b');
-  r8b.textContent = '寄せ集め8ホール';
+  r8b.textContent = 'ランダム8ホール';
   r8row.appendChild(r8b);
   r8row.appendChild(document.createElement('br'));
   var r8fmt = function (b) { return b === null || b == null ? '―' : b + '打'; };
