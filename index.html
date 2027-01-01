@@ -103,7 +103,7 @@
     top: calc(max(10px, env(safe-area-inset-top, 0px)) + 222px);
   }
 
-  /* キックバー: 中央=一番強い、左右=曲がりやすいが弱い。
+  /* 蹴り方: 中央=一番強い、左右=曲がりやすいが弱い。
      クリーン範囲は切り欠き、準範囲は縞で色以外でも読める */
   #kickBar { position: fixed; z-index: 11; left: 50%; transform: translateX(-50%);
     top: calc(max(10px, env(safe-area-inset-top, 0px)) + 118px);
@@ -129,11 +129,19 @@
     clip-path: polygon(0 0, 38% 0, 50% 34%, 62% 0, 100% 0, 100% 100%, 62% 100%, 50% 66%, 38% 100%, 0 100%); }
   #kickBarPower { position: absolute; left: 50%; bottom: 0; height: 5px;
     transform: translateX(-50%); background: #fff; border-radius: 3px; width: 0; }
-  #kickBarCursor { position: absolute; top: -2px; bottom: -2px; width: 5px;
-    margin-left: -2.5px; left: 50%; border-radius: 3px; background: #fff;
-    box-shadow: 0 0 0 2px rgba(0,0,0,.65); }
-  #kickBar.locked #kickBarCursor { width: 9px; margin-left: -4.5px;
-    background: #ffd34d; box-shadow: 0 0 0 2px rgba(0,0,0,.65), 0 0 14px rgba(255,211,77,.95); }
+  #kickBarTrack::after { content: ""; position: absolute; left: 0; right: 0;
+    top: 0; height: 9px; pointer-events: none;
+    background: repeating-linear-gradient(90deg,
+      rgba(255,255,255,.4) 0 1.5px, transparent 1.5px 10%); }
+  #kickBarCursor { position: absolute; z-index: 2; top: -3px; bottom: -3px;
+    width: 11px; margin-left: -5.5px; left: 50%; background: #fff;
+    clip-path: polygon(50% 0, 100% 16%, 68% 16%, 68% 84%, 100% 84%,
+      50% 100%, 0 84%, 32% 84%, 32% 16%, 0 16%);
+    filter: drop-shadow(0 0 2px rgba(0,0,0,.8)); }
+  #kickBar.locked #kickBarCursor { width: 15px; margin-left: -7.5px;
+    background: #ffd34d;
+    filter: drop-shadow(0 0 3px rgba(0,0,0,.8))
+      drop-shadow(0 0 8px rgba(255,211,77,.95)); }
   #kickBarArc { display: block; width: 100%; height: 16px; margin-top: 2px; }
   #btnKickBarCancel { position: fixed; z-index: 12; left: 10px;
     top: calc(max(10px, env(safe-area-inset-top, 0px)) + 118px);
@@ -144,7 +152,7 @@
   .barChoiceNote { font-size: 13px; font-weight: 700; line-height: 1.65;
     color: #e6f0e8; margin: 6px 0 2px; }
   .barChoiceNote b { color: #ffd34d; }
-  /* ゴルフ対人の各人アイテム行 */
+  /* ゴルフ対人の各人装備行 */
   .vsEquipRow { display: flex; align-items: center; gap: 8px; width: 100%;
     min-height: 52px; margin-top: 7px; padding: 7px 10px; border-radius: 12px;
     cursor: pointer; background: rgba(255,255,255,.07); color: #fff;
@@ -169,7 +177,7 @@
   .vsEquipSummary { margin-top: 8px; padding: 9px 11px; border-radius: 12px;
     background: rgba(255,211,77,.12); border: 1px solid rgba(255,211,77,.5);
     font-size: 13.5px; font-weight: 800; line-height: 1.6; }
-  /* アイテムの決め方（なし／えらぶ／スロット） */
+  /* 装備の決め方（なし／えらぶ／スロット） */
   .methodRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
   .methodBtn { min-height: 64px; padding: 7px 5px 6px; border-radius: 12px;
     cursor: pointer; background: rgba(255,255,255,.07); color: #fff;
@@ -192,9 +200,9 @@
     text-align: left; width: min(94vw, 470px); z-index: 30;
     max-height: calc(100dvh - 24px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     overflow-y: auto; }
-  #golfSlotPanel h1 { text-align: center; font-size: 21px; margin-bottom: 2px; }
+  #golfSlotPanel h1 { text-align: center; font-size: 20px; margin-bottom: 2px; }
   .slotSub { text-align: center; font-size: 13px; font-weight: 700;
-    color: #cfe3d4; margin: 0 0 10px; line-height: 1.55; }
+    color: #cfe3d4; margin: 0 0 8px; line-height: 1.5; min-height: 20px; }
   .slotPosts { position: relative; padding: 4px 26px 0; }
   .slotPosts::before, .slotPosts::after {
     content: ""; position: absolute; top: 0; bottom: 0; width: 7px;
@@ -203,44 +211,104 @@
     box-shadow: 0 0 0 1.5px rgba(0,0,0,.45); }
   .slotPosts::before { left: 8px; }
   .slotPosts::after { right: 8px; }
-  .slotCrossbar { position: relative; height: 7px; margin: 26px -18px 10px;
+  .slotCrossbar { position: relative; height: 7px; margin: 24px -18px 8px;
     border-radius: 4px;
     background: linear-gradient(90deg, #f4f6f2 0 42%, #c62f3b 42% 58%, #f4f6f2 58% 100%);
     box-shadow: 0 0 0 1.5px rgba(0,0,0,.45); }
   .slotBallMark { position: absolute; left: 50%; top: -15px;
     transform: translateX(-50%) rotate(-24deg); line-height: 0; }
   .slotBallMark svg { width: 34px; height: 34px; }
-  .slotRow { margin-top: 10px; }
-  .slotWho { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .slotJersey { position: relative; flex: 0 0 auto; width: 40px; height: 40px;
-    line-height: 0; }
-  .slotJersey svg { width: 40px; height: 40px; }
-  .slotJersey b { position: absolute; inset: 9px 0 0; text-align: center;
-    font-size: 16px; font-weight: 900; line-height: 1; color: #fff;
+  .slotRow { margin-top: 8px; }
+  .slotWho { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .slotJersey { position: relative; flex: 0 0 auto; width: 36px; height: 36px;
+    line-height: 0; transform-origin: 50% 100%; }
+  .slotJersey svg { width: 36px; height: 36px; }
+  .slotJersey b { position: absolute; inset: 8px 0 0; text-align: center;
+    font-size: 15px; font-weight: 900; line-height: 1; color: #fff;
     text-shadow: 0 1px 2px rgba(0,0,0,.7); }
   .slotName { flex: 1; min-width: 0; font-size: 15px; font-weight: 900;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .slotState { font-size: 12px; font-weight: 800; color: #ffd34d;
     white-space: nowrap; }
   .slotCands { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .slotCand { min-height: 86px; padding: 8px 8px 7px; border-radius: 13px;
+  .slotCand { min-height: 76px; padding: 7px 8px 6px; border-radius: 13px;
     cursor: pointer; background: rgba(255,255,255,.07); color: #fff;
     border: 2px solid rgba(255,255,255,.3); font: inherit; text-align: center; }
   .slotCand:disabled { cursor: default; opacity: 1; }
   .slotCand .eqIcon { margin: 0; vertical-align: 0; }
-  .slotCand .eqIcon svg { width: 34px; height: 34px; }
+  .slotCand .eqIcon svg { width: 32px; height: 32px; }
   .slotCand .scName { display: block; font-size: 14px; font-weight: 900;
     line-height: 1.3; margin-top: 2px; }
   .slotCand small { display: block; font-size: 10.5px; font-weight: 700;
     color: #cfe3d4; line-height: 1.4; margin-top: 1px; }
-  .slotCand.spinning .eqIcon { filter: blur(1.2px); opacity: .85; }
+  .slotCand .eqIcon { display: inline-block; will-change: transform, filter;
+    transition: filter .25s ease, opacity .25s ease; }
+  .slotCand.spinning .eqIcon { filter: blur(1.6px); opacity: .9;
+    animation: slotFloatL .42s ease-in-out infinite alternate; }
+  .slotCands .slotCand:last-child.spinning .eqIcon {
+    animation-name: slotFloatR; }
+  #golfSlotPanel.settling .slotCand.spinning .eqIcon {
+    filter: blur(.5px); animation-duration: .85s; }
+  @keyframes slotFloatL {
+    from { transform: translateY(3px) rotate(-13deg) scale(.94); }
+    to { transform: translateY(-7px) rotate(11deg) scale(1.06); } }
+  @keyframes slotFloatR {
+    from { transform: translateY(-7px) rotate(13deg) scale(1.06); }
+    to { transform: translateY(3px) rotate(-11deg) scale(.94); } }
+  /* キックオフ: 助走で沈み、蹴られてポスト間を抜け、着地で跳ねる */
+  #golfSlotPanel.ko-anim .slotBallMark {
+    animation: slotBallKick 2.45s cubic-bezier(.3,.6,.4,1) forwards; }
+  @keyframes slotBallKick {
+    0% { transform: translateX(-50%) translateY(0) rotate(-24deg) scale(1); }
+    10% { transform: translateX(-50%) translateY(6px) rotate(-12deg) scale(.94); }
+    14% { transform: translateX(-50%) translateY(8px) rotate(-6deg) scale(.92); }
+    24% { transform: translateX(-50%) translateY(-52px) rotate(48deg) scale(.66); }
+    48% { transform: translateX(-50%) translateY(-84px) rotate(168deg) scale(.52); }
+    72% { transform: translateX(-50%) translateY(-58px) rotate(272deg) scale(.64); }
+    88% { transform: translateX(-50%) translateY(1px) rotate(336deg) scale(1); }
+    94% { transform: translateX(-50%) translateY(-10px) rotate(336deg) scale(.97); }
+    100% { transform: translateX(-50%) translateY(0) rotate(336deg) scale(1); } }
+  #golfSlotPanel.ko-anim .slotJersey {
+    animation: slotJerseyKick 2.45s ease forwards; }
+  @keyframes slotJerseyKick {
+    0% { transform: rotate(0) translateY(0); }
+    14% { transform: rotate(-7deg) translateY(2px); }
+    22% { transform: rotate(5deg) translateY(-2px); }
+    40%, 84% { transform: rotate(0) translateY(0); }
+    90% { transform: rotate(0) translateY(2px) scaleY(.93); }
+    100% { transform: rotate(0) translateY(0) scaleY(1); } }
+  #golfSlotPanel.landed .slotCand {
+    animation: slotLand .38s ease; }
+  @keyframes slotLand {
+    0% { transform: translateY(-5px);
+      box-shadow: 0 0 0 2px rgba(255,255,255,.9),
+        0 0 18px rgba(126,224,140,.75); }
+    55% { transform: translateY(2px) scaleY(.97); }
+    100% { transform: translateY(0); box-shadow: none; } }
+  /* 4人でも全員分と開始ボタンが1画面に収まる詰め方 */
+  #golfSlotPanel.many h1 { font-size: 18px; }
+  #golfSlotPanel.many .slotSub { font-size: 12.5px; margin-bottom: 5px; }
+  #golfSlotPanel.many .slotCrossbar { margin-top: 20px; margin-bottom: 5px; }
+  #golfSlotPanel.many .slotRow { margin-top: 6px; }
+  #golfSlotPanel.many .slotWho { margin-bottom: 3px; }
+  #golfSlotPanel.many .slotJersey,
+  #golfSlotPanel.many .slotJersey svg { width: 30px; height: 30px; }
+  #golfSlotPanel.many .slotJersey b { inset: 6px 0 0; font-size: 13px; }
+  #golfSlotPanel.many .slotName { font-size: 14px; }
+  #golfSlotPanel.many .slotCand { min-height: 64px; padding: 5px 6px 4px; }
+  #golfSlotPanel.many .slotCand .eqIcon svg { width: 26px; height: 26px; }
+  #golfSlotPanel.many .slotCand .scName { font-size: 13px; }
+  #golfSlotPanel.many .slotCand small { font-size: 10px; line-height: 1.3; }
   .slotCand.picked { border-color: #ffd34d; background: rgba(255,211,77,.18);
     box-shadow: inset 0 0 0 1.5px rgba(255,211,77,.7); }
   .slotCand.picked .scName::after { content: " ✓"; color: #ffd34d; }
   .slotCand.notPicked { opacity: .45; }
   #btnGolfSlotStart:disabled { opacity: .4; cursor: default; }
   @media (prefers-reduced-motion: reduce) {
-    .slotCand.spinning .eqIcon { filter: none; }
+    .slotCand.spinning .eqIcon { filter: none; animation: none; }
+    #golfSlotPanel.ko-anim .slotBallMark,
+    #golfSlotPanel.ko-anim .slotJersey,
+    #golfSlotPanel.landed .slotCand { animation: none; }
   }
   /* contact-point pad */
   #padWrap { left: 12px; bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); text-align: center; pointer-events: none; }
@@ -261,7 +329,7 @@
   }
   #padCap { margin-top: 6px; font-size: 13px; font-weight: 800; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
   #padCap small { display: block; font-size: 11px; font-weight: 600; color: #e6f0e8; }
-  /* 助走・針の稼働中は蹴る位置を変えられないが、固定された位置は
+  /* 助走・目盛りの稼働中は蹴る位置を変えられないが、固定された位置は
      蹴る直前まで見えるよう残す（フリックの邪魔にならないよう触れない） */
   #padWrap.padLocked #pad { pointer-events: none; opacity: .92; }
   #padWrap.padLocked #padCap { color: #ffd34d; }
@@ -658,7 +726,7 @@
   .menuBtn:active { background: rgba(255,255,255,.16); }
   .menuBtn small, .bigBtn small { display: block; font-size: 11.5px; font-weight: 700; opacity: .78; margin-top: 1px; }
   .menuGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
-  /* ホーム: 本編を大きく1つ、他モードは2×2、設定・記録は隅アイコン */
+  /* ホーム: 連続キックを大きく1つ、他モードは2×2、設定・記録は隅アイコン */
   .homeTop { display: flex; align-items: flex-start; gap: 8px; }
   .homeTop h1 { flex: 1; text-align: left; margin: 2px 0 14px; }
   .homeIcons { display: flex; gap: 6px; flex: 0 0 auto; }
@@ -827,7 +895,7 @@
     margin-top: 8px; font-variant-numeric: tabular-nums; }
   .courseCard .cLegacy { font-size: 13px; font-weight: 700; color: #9fb8a8;
     margin-top: 3px; font-variant-numeric: tabular-nums; }
-  /* CPUキャラクター選択: ドット絵＋名前＋装備アイコン＋バー＋タグのみ */
+  /* CPU選手選択: ドット絵＋名前＋装備アイコン＋バー＋タグのみ */
   #golfCpuCharGrid, #targetCpuCharGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .charCard { text-align: left; padding: 8px 9px; border-radius: 11px; cursor: pointer;
     background: rgba(255,255,255,.07); color: #fff;
@@ -980,17 +1048,17 @@
 
 <div class="hud plate" id="hudScore"><span id="streakTxt">連続 0本</span><span class="hudSub" id="hudSubTxt"></span><br><span class="best" id="bestTxt">自己ベスト 0本</span></div>
 <div class="hud plate" id="hudPlace">正面・ポストまで12m</div>
-<button id="btnSound" type="button">音 ON</button>
+<button id="btnSound" type="button">音あり</button>
 <div class="hud plate" id="hudTimer"><div class="cap" id="timerCap">構え</div><div class="num" id="timerNum">指を置くと助走開始</div><div class="bar" id="timerTrack"><i id="timerBar"></i><b id="plantMark"></b><span id="plantLabel">踏み込み</span></div></div>
 <div id="kickBar" aria-hidden="true">
   <div class="kbHead"><span class="kbSide">← 左へ曲がる</span><span class="kbState" id="kickBarState">指を置く</span><span class="kbSide">右へ曲がる →</span></div>
   <div id="kickBarTrack"><div id="kickBarSemi"></div><div id="kickBarClean"></div><div id="kickBarPower"></div><div id="kickBarCursor"></div></div>
   <svg id="kickBarArc" viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path id="kickBarArcPath" d="M100 14 Q100 2 100 2" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2.5" stroke-linecap="round"/></svg>
 </div>
-<button id="btnKickBarCancel" type="button" aria-label="バーを止めて狙い直す">✕</button>
+<button id="btnKickBarCancel" type="button" aria-label="狙い直す">✕</button>
 <div id="practiceBar">
   <button id="btnPracticeCfg" type="button">配置を変える</button>
-  <button id="btnPracticeBarToggle" type="button">バーあり</button>
+  <button id="btnPracticeBarToggle" type="button">真ん中狙い</button>
   <button id="btnPracticeExit" type="button">ホームへ</button>
 </div>
 <div id="cpuWindow" aria-hidden="true"><canvas id="cpuWindowCanvas" width="96" height="96"></canvas></div>
@@ -1008,7 +1076,6 @@
     <div id="golfConvDist">ポストまで 8m</div>
     <button id="btnGolfConvHome" type="button">ホームへ</button>
   </div>
-  <p>横の位置はそのまま、前後に動かせます</p>
   <div class="convRow">
     <button id="btnGolfConvNear" type="button">近づく</button>
     <button id="btnGolfConvFar" type="button">下がる</button>
@@ -1030,7 +1097,7 @@
   <div id="teeDist">ゴールラインから12m</div>
 </div>
 
-<div class="hud" id="hint" style="display:none">上へフリックして蹴る</div>
+<div class="hud" id="hint" style="display:none">上へはらって蹴る</div>
 
 <div id="targetGuide" style="display:none">
   <div class="tgTitle" id="targetGuideTitle">地面の的</div>
@@ -1048,8 +1115,8 @@
       <button class="iconBtn" id="btnSettingsMenu" type="button" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2L18 18M18 6l-1.8 1.8M7.8 16.2L6 18"/></svg></button>
     </div>
   </div>
-  <button class="mainCard" id="btnContinue" type="button" style="display:none"><span class="mcName" id="btnContinueLabel">本編 続きから</span><small>1回外したら終了・自己ベスト <span class="homeBest">0</span>本</small></button>
-  <button class="mainCard" id="btnStart" type="button"><span class="mcName" id="btnStartLabel">本編</span><small>1回外したら終了・自己ベスト <span class="homeBest">0</span>本</small></button>
+  <button class="mainCard" id="btnContinue" type="button" style="display:none"><span class="mcName" id="btnContinueLabel">連続キック 続きから</span><small>1回外したら終了・自己ベスト <span class="homeBest">0</span>本</small></button>
+  <button class="mainCard" id="btnStart" type="button"><span class="mcName" id="btnStartLabel">連続キック</span><small>1回外したら終了・自己ベスト <span class="homeBest">0</span>本</small></button>
   <div class="modeGrid">
     <button class="modeCard" id="btnTargetMenu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg><span class="mdName">的あて</span><small>10本・最大30点</small></button>
     <button class="modeCard" id="btnChargeMenu" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg><span class="mdName">チャージ</span><small>かすめれば3点・最大40点</small></button>
@@ -1084,23 +1151,22 @@
     <div class="segRow" id="golfVersusFormatRow"></div>
     <div class="segLabel">人数</div>
     <div class="segRow" id="golfVersusCountRow"></div>
-    <div class="segLabel">キャラクター（人型8人・どうぶつ8体）</div>
+    <div class="segLabel">選手（人型8人・どうぶつ8体）</div>
     <button class="vsPairBtn" id="btnGolfVersusPick" type="button"></button>
-    <p class="barChoiceNote">人数・形式・キャラクターはゴルフ・的あて共通で覚えます。</p>
   </div>
-  <div class="segLabel">難易度</div>
+  <div class="segLabel">コースの厳しさ</div>
   <div class="segRow" id="golfDiffRow"></div>
   <div class="segLabel">天候</div>
   <div class="segRow" id="golfWeatherRow"></div>
   <div class="segLabel" id="golfForecastLabel">天候予報</div>
   <div id="golfForecast"></div>
-  <div class="segLabel">キックバー（このラウンド中は変更できない・全員同じルール）</div>
+  <div class="segLabel">蹴り方</div>
   <div class="segRow" id="golfBarRow"></div>
-  <p class="barChoiceNote"><b>バーなし</b>：いつもそこそこ強い。<b>バーあり</b>：構えて指を置くと針が端から動き、そのまま上にはらって止める。離すとキック。真ん中で止めると一番強く、左右はその向きへ曲がりやすいが弱い。CPUも同じルール。</p>
-  <div class="segLabel">アイテムの決め方（試合全体で統一・全員同じ方式）</div>
+  <p class="barChoiceNote"><b>安定</b>：安定して強いが、最大の強さには届かない。<b>真ん中狙い</b>：指を置くと目盛りが左右に動く。真ん中ではらい始めると一番強く、左右ではその向きへ曲がりやすいが弱い。はらい始めた位置で決まり、指を離すと蹴る。蹴り方は全員同じ。試合が始まったら変えられない。</p>
+  <div class="segLabel">装備の決め方</div>
   <div class="methodRow" id="golfMethodRow"></div>
   <p class="barChoiceNote" id="golfMethodNote"></p>
-  <div class="segLabel" id="golfEquipLabel">アイテム（1つ）</div>
+  <div class="segLabel" id="golfEquipLabel">装備（1つ）</div>
   <div id="golfEquipList"></div>
   <div class="vsEquipSummary" id="golfVersusEquipSummary" style="display:none"></div>
   <div id="golfVersusEquipList"></div>
@@ -1109,14 +1175,14 @@
   <button class="menuBtn" id="btnGolfSetupBack" type="button">戻る</button>
 </div>
 
-<div class="panel" id="golfSlotPanel" style="display:none" role="dialog" aria-label="アイテム抽選">
-  <h1>アイテム抽選</h1>
-  <p class="slotSub" id="golfSlotSub">ポストの間で全員分を同時に回します。<br>止まったら、2つの候補から1つ選んでください。</p>
+<div class="panel" id="golfSlotPanel" style="display:none" role="dialog" aria-label="キックオフ">
+  <h1>キックオフ</h1>
+  <p class="slotSub" id="golfSlotSub">全員分を同時に決めます。</p>
   <div class="slotPosts">
     <div class="slotCrossbar"><span class="slotBallMark" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6.2" ry="9.5" fill="#f4f6f2" stroke="#8a4b21" stroke-width="1.6"/><path d="M12 5.5v13M9.2 9h5.6M9.2 12h5.6M9.2 15h5.6" stroke="#8a4b21" stroke-width="1.4" fill="none"/></svg></span></div>
     <div id="golfSlotRows"></div>
   </div>
-  <button class="bigBtn" id="btnGolfSlotStart" type="button" style="margin-top:16px" disabled>このアイテムで始める</button>
+  <button class="bigBtn" id="btnGolfSlotStart" type="button" style="margin-top:10px" disabled>これで始める</button>
   <button class="menuBtn" id="btnGolfSlotBack" type="button">戻る</button>
 </div>
 
@@ -1124,9 +1190,9 @@
   <h1>的あて</h1>
   <div class="segLabel" style="text-align:center;margin-top:2px">今日の的は毎回変わる。全員が同じ的を蹴る。</div>
   <div class="segRow" id="targetModeRow"></div>
-  <div class="segLabel">キックバー（試合中は変更できない）</div>
+  <div class="segLabel">蹴り方</div>
   <div class="segRow" id="targetBarRow"></div>
-  <p class="barChoiceNote"><b>バーなし</b>：いつもそこそこ強い。<b>バーあり</b>：針は端から動き、指を置いたまま待ち、そのまま上にはらって止める。離すとキック。真ん中が一番強く、左右はその向きへ曲がりやすいが弱い。対人・CPUも同じルール。</p>
+  <p class="barChoiceNote"><b>安定</b>：安定して強いが、最大の強さには届かない。<b>真ん中狙い</b>：指を置くと目盛りが左右に動く。真ん中ではらい始めると一番強く、左右ではその向きへ曲がりやすいが弱い。はらい始めた位置で決まり、指を離すと蹴る。蹴り方は全員同じ。試合が始まったら変えられない。</p>
   <div id="targetCpuWrap">
     <div class="segLabel">CPU</div>
     <div id="targetCpuCharGrid"></div>
@@ -1136,7 +1202,7 @@
     <div class="segRow" id="targetVersusFormatRow"></div>
     <div class="segLabel">人数</div>
     <div class="segRow" id="targetVersusCountRow"></div>
-    <div class="segLabel">キャラクター（人型8人・どうぶつ8体）</div>
+    <div class="segLabel">選手（人型8人・どうぶつ8体）</div>
     <button class="vsPairBtn" id="btnTargetVersusPick" type="button"></button>
   </div>
   <button class="bigBtn" id="btnTargetStart" type="button" style="margin-top:14px">始める</button>
@@ -1160,7 +1226,7 @@
 </div>
 
 <div class="panel" id="versusPanel" style="display:none">
-  <h1>キャラクターを選ぶ</h1>
+  <h1>選手を選ぶ</h1>
   <div class="vsPlayerTabs" id="vsPlayerTabs"></div>
   <div id="vsRow"></div>
   <div class="vsFoot">
@@ -1173,18 +1239,18 @@
 <div class="panel" id="chargePanel" style="display:none">
   <h1>チャージ</h1>
   <p class="barChoiceNote">守備が迫る10本。かすめれば3点、最大40点。</p>
-  <div class="segLabel">キックバー（10本の間は変更できない）</div>
+  <div class="segLabel">蹴り方</div>
   <div class="segRow" id="chargeBarRow"></div>
-  <p class="barChoiceNote"><b>バーなし</b>：いつもそこそこ強いが、踏み込みを過ぎて待つほど弱くなる。<b>バーあり</b>：指を置くと助走と針が同時に始まる。針が真ん中のとき上にはらって止め、離すとキック。踏み込みの直後に真ん中へ戻る。どちらも踏み込みぴったりで+1点。スワイプは期限までに始め、離すのは少し遅れてもよいが、その間も守備は近づいて構える。</p>
+  <p class="barChoiceNote"><b>安定</b>：安定して強いが、最大の強さには届かない。踏み込みを過ぎて待つほど弱くなる。<b>真ん中狙い</b>：指を置くと目盛りが左右に動く。助走と一緒に動き、踏み込んだ直後に真ん中へ戻る。真ん中ではらい始めると一番強く、左右ではその向きへ曲がりやすいが弱い。はらい始めた位置で決まり、指を離すと蹴る。どちらも踏み込みぴったりで+1点。蹴り方は全員同じ。試合が始まったら変えられない。</p>
   <button class="bigBtn" id="btnChargeStart" type="button" style="margin-top:14px">始める</button>
   <button class="menuBtn" id="btnChargeBack" type="button">戻る</button>
 </div>
 
 <div class="panel" id="practicePanel">
   <h1>練習</h1>
-  <div class="segLabel">キックバー（いつでも切り替え可）</div>
+  <div class="segLabel">蹴り方（いつでも切り替えて試せる）</div>
   <div class="segRow" id="practiceBarRow"></div>
-  <p class="barChoiceNote"><b>バーなし</b>：いつもそこそこ強いが、踏み込みを過ぎて待つほど弱くなる。<b>バーあり</b>：チャージと同じ位相で針が動き、踏み込みの直後に真ん中へ戻る。針が真ん中のとき上にはらって止め、離すとキック。左右はその向きへ曲がりやすいが弱い。</p>
+  <p class="barChoiceNote"><b>安定</b>：安定して強いが、最大の強さには届かない。踏み込みを過ぎて待つほど弱くなる。<b>真ん中狙い</b>：指を置くと目盛りが左右に動く。助走と一緒に動き、踏み込んだ直後に真ん中へ戻る。真ん中ではらい始めると一番強く、左右ではその向きへ曲がりやすいが弱い。はらい始めた位置で決まり、指を離すと蹴る。</p>
   <div class="segLabel">横位置</div>
   <div class="segRow" id="selX"></div>
   <div class="segLabel">ゴールラインからの距離</div>
@@ -1212,13 +1278,13 @@
   </div>
   <div class="panelBody">
     <div id="settingsTabOp">
-      <div class="segLabel">フリック横感度</div>
+      <div class="segLabel">左右のはらいの効き</div>
       <div class="segRow" id="setLateral"></div>
-      <div class="segLabel">ブレ感度</div>
+      <div class="segLabel">手ぶれの効き</div>
       <div class="segRow" id="setBlur"></div>
       <div class="segLabel">蹴る高さのボール位置</div>
       <div class="segRow" id="setPad"></div>
-      <div class="segLabel">フリックの線の濃さ</div>
+      <div class="segLabel">指の跡の濃さ</div>
       <div class="segRow" id="setTrace"></div>
       <div class="pc" style="margin:14px 0 0">PC：←→ 狙い　↑↓ 強さ　A/D 曲がり　Space 蹴る</div>
     </div>
@@ -1243,7 +1309,7 @@
       <span></span>
     </div>
     <div class="tabRow">
-      <button class="tabBtn active" type="button" data-records-tab="main" aria-pressed="true">本編</button>
+      <button class="tabBtn active" type="button" data-records-tab="main" aria-pressed="true">連続キック</button>
       <button class="tabBtn" type="button" data-records-tab="golf" aria-pressed="false">ゴルフ</button>
       <button class="tabBtn" type="button" data-records-tab="cpu" aria-pressed="false">CPU対戦</button>
     </div>
@@ -1259,7 +1325,7 @@
       <div id="recordsCharge"></div>
       <h2>配置ごとの成功率</h2>
       <table class="statsTable">
-        <thead><tr><th>配置</th><th>本編 成功/試行</th><th>練習 成功/試行</th></tr></thead>
+        <thead><tr><th>配置</th><th>連続キック 成功/試行</th><th>練習 成功/試行</th></tr></thead>
         <tbody id="recordsBody"></tbody>
       </table>
     </div>
@@ -1280,7 +1346,7 @@
 
 <div class="panel" id="resultPanel">
   <div class="resultScroll">
-  <p id="resultTitle">成功</p>
+  <p id="resultTitle">入った！</p>
   <p id="resultDetail"></p>
   <div id="resultBody"></div>
   <div id="diag">
@@ -1288,29 +1354,29 @@
     <div class="diagRow">
       <div id="diagFlickWrap">
         <canvas id="diagFlick" width="184" height="248"></canvas>
-        <div class="cap">フリック</div>
+        <div class="cap">指の跡</div>
       </div>
       <div id="diagBars">
-        <div class="diagBar">
-          <div class="lab"><span>強さ</span><span class="val" id="diagPowerVal"></span></div>
+        <div class="diagBar" id="diagPowerWrap">
+          <div class="lab"><span>伸び</span><span class="val" id="diagPowerVal"></span></div>
           <div class="diagTrack">
             <div class="diagBand" id="diagBand"></div>
             <div class="diagMarker" id="diagPowerMarker"></div>
           </div>
-          <div class="diagScale"><span id="diagScaleLo">届かない</span><span id="diagScaleMid">届く範囲</span><span id="diagScaleHi">過剰</span></div>
+          <div class="diagScale"><span id="diagScaleLo">届かない</span><span id="diagScaleMid">届く範囲</span><span id="diagScaleHi">強すぎ</span></div>
         </div>
-        <div class="diagBar">
+        <div class="diagBar" id="diagContactWrap">
           <div class="lab"><span>蹴る位置</span><span class="val"><span class="diagContactBall"><span class="diagContactDot" id="diagContactDot"></span></span><span id="diagContactVal"></span></span></div>
         </div>
         <div class="diagBar" id="diagNeedleWrap">
-          <div class="lab"><span>針</span><span class="val" id="diagNeedleVal"></span></div>
+          <div class="lab"><span>真ん中狙い</span><span class="val" id="diagNeedleVal"></span></div>
           <div class="diagTrack">
             <div class="diagCenter"></div>
             <div class="diagMarker" id="diagNeedleMarker"></div>
           </div>
           <div class="diagScale"><span>左寄り</span><span>真ん中</span><span>右寄り</span></div>
         </div>
-        <div class="diagBar">
+        <div class="diagBar" id="diagCurveWrap">
           <div class="lab"><span>曲がり</span><span class="val" id="diagCurveVal"></span></div>
           <div class="diagTrack">
             <div class="diagFill curve" id="diagCurveFill"></div>
@@ -1318,8 +1384,8 @@
           </div>
           <div class="diagScale"><span>左へ</span><span>なし</span><span>右へ</span></div>
         </div>
-        <div class="diagBar">
-          <div class="lab"><span>ブレ</span><span class="val" id="diagBlurVal"></span></div>
+        <div class="diagBar" id="diagBlurWrap">
+          <div class="lab"><span>手ぶれ</span><span class="val" id="diagBlurVal"></span></div>
           <div class="diagTrack">
             <div class="diagFill blur" id="diagBlurFill"></div>
           </div>
@@ -1350,8 +1416,8 @@ window.addEventListener('error', function (e) {
 
 /* ================= 定数・状態 ================= */
 var POST_X = 2.8, BAR_Y = 3.0, POST_H = 8.0, BALL_R = 0.11;
-// ゴルフ難易度: ポスト間隔・ゴールエリア幅・動的オブジェクト周期。バー高さは全難易度3m。
-// 風・雨・雪は難易度に含めない（ホール固定のまま）。
+// ゴルフコースの厳しさ: ポスト間隔・ゴールエリア幅・動的オブジェクト周期。バー高さは全コースの厳しさ3m。
+// 風・雨・雪はコースの厳しさに含めない（ホール固定のまま）。
 var GOLF_DIFFS = [
   { key: 'easy',   label: 'やさしい',   postHalf: 3.5, areaHalf: 24, periodMul: 1.25 },
   { key: 'normal', label: '標準',       postHalf: 2.8, areaHalf: 16, periodMul: 1 },
@@ -1363,11 +1429,11 @@ function golfDiffDef(key) {
   }
   return GOLF_DIFFS[1];
 }
-// アイテム: 1枠だけ、全て最初から選択可、必ず代償あり（サイドグレード）。
+// 装備: 1枠だけ、全て最初から選択可、必ず代償あり（サイドグレード）。
 // 決め方は試合全体で統一する3択（なし／えらぶ／スロットで決める）。
 // スロット候補は「なし」を除く7種から2つ出し、1つ選ぶ（重複可）
 var GOLF_ITEM_METHODS = [
-  { key: 'none',   label: 'アイテムなし',     desc: '全員そのまま蹴る' },
+  { key: 'none',   label: '装備なし',     desc: '全員そのまま蹴る' },
   { key: 'choose', label: 'えらぶ',           desc: '各自が1つ選ぶ' },
   { key: 'slot',   label: 'スロットで決める', desc: '2つ出して1つ選ぶ' }
 ];
@@ -1378,17 +1444,17 @@ function golfItemMethodDef(key) {
   return GOLF_ITEM_METHODS[1];   // 初回・旧セーブは現行に近い「えらぶ」
 }
 var GOLF_EQUIPS = [
-  { key: 'none',   label: 'アイテムなし',   spec: 'そのまま蹴る',
-    specNum: '補正なし',
+  { key: 'none',   label: '装備なし',   spec: 'そのまま蹴る',
+    specNum: 'そのまま',
     powerMul: 1,     curveMul: 1,    blurMul: 1,    windMul: 1 },
   { key: 'power',  label: 'パワーシューズ', spec: '遠くへ飛ぶ・左右に散る',
-    specNum: 'キック力+8%・カーブ-25%・横ブレ+150%',
+    specNum: 'キック力+8%・カーブ-25%・横の手ぶれ+150%',
     powerMul: 1.08,  curveMul: 0.75, blurMul: 2.5,  windMul: 1 },
   { key: 'curve',  label: 'カーブシューズ', spec: '大きく曲がる・飛距離は少し落ちる',
     specNum: 'カーブ+40%・キック力-5%',
     powerMul: 0.95, curveMul: 1.40, blurMul: 1,    windMul: 1 },
   { key: 'stable', label: '安定ヘッドギア', spec: '左右に散りにくい・曲がりにくい',
-    specNum: '横ブレ-20%・カーブ-25%',
+    specNum: '横の手ぶれ-20%・カーブ-25%',
     powerMul: 1,     curveMul: 0.75, blurMul: 0.80, windMul: 1 },
   { key: 'heavy',  label: '重いボール',     spec: '風に流されにくい・飛距離は少し落ちる',
     specNum: '風の影響-40%・キック力-5%・カーブ-10%',
@@ -1423,7 +1489,7 @@ function golfEquipRollDecelMul(equipKey, terrType) {
   }
   return eq.rollDecelMul || 1;
 }
-// その番のアイテム。対人は各人1枠で固定、CPUはキャラ固定装備、
+// その番の装備。対人は各人1枠で固定、CPUはキャラ固定装備、
 // ひとりは全体装備。対人の選択はソロ用装備を書き換えない
 function golfEquipForTurn(owner) {
   if (S.golfMode === 'pvp') {
@@ -1451,17 +1517,17 @@ function golfCpuDef(key) {
   }
   return GOLF_CPU_LEVELS[1];
 }
-// 改修前のコース合計パーと、旧方式（トライ→コンバージョン）の合計パー。
+// 改修前のコース合計パーと、以前の数え方（トライ→コンバージョン）の合計パー。
 // 記録の分離・メダル判定にだけ使う（セーブ読み込み時点で必要なため先に置く）
 var GOLF_COURSE_COUNT = 12;
 var GOLF_OLD_COURSE_PARS = [18, 19, 20, 20, 20, 23, 23, 22, 24, 23, 23, 22];
 var GOLF_LEGACY_PARS = [21, 22, 23, 23, 23, 23, 23, 22, 24, 23, 23, 22];
-/* CPUキャラクター8体。強さ3段階はキャラに統合し、選択はキャラだけ。
+/* CPU選手8体。強さ3段階はキャラに統合し、選択はキャラだけ。
    差は狙い所・カーブの向きと量・風の補正率・固定装備・フリック形跡の形で作る。
    curveBias=好むカーブ（+右/-左）、curveRange=候補の振れ幅、
    powerCap=使う強さの上限、contactBias=蹴る高さの寄せ（+低く/-高く）、
    aim=狙い所（safe/straight/aggressive/balanced）、dynLag=動く障害物への
-   対応遅れ（計画時の位相をその分ずらす）、scoreStyle=スコアで攻守切替。
+   対応遅れ（計画時のタイミングをその分ずらす）、scoreStyle=スコアで攻守切替。
    攻守切替は狙い所の変更のみで、誤差は変えない。 */
 var GOLF_CPU_CHARS = [
   { key: 'jin', name: 'カメのジン', sprite: 'turtle', equip: 'stable',
@@ -1515,7 +1581,7 @@ function golfCpuCharDef(key) {
   }
   return GOLF_CPU_CHARS[3];
 }
-/* 対人戦のキャラクター: 人型ラグビー選手8人＋既存の動物・ロボット・骸骨8体。
+/* 対人戦の選手: 人型ラグビー選手8人＋既存の動物・ロボット・骸骨8体。
    対人では見た目だけの差で、性能・装備・物理は全員同一（CPU性能は使わない）。
    1P白／2P橙／3P青／4P紫のアクセント・足元リング・名前札で見分ける。同キャラ選択可。 */
 var VERSUS_HUMANS = [
@@ -1612,19 +1678,19 @@ function versusRankText(entries, lowerBetter, unit, prefix) {
       (prefix || '') + e.total + unit;
   }).join('／');
 }
-/* 対人形式: 通常／ノックアウト（的あて・ゴルフ共通で覚える）。
-   ノックアウトは全員ライフ2、1区切りで単独最下位だけライフ-1、
-   同点最下位は減らない。ライフ0で脱落、残り1人で終了。 */
+/* 対人形式: 通常／勝ち残り（的あて・ゴルフ共通で覚える）。
+   勝ち残りは全員残り2、1区切りで単独最下位だけ残りが1つ減った、
+   同点最下位は減らない。残り0で脱落、残り1人で終了。 */
 function versusSanitizeFormat(f) { return f === 'knockout' ? 'knockout' : 'normal'; }
 function versusLifeText(life) {
   life = Math.max(0, Math.min(2, Math.floor(+life) || 0));
-  return life === 2 ? 'ライフ ●●' : life === 1 ? 'ライフ ●○' : '脱落';
+  return life === 2 ? '残り ●●' : life === 1 ? '残り ●○' : '脱落';
 }
 function versusLifeDots(life) {
   life = Math.max(0, Math.min(2, Math.floor(+life) || 0));
   return life === 2 ? '●●' : life === 1 ? '●○' : '脱落';
 }
-// 1区切りのライフ判定。entries: [{owner, value}]、lowerBetter=打数。
+// 1区切りの残り判定。entries: [{owner, value}]、lowerBetter=打数。
 // 単独最下位の owner を返す（同点最下位・全員同点は -1 で誰も減らない）
 function knockoutLoser(entries, lowerBetter) {
   if (!entries || entries.length < 2) return -1;
@@ -1688,7 +1754,7 @@ var PLACEMENTS = [
   { x: -28, z: 21, wx: -14.6,  wz: 2,  rain: 0.8, night: 1, cloud: 1 },
   { x: 31,  z: 22, wx: 16.3,   wz: 2.8,  night: 1 }
 ];
-// 的あて: 10本制スコアモード。本編ストリークには混ぜない。中心は原点。
+// 的あて: 10本制スコアモード。連続キックストリークには混ぜない。中心は原点。
 // 地面の的と立体の的（リング）を交互に置く。x,z は基準ティー位置（前後調整可）。
 // 地面: rings=[中心,中,外]の半径。着地＋転がりで採点、真上視点に切り替わる。
 //   普通のフリックで過ぎてしまわないよう39〜43mに置く（7本目だけ小高い地面 h>0）。
@@ -1709,10 +1775,10 @@ var TARGET_KICKS = [
   { type: 'ground', x: 16,  z: 35, wx: 9.2,  wz: -4.2, rings: [0.85, 2.0, 3.6], rain: 0.8, night: 1, cloud: 1 },
   { type: 'ring',   x: -16, z: 24, wx: 7.4,  wz: 0,     cy: 4.6, r: 1.15, rain: 0.8, cloud: 1 }
 ];
-// チャージ: 本編と分離した10本スコア制（成功2点・かすめ成功3点、
+// チャージ: 連続キックと分離した10本スコア制（成功2点・かすめ成功3点、
 // 踏み込み±0.08秒で+1点、3本連続で次だけ基礎点2倍、最大40点）。
 // 1〜7本目は守備3型の読み合い＋軽い個性、8〜10本目はプール50種から
-// 抽選する後半お祭り。配置・守備・抽選・位相は開始時のシードで確定。
+// 抽選する後半お祭り。配置・守備・抽選・タイミングは開始時のシードで確定。
 // 状態遷移は「構え→助走→キック→結果」。指を置くと助走と守備の
 // チャージが同時開始し、以後キャンセル不可。助走は踏み込みまで1.2秒。
 var CHARGE_RUNUP_DUR = 1.2;    // 助走開始から踏み込みまで（秒）
@@ -1753,12 +1819,12 @@ function chargeCompLabel(idx) {
   return ['fast', 'big', 'normal'].filter(function (t) { return counts[t]; })
     .map(function (t) { return CHARGE_TYPES[t].label + counts[t]; }).join('・');
 }
-// 実効品質 q_eff は1本化する。バー品質（バーなしは0.85）と助走進行度の
+// 実効品質 q_eff は1本化する。バー品質（安定は0.85）と助走進行度の
 // 小さい方を取り、踏み込みを過ぎてからスワイプを始めた分だけ減衰させる。
 // 威力・カーブ上限・初速倍率・ブレ・メーター・判定は全部ここから導く。
 var BAR_CLEAN_X = 10;          // クリーン範囲（中央±10）
 var BAR_SEMI_X = 22;           // 準クリーン範囲（中央±22）
-var BAR_SPEED = 170;           // 針の速さ（単位/秒）。反転ごとに×1.15
+var BAR_SPEED = 170;           // 目盛りの速さ（単位/秒）。反転ごとに×1.15
 var BAR_Q_POINTS = [[0, 1.00], [8, 0.95], [20, 0.89], [35, 0.78],
                     [60, 0.64], [100, 0.45]];
 function barQualityAt(x) {
@@ -1777,7 +1843,7 @@ function barCurveAdd(x) {
   return Math.sign(+x || 0) * 0.28 *
     Math.max(0, Math.min(1, (ax - 5) / 35));
 }
-// 針の決定的な位置。開始位置と向き、開始からの秒数だけで決まる
+// 目盛りの決定的な位置。開始位置と向き、開始からの秒数だけで決まる
 function barNeedleAt(startX, dir, t) {
   var x = startX, d = dir, speed = BAR_SPEED, reversals = 0;
   var remain = Math.max(0, t);
@@ -1836,22 +1902,22 @@ function barQuality(mode, x, swipeElapsed, hasRunup) {
   return effectiveQuality(mode, x, swipeElapsed,
     hasRunup == null ? swipeElapsed != null : hasRunup);
 }
-// 旧API互換: バーなしで elapsed 秒にスワイプを始めた場合の q_eff
+// 旧API互換: 安定で elapsed 秒にスワイプを始めた場合の q_eff
 function chargeQuality(elapsed) {
   return effectiveQuality('off', null, elapsed, true);
 }
 function barSanitizeMode(v) { return v === 'off' ? 'off' : 'on'; }
-function barLabel(mode) { return mode === 'on' ? 'バーあり' : 'バーなし'; }
+function barLabel(mode) { return mode === 'on' ? '真ん中狙い' : '安定'; }
 function barResultLabel(f) {
   if (!f || !f.barMode) return runupPlantLabel(f ? f.runupElapsed || 0 : 0);
   if (f.failReason === 'overrun') return '時間切れ';
-  if (f.barMode === 'off') return 'バーなし';
+  if (f.barMode === 'off') return '安定';
   if (!f.barQuality) return '—';
   var x = f.barQuality ? f.barQuality.x : 0;
-  if (Math.abs(x) <= BAR_CLEAN_X) return '真ん中で止めた（一番強い）';
-  if (Math.abs(x) <= BAR_SEMI_X) return '中央寄りで止めた';
-  return (x > 0 ? '右' : '左') + '寄りで止めた（' +
-    (x > 0 ? '右' : '左') + 'へ曲がりやすい）';
+  if (Math.abs(x) <= BAR_CLEAN_X) return '真ん中を捉えた（一番伸びた）';
+  if (Math.abs(x) <= BAR_SEMI_X) return '中央寄りで捉えた';
+  return (x > 0 ? '右' : '左') + 'へ流れた（' +
+    (x > 0 ? '右' : '左') + 'へ曲がりやすく、弱め）';
 }
 // 蹴る高さ（contactY: +上 / -下）の言葉。蹴る前・結果で共通に使う
 function contactLabel(c) {
@@ -1874,20 +1940,20 @@ function needleShortLabel(x) {
   if (Math.abs(x) <= BAR_SEMI_X) return '中央寄り';
   return x > 0 ? '右寄り' : '左寄り';
 }
-// ゴルフCPUの針のばらつき（的あてのSD表を流用、中心は0。
+// ゴルフCPUの目盛りのばらつき（的あてのSD表を流用、中心は0。
 // カーブ好みは計画側のcurveBiasで付いているので中心は寄せない）
 function golfCpuBarSD(key) {
   return { bolt: 10, jin: 12, hou: 16, kon: 18, pen: 18, gai: 18,
            mimi: 22, ru: 28 }[key] || 18;
 }
-// シード+打数で決まるCPUの針位置（位置選びと計画で同じ打は同じ針）
+// シード+打数で決まるCPUの目盛り位置（位置選びと計画で同じ打は同じ目盛り）
 function golfCpuBarX(seed, shotIndex, charKey, sdOverride) {
   var sd = sdOverride == null ? golfCpuBarSD(charKey) : sdOverride;
   var rng = mulberry((seed >>> 0) ^
     Math.imul((shotIndex || 0) + 1, 2246822519) ^ 0xBA12);
   return Math.max(-100, Math.min(100, golfGauss(rng) * sd));
 }
-// バーモードから品質へ。null（旧ルール）は品質なし＝従来どおり
+// バーモードから品質へ。null（以前の蹴り方）は品質なし＝従来どおり
 function golfBarQuality(mode, x) {
   if (!mode) return null;
   return effectiveQuality(mode, x, null, false);
@@ -1961,7 +2027,7 @@ function chargePlacementFor(idx) {
 /* ================= チャージ後半お祭り =================
    1モードのまま、1〜7本目は守備3型の読み合い＋軽い個性、
    8〜10本目はプール50種（52エントリ）から抽選したお祭り。
-   配置・守備・抽選・位相は開始時のシード1つで10本分を確定し、
+   配置・守備・抽選・タイミングは開始時のシード1つで10本分を確定し、
    安全窓（成功できる代表入力40%以上＋高く安全／低くかすめ両経路）を
    入力格子シミュレーションで保証してから始める。 */
 var CHARGE_PLANT_WINDOW = 0.08;   // 踏み込み±この秒数以内で成功すると+1点
@@ -2960,7 +3026,7 @@ function chargeSafety(kick) {
   var curves = [-0.5, 0, 0.5];
   var aimOffs = [-0.06, 0, 0.06];
   // 代表シナリオ: 踏み込みで始める／往復して中央で始める、を
-  // バーあり・なしで測る。離指は開始から0.25〜0.40秒後で、
+  // 真ん中狙い・なしで測る。離指は開始から0.25〜0.40秒後で、
   // 守備・ギミックの時計は離指時刻、品質は開始時刻の q_eff
   var scenarios = [
     { mode: 'on', swipe: CHARGE_RUNUP_DUR, release: CHARGE_RUNUP_DUR + 0.25 },
@@ -3140,34 +3206,34 @@ var S = {
   phase: 'start',           // start | aim | flight | result | over
   runNo: 1,
   streak: 0, best: 0,
-  mainActive: false,        // 本編の途中状態（ホームから「続きから」できる）
-  mainNewRecord: false,     // この本編で自己ベストを更新したか
+  mainActive: false,        // 連続キックの途中状態（ホームから「続きから」できる）
+  mainNewRecord: false,     // この連続キックで自己ベストを更新したか
   place: null, teeZ: 12,
   contact: { y: -0.25 },        // 蹴る高さ: +上 / -下（前回指定を保持）
   keyAim: 0, keyPower: 0.45, keyCurve: 0,
   flight: null,
   sound: true,
-  practice: false,          // 練習キック中（本編の記録に影響しない）
-  target: false,            // 的あて中（本編の記録に影響しない）
+  practice: false,          // 練習キック中（連続キックの記録に影響しない）
+  target: false,            // 的あて中（連続キックの記録に影響しない）
   targetIdx: 0,             // 的あての何本目か（0始まり）
   targetScore: 0,
   targetResults: [],        // 的あての各本の得点
   targetDef: null,          // 現在の的の定義
   targetModeSel: 'solo',    // 的あて入口の選択: solo | cpu | pvp
-  targetCpuSel: 'kon',      // 的あて入口のCPUキャラクター
+  targetCpuSel: 'kon',      // 的あて入口のCPU選手
   targetMode: 'solo',       // 的あて中固定: solo | cpu | pvp
   targetTurn: 0,            // 対戦の番（0=あなた/1P、1=CPU/2P）
   targetPlayers: null,      // 対戦の全員 [{score, results, contactY}]
-  targetCpuChar: 'kon',     // 対戦中固定のCPUキャラクター
+  targetCpuChar: 'kon',     // 対戦中固定のCPU選手
   targetSeed: 0,            // CPU誤差のシード
   targetLayoutSeed: 0,      // 的の配置のシード（結果画面の符号）
   targetPlan: null,         // 開始時に確定した的の配置（15本分）
   targetCpuTrace: null,     // CPUのフリック形跡アニメーション
   targetRecorded: false,    // CPU対戦結果を記録済みか
   targetFormat: 'normal',   // 的あて中固定: normal | knockout（対人のみ）
-  targetRound: 1,           // ノックアウトのラウンド（1〜15）
-  targetOrder: null,        // ノックアウトの今ラウンドの番順 [owner]
-  charge: false,            // チャージ中（本編・的あて・練習には入れない）
+  targetRound: 1,           // 勝ち残りのラウンド（1〜15）
+  targetOrder: null,        // 勝ち残りの今ラウンドの番順 [owner]
+  charge: false,            // チャージ中（連続キック・的あて・練習には入れない）
   chargeIdx: 0,             // チャージの何本目か（0始まり、全10本）
   chargeScore: 0,           // チャージ合計点（最大40点）
   chargeResults: [],        // チャージの各本の得点
@@ -3179,12 +3245,12 @@ var S = {
   chargeChildUsed: false,   // 子供キャッチ+1を使ったか（1ゲーム1回）
   chargeSeenRun: [],        // この回に見たギミックid
   barSel: { practice: 'on', charge: 'on', target: 'on', golf: 'on' }, // 開始画面の選択
-  barMode: null,            // 実行中固定: on | off | null（本編・旧ルールのゴルフ）
+  barMode: null,            // 実行中固定: on | off | null（連続キック・以前の蹴り方のゴルフ）
   barState: null,           // {phase:ready|moving|locked,x,lockedX,...}
   practiceBarStarts: 0,     // 練習のバー開始回数（開始側の左右反転用）
   swipeStartStamp: 0,       // スワイプを始めた時刻（動き出しへ遡った値）
   practiceSwingAt: 0,       // 練習で振り動作を始めた時刻（見た目のみ）
-  golf: false,              // ゴルフ中（本編・的あて・チャージ・練習には入れない）
+  golf: false,              // ゴルフ中（連続キック・的あて・チャージ・練習には入れない）
   golfHole: 0,              // ゴルフのホール（0始まり、全6ホール）
   golfStrokes: 0,           // 現在のホールの打数（罰打含む）
   golfScores: [],           // 終えたホールの打数
@@ -3192,12 +3258,12 @@ var S = {
   golfPrev: { u: 0, v: 0 }, // 罰打時に戻る位置
   golfDir: 0,               // 照準方向（ゴール方向から右へ+、rad。全方向可）
   golfCam: 'top',           // top=真上確認 | behind=ボール後方（飛行中は追跡）
-  golfDiff: 'normal',       // ラウンド開始時に固定する難易度（途中変更不可）
-  golfDiffSel: 'normal',    // コース選択画面で選んでいる難易度
+  golfDiff: 'normal',       // ラウンド開始時に固定するコースの厳しさ（途中変更不可）
+  golfDiffSel: 'normal',    // コース選択画面で選んでいるコースの厳しさ
   golfFlight: null,         // ゴルフ飛行状態
   golfCourse: 0,            // ゴルフのコース（0=入門、1=離島・海、2=町・温泉街、3=魔王城、4=山城、5=渓谷ダム・吊り橋、6=風車牧場、7=地下鉱山・坑道）
-  golfRandom8: false,       // ランダム8ホール中（コース選択の1つ）
-  golfHoleList: null,       // ランダム8のホール構成 [{ci,hi}]（通常コースは null）
+  golfRandom8: false,       // 寄せ集め8ホール中（コース選択の1つ）
+  golfHoleList: null,       // 寄せ集め8のホール構成 [{ci,hi}]（通常コースは null）
   golfExtraRef: null,       // 延長ホールの構成 {ci,hi}
   golfExtraWeather: null,   // 延長ホールの天候
   golfTide: 0,              // 潮位の段階（浜辺ホール。1打ごとに一段階進む）
@@ -3205,18 +3271,18 @@ var S = {
   golfPending: null,        // 結果表示中に離脱した場合の再開位置
   golfFinished: false,      // コース完走（結果画面で停止）
   golfModeSel: 'solo',      // コース選択画面: solo | cpu | pvp
-  golfCpuSel: 'kon',        // コース選択画面のCPUキャラクター
+  golfCpuSel: 'kon',        // コース選択画面のCPU選手
   golfWeatherSel: 'random', // コース選択画面: random | fixed
-  golfEquipSel: 'none',     // アイテムの選択（次ラウンド用）
-  golfItemMethodSel: 'choose', // アイテムの決め方の選択（前回値を保持）
+  golfEquipSel: 'none',     // 装備の選択（次ラウンド用）
+  golfItemMethodSel: 'choose', // 装備の決め方の選択（前回値を保持）
   golfItemMethod: 'choose', // ラウンド中固定の決め方 none | choose | slot
   golfMode: 'solo',         // ラウンド中固定: solo | cpu | pvp
   golfCpuLevel: 'mid',      // 旧・強さ別記録の写し先（キャラから決まる）
-  golfCpuChar: 'kon',       // ラウンド中固定のCPUキャラクター
+  golfCpuChar: 'kon',       // ラウンド中固定のCPU選手
   golfMatchTraces: [],      // 今回の対戦のフリック形跡（ゴースト再戦用）
   golfGhostTraces: null,    // 前回の対戦の形跡（同じ風でもう一度の時だけ）
   golfWeatherMode: 'random',
-  golfSeed: 0,              // ランダム天候のシード（CPU誤差もここから決まる）
+  golfSeed: 0,              // 天候まかせのシード（CPU誤差もここから決まる）
   golfWeather: null,        // 6ホール分の天候（ラウンド開始時に確定）
   golfEquip: 'none',       // 自分の装備（ラウンド中付け替え不可）
   golfCpuEquip: 'none',    // CPUの装備（開始前に表示）
@@ -3236,11 +3302,11 @@ var S = {
   versusFormat: 'normal',   // 対人形式 normal | knockout（共通で覚える）
   versusChars: ['sora', 'ren', 'kai', 'yuu'], // 対人の選択キャラ（見た目のみ）
   versusNames: ['', '', '', ''], // 対人のプレイヤー名（任意・空は番号表示）
-  golfVersusEquipSel: ['none', 'none', 'none', 'none'], // ゴルフ対人の各人アイテム選択
-  golfVersusEquips: ['none', 'none', 'none', 'none'],   // ラウンド中固定の各人アイテム
+  golfVersusEquipSel: ['none', 'none', 'none', 'none'], // ゴルフ対人の各人装備選択
+  golfVersusEquips: ['none', 'none', 'none', 'none'],   // ラウンド中固定の各人装備
   golfExtraPlayers: null,   // 延長の参加者 [owner]（同点1位だけ。null=全員）
   golfFormat: 'normal',     // ラウンド中固定: normal | knockout（対人のみ）
-  golfKoFinished: false,    // ノックアウトで残り1人になり結果待ちか
+  golfKoFinished: false,    // 勝ち残りで残り1人になり結果待ちか
   golfPlayerContactY: -0.25,// CPUの番で接触点を借りる前の自分の指定
   golfSetup: null,          // 予報・装備画面の状態
   golfAutoToken: 0,         // CPU対戦の結果自動送りの無効化用
@@ -3278,7 +3344,7 @@ var S = {
               versusNames: ['', '', '', ''],
               golfVersusEquips: ['none', 'none', 'none', 'none'],
               barPractice: 'on', barCharge: 'on', barTarget: 'on', barGolf: 'on' },
-  stats: null,              // 配置別成功率・累計（本編と練習を分ける）
+  stats: null,              // 配置別成功率・累計（連続キックと練習を分ける）
   practiceSel: { x: -20, dist: 20, weather: 'sun', wind: 'none' },
   practiceReturn: 'start'   // 練習パネルから戻る先: start | result | aim
 };
@@ -3324,7 +3390,7 @@ function sanitizeTargetCpuRecord(dst, src) {
   });
 }
 function emptyChargeStats() {
-  // fmt2 = 後半お祭り形式（最大40点）。旧形式ベスト（最大30点）は
+  // fmt2 = 後半お祭り形式（最大40点）。以前の数え方の最高（最大30点）は
   // oldBestScore に分離して残し、新形式と混ぜない
   return { fmt: 2, best: 0, a: 0, s: 0, bestScore: 0, oldBestScore: 0,
            bestStreak: 0, graze: 0, seen: [], prevStars: [],
@@ -3332,7 +3398,7 @@ function emptyChargeStats() {
            byType: { normal: { a: 0, s: 0 }, fast: { a: 0, s: 0 }, big: { a: 0, s: 0 } } };
 }
 // バー導入後の記録は各バケットの下層 bar:{on,off} に分け、
-// バケット本体は旧ルール（バーなしでq1.00だった頃）の記録として残す
+// バケット本体は以前の蹴り方（安定でq1.00だった頃）の記録として残す
 function emptyGolfBarSub() {
   return { best: null, holeBest: [null, null, null, null, null, null],
            holeInOne: 0, seed: null, icons: '',
@@ -3348,7 +3414,7 @@ function emptyGolfEquipStats() {
            holeInOne: 0, seed: null, icons: '', weatherMode: 'random', diff: 'normal',
            bar: { on: emptyGolfBarSub(), off: emptyGolfBarSub() } };
 }
-// バケットのバー側（'on'|'off'）。null/未指定は旧ルール本体
+// バケットのバー側（'on'|'off'）。null/未指定は以前の蹴り方本体
 function golfBarSub(bucket, barKey) {
   if (!bucket) return null;
   if (barKey !== 'on' && barKey !== 'off') return bucket;
@@ -3360,7 +3426,7 @@ function golfBucketBest(bucket, barKey) {
   var sub = golfBarSub(bucket, barKey);
   return sub ? sub.best : null;
 }
-// 旧ルール・バーあり・バーなし全部の中の最少（解放・完走判定用）
+// 以前の蹴り方・真ん中狙い・安定全部の中の最少（解放・完走判定用）
 function golfBucketBestAny(bucket) {
   if (!bucket) return null;
   var best = bucket.best;
@@ -3377,8 +3443,8 @@ function emptyGolfEquipRecords() {
   });
   return out;
 }
-// 決め方別の記録（バーあり／なしは下層で分離）。スロットは出た
-// アイテムごとに割らない（好みの引きだけ拾う記録にしない）。
+// 決め方別の記録（真ん中狙い／なしは下層で分離）。スロットは出た
+// 装備ごとに割らない（好みの引きだけ拾う記録にしない）。
 // 「えらぶ」は従来の byDiff／randomByDiff／equipRecords に積む
 function emptyGolfMethodRecords() {
   return { none: emptyGolfEquipStats(), slot: emptyGolfEquipStats() };
@@ -3393,8 +3459,8 @@ function emptyGolfPrevCourse() {
            methodRecords: emptyGolfMethodRecords() };
 }
 function emptyGolfCourseStats() {
-  // best/holeBest/progress は旧方式（トライ→コンバージョン）の写し。
-  // 新方式の記録は byDiff（コース×難易度）に分けて積む。旧記録は消さない。
+  // best/holeBest/progress は以前の数え方（トライ→コンバージョン）の写し。
+  // 新方式の記録は byDiff（コース×コースの厳しさ）に分けて積む。旧記録は消さない。
   // prevCourse は改修前コースの記録（パーが違うため分離して残す）
   var cs = { best: null, holeBest: [null, null, null, null, null, null], progress: null,
            legacy: { best: null, holeBest: [null, null, null, null, null, null] },
@@ -3419,7 +3485,7 @@ function emptyGolfCpuCharStats() {
            courseBest: Array.from({ length: GOLF_COURSE_COUNT }, function () { return null; }), weather: weather };
 }
 function emptyGolfRandom8Stats() {
-  // ランダム8ホール対決の記録（通常コース・キャラ別記録とは分離）
+  // 寄せ集め8ホール対決の記録（通常コース・キャラ別記録とは分離）
   var byChar = {};
   GOLF_CPU_CHARS.forEach(function (ch) { byChar[ch.key] = { w: 0, l: 0, d: 0 }; });
   return { w: 0, l: 0, d: 0, best: null, bestSeed: null, byChar: byChar,
@@ -3433,7 +3499,7 @@ function emptyGolfRandom8Stats() {
                      off: { best: null, bestSeed: null } } },
            progress: null, last: null };
 }
-// ランダム8のベスト置き場（バー側 or 旧ルール本体）。
+// 寄せ集め8のベスト置き場（バー側 or 以前の蹴り方本体）。
 // method 省略時は現在のラウンド／選択中の決め方
 function golfRandom8BestBucket(barKey, method) {
   var r8 = S.stats.golf.random8;
@@ -3445,7 +3511,7 @@ function golfRandom8BestBucket(barKey, method) {
                            off: { best: null, bestSeed: null } };
     }
     if (barKey !== 'on' && barKey !== 'off') {
-      // 旧ルールのラウンドは決め方別には積まない（本体へ）
+      // 以前の蹴り方のラウンドは決め方別には積まない（本体へ）
       return r8;
     }
     if (!r8.methodBest[m][barKey]) {
@@ -3487,7 +3553,7 @@ function sanitizeGolfHoleBest(arr) {
 }
 function sanitizeGolfProgress(pr) {
   if (!pr || typeof pr !== 'object') return null;
-  if (pr.stage === 'conv') return null;   // 旧方式の途中状態は引き継がない
+  if (pr.stage === 'conv') return null;   // 以前の数え方の途中状態は引き継がない
   var hole = Math.floor(+pr.hole);
   if (!(hole >= 0 && hole <= 5)) return null;
   var scores = [null, null, null, null, null, null];
@@ -3651,7 +3717,7 @@ function sanitizeGolfProgress2(pr) {
     tide: Math.max(0, Math.min(3, Math.floor(+pr.tide) || 0)),
     shotIndex: Math.max(0, Math.min(9999, Math.floor(+pr.shotIndex) || 0)),
     contactY: isFinite(+pr.contactY) ? Math.max(-1, Math.min(1, +pr.contactY)) : -0.25,
-    // 旧保存（barModeなし）は旧ルールのまま完走させる
+    // 旧保存（barModeなし）は以前の蹴り方のまま完走させる
     barMode: pr.barMode === 'on' || pr.barMode === 'off' ? pr.barMode : null,
     convPending: pr.stage !== 'holeEnd' && isFinite(+pr.convPending) &&
       Math.floor(+pr.convPending) >= 0 &&
@@ -3868,7 +3934,7 @@ function sanitizeGolfStats(g) {
         if (!cs || typeof cs !== 'object') continue;
         var dst = out.courses[ci];
         if (cs.legacy || cs.byDiff) {
-          // 新形式: 旧方式は legacy、新方式は byDiff
+          // 新形式: 以前の数え方は legacy、新方式は byDiff
           var lg = (cs.legacy && typeof cs.legacy === 'object') ? cs.legacy : cs;
           dst.legacy.best = sanitizeGolfBestVal(lg.best);
           dst.legacy.holeBest = sanitizeGolfHoleBest(lg.holeBest);
@@ -3892,7 +3958,7 @@ function sanitizeGolfStats(g) {
           dst.progress2 = sanitizeGolfProgress2(cs.progress2);
           dst.cpuCleared = !!cs.cpuCleared;
         } else {
-          // 旧形式だけのセーブ: 記録は旧方式として残し、途中状態は引き継がない
+          // 旧形式だけのセーブ: 記録は以前の数え方として残し、途中状態は引き継がない
           dst.legacy.best = sanitizeGolfBestVal(cs.best);
           dst.legacy.holeBest = sanitizeGolfHoleBest(cs.holeBest);
         }
@@ -3954,7 +4020,7 @@ function sanitizeGolfStats(g) {
   return out;
 }
 function emptyVersusKnockoutStats() {
-  // ノックアウトの最小記録（通常対人・CPU・ひとりとは分離）
+  // 勝ち残りの最小記録（通常対人・CPU・ひとりとは分離）
   return { targetPlays: 0, golfPlays: 0,
            lastTargetChampion: null, lastGolfChampion: null };
 }
@@ -3972,7 +4038,7 @@ function sanitizeVersusKnockoutStats(k) {
   return out;
 }
 function emptyBarStats() {
-  // バー導入前の記録（旧ルール）とは混ぜない。バー有/無でも分ける
+  // バー導入前の記録（以前の蹴り方）とは混ぜない。バー有/無でも分ける
   return { practice: { on: { a: 0, s: 0 }, off: { a: 0, s: 0 } },
            target: { on: { best: 0, plays: 0 }, off: { best: 0, plays: 0 } },
            charge: { on: { best: 0, plays: 0 }, off: { best: 0, plays: 0 } } };
@@ -4019,7 +4085,7 @@ function sanitizeChargeStats(c) {
       out.oldBestScore = Math.max(0, Math.min(30,
         Math.floor(+c.oldBestScore) || 0));
     } else {
-      // 旧形式のベストは分離保存し、新形式ベストは0から始める
+      // 旧形式の最少は分離保存し、新形式最少は0から始める
       out.oldBestScore = Math.max(0, Math.min(30,
         Math.floor(+c.bestScore) || 0));
       out.bestScore = 0;
@@ -4079,7 +4145,7 @@ function sanitizeTargetStats(t) {
           out.oldCpuChars[ch.key], t.oldCpuChars[ch.key]);
       });
     } else {
-      // 旧固定配置の記録は「前のルール」として凍結し、新形式は0から
+      // 旧固定配置の記録は「以前の蹴り方」として凍結し、新形式は0から
       out.oldBest = clamp30(t.best);
       out.oldRingA = clampCount(t.ringA);
       out.oldRingS = Math.min(out.oldRingA, clampCount(t.ringS));
@@ -4304,7 +4370,7 @@ function launchParams(place, teeZ, contactY, aimRad, power01, curve01, env, vMul
   var ca = Math.cos(aimRad), sa = Math.sin(aimRad);
   var hx = dx * ca + rx * sa, hz = dz * ca + rz * sa;
   // 下を蹴るほど高く。係数を緩め（旧25-11c）、上寄りを蹴っただけで
-  // 高さが崖のように落ちないようにする。本編・練習・的あて・
+  // 高さが崖のように落ちないようにする。連続キック・練習・的あて・
   // チャージ共通（ゴルフは golfMakeShot 側の式で別）。
   var angle = (26 - 8 * contactY) * Math.PI / 180;
   var eff = 1 - 0.02 * curve01 * curve01 - 0.05 * Math.abs(contactY + 0.15);
@@ -5205,7 +5271,7 @@ function ballVisualLift(group, centerY, groundY) {
   var lift = h - (centerY - groundY);
   return Math.max(0, Math.min(BALL_A - BALL_B, lift));
 }
-// 長軸方向へ伸びる楕円影。本編・的あて用（ゴルフは専用の影を楕円化する）
+// 長軸方向へ伸びる楕円影。連続キック・的あて用（ゴルフは専用の影を楕円化する）
 var ballContactShadow = new THREE.Mesh(new THREE.CircleGeometry(1, 28),
   new THREE.MeshBasicMaterial({ color: 0x0a1c0e, transparent: true,
     opacity: 0.34, depthWrite: false }));
@@ -5287,7 +5353,7 @@ function rotateBallByOmega(omega, dt) {
    持つ。初速の向きと回転は見た目と同じに合わせるので、画面の先端・
    腹の向きと偏向の向きが食い違わない。乱数は使わない。同じフリック
    なら同じ姿勢で着地し、同じ跳ね・同じ転がりになる。
-   ・跳ねの上限はゴルフ／リング14度、本編は判定確定後18度（呼び出し
+   ・跳ねの上限はゴルフ／リング14度、連続キックは判定確定後18度（呼び出し
      側で渡す）。先端接地ほど上限帯に近づき、腹接地（長軸が横向き）は
      5度以下で跳ねも死ぬ。2回目以降も弱まりながら偏向する。
    ・転がりは倒れ込む局面で強く切れ、1回の転がりで累計16度まで。
@@ -5295,9 +5361,9 @@ function rotateBallByOmega(omega, dt) {
    ・水平速度は回すだけ（転がりは抵抗で落とすだけ）なので速さは
      増えず、角度も小さいので後方・真横へは跳ねない。腹接地では
      反発と残り速度を落とす（増やす方向には一切触らない）ので
-     到達距離も伸びない。本編の判定確定前は呼び出し側で偏向も
+     到達距離も伸びない。連続キックの判定確定前は呼び出し側で偏向も
      転がりの揺れも止めるので、成否は跳ねで覆らない。 */
-// 見た目の回転の初速。本編・的あての飛行と検証シミュレーションで共有し、
+// 見た目の回転の初速。連続キック・的あての飛行と検証シミュレーションで共有し、
 // 着地姿勢が食い違わないようにする
 function ballVisualOmega(right, contactY, curve01) {
   var w = 6 * (-contactY) * 2.6 + 2.2 + Math.abs(curve01) * 3;
@@ -5358,7 +5424,7 @@ var BALL_DEFLECT_TERRAIN = {
 };
 // 着地1回分の偏向。vx/vz を回した値と、反発・残り速度への倍率を返す。
 // capDeg=0 の時は向きも跳ねも変えず、回数の記録と回転の減衰だけ行う
-// （本編で判定が確定する前の着地がこれ。成否は跳ねで覆らない）。
+// （連続キックで判定が確定する前の着地がこれ。成否は跳ねで覆らない）。
 function ballBounceDeflect(posture, vx, vz, capDeg, impact, terrain) {
   var out = { vx: vx, vz: vz, deg: 0, tip: 0, vyScale: 1, keepScale: 1 };
   if (!posture) return out;
@@ -5501,7 +5567,7 @@ function golfKoAlive() {
     .filter(function (i) { return (S.golfPlayers[i].life == null
       ? 2 : S.golfPlayers[i].life) > 0; });
 }
-// ホール終了時のライフ判定（1ホール1回だけ）。単独最多打数だけライフ-1
+// ホール終了時の残り判定（1ホール1回だけ）。単独最多打数だけ残りが1つ減った
 function golfKoApplyHole() {
   var key = (S.golfExtra ? 'x' : '') + S.golfHole;
   if (S.golfKoApplied === key) return null;
@@ -5528,10 +5594,10 @@ function golfKoDetail(ko) {
   if (!ko) return '';
   var lines = [];
   if (ko.loser >= 0) {
-    lines.push(versusPlayerLabel(ko.loser) + ' ライフ-1（' +
+    lines.push(versusPlayerLabel(ko.loser) + ' 残りが1つ減った（' +
       versusLifeText(S.golfPlayers[ko.loser].life) + '）');
   } else {
-    lines.push('最多打数が同点のためライフは減らない');
+    lines.push('最多打数が同点のため残りは減らない');
   }
   ko.eliminated.forEach(function (i) {
     lines.push(versusPlayerLabel(i) + ' 脱落');
@@ -8970,7 +9036,7 @@ snowman: pixelSprite(18, 24, function (px, frame) {
   px(0, 12, 4, 1, '#6e4520'); px(14, 11, 4, 1, '#6e4520'); // 腕
   px(8, 15, 2, 2, D); px(8, 19, 2, 2, D);
 }),
-/* CPUキャラクター用（カメ・ペンギン・骸骨は抽出済みを使う。
+/* CPU選手用（カメ・ペンギン・骸骨は抽出済みを使う。
    ウサギ・フクロウ・キツネ・カンガルー・ロボットは同じ描き方で自前追加） */
 rabbit: pixelSprite(18, 24, function (px, frame) {
   var W = '#f2f0ea', S = '#cfc8bc', P = '#f2a7bb', D = '#2c3440';
@@ -9116,7 +9182,7 @@ sign: pixelSprite(16, 20, function (px, frame) {
 // 座標: u=ティーからゴール方向への距離、v=右への横位置。ポスト面は u=L、中心 v=0。
 // 通貫方式: ボール中心がポスト面を横切り、両ポストの間かつバー（3m）の上を
 // 通ればホールアウト。裏（u>L）から通しても成立し、バー下はそのまま裏へ抜ける。
-// ゴールエリアはポスト裏8m・幅は難易度で変わる平らなエリア。その横と奥はバンカーで、
+// ゴールエリアはポスト裏8m・幅はコースの厳しさで変わる平らなエリア。その横と奥はバンカーで、
 // 行き過ぎ・横外れに代償を持たせる。直接狙いと寄せのどちらも選べる配置にする。
 // 池・OBは+1打罰で元の位置から。1ホール上限パー+4で打ち切り。天候はホール固定。
 var GOLF_X = 190;
@@ -9435,7 +9501,7 @@ var GOLF_TOWN_HOLES = [
       { u: 78, v: 7, h: 1.4, kind: 'crate' }, { u: 84, v: -7, h: 2.2, kind: 'bag' }
     ]
   },
-  { // H3 交差点（路面電車が往復、信号で位相が読める）
+  { // H3 交差点（路面電車が往復、信号でタイミングが読める）
     L: 104, par: 4, wx: 6.5, wz: 0, rain: 0, night: 0, cloud: 0.4, townCourse: true,
     center: [[0, 0], [104, 0]], fairwayW: 20,
     water: [], mud: [], bunker: [], slope: [],
@@ -11366,7 +11432,7 @@ var GOLF_COURSES = [
 ];
 /* 改修後のパー: 各コースにパー2を1つ、最終ホールにパー5〜6の長ホールを1つ。
    合計は入門22／離島・海24／町・温泉街23／魔王城22／山城24。
-   改修前の記録は prevCourse、旧方式の記録は legacy に分離して残す。 */
+   改修前の記録は prevCourse、以前の数え方の記録は legacy に分離して残す。 */
 var GOLF_PARS = [
   [3, 4, 4, 2, 4, 5],
   [2, 4, 4, 4, 4, 6],
@@ -11381,11 +11447,11 @@ var GOLF_PARS = [
   [3, 4, 2, 4, 5, 5],
   [3, 4, 2, 4, 4, 5]
 ];
-// オブジェクトの難易度タグ: always=常設 / easyRemove=やさしいで除去 /
+// オブジェクトのコースの厳しさタグ: always=常設 / easyRemove=やさしいで除去 /
 // hardAdd=むずかしいで追加。コースデータは複製せずタグで増減する。
 // 除去は既存ルートを楽にするだけ（近道は開かない）、追加は横に置き
 // 唯一ルートを塞がない（最低2ルート残す）。動的オブジェクトも同じタグで増減し、
-// 周期は難易度で変わる（やさしい1.25倍・むずかしい0.85倍。実周期は4〜6秒中心）。
+// 周期はコースの厳しさで変わる（やさしい1.25倍・むずかしい0.85倍。実周期は4〜6秒中心）。
 var GOLF_EASY_REMOVE_IDX = [
   [5, 5, 5, 6, 7, 6],
   [3, 4, 5, 3, 4, 3],
@@ -12126,7 +12192,7 @@ function golfCoursePar(ci) {
   return GOLF_COURSES[ci].holes.reduce(function (a, h) { return a + h.par; }, 0);
 }
 function golfCourseParOld(ci) { return GOLF_LEGACY_PARS[ci]; }
-// 改修前コースのベスト（難易度・天候・装備の全記録から最少）
+// 改修前コースのベスト（コースの厳しさ・天候・装備の全記録から最少）
 function golfPrevCourseBest(ci) {
   var prev = golfCourseStats(ci).prevCourse, best = null;
   if (!prev) return null;
@@ -12152,12 +12218,12 @@ function golfCourseStats(ci) { return S.stats.golf.courses[ci]; }
 function golfDiffStats(ci, diffKey) {
   return golfCourseStats(ci).byDiff[golfDiffDef(diffKey || S.golfDiff).key];
 }
-// 完走済みか（旧方式・どの難易度・装備でもよい）
+// 完走済みか（以前の数え方・どのコースの厳しさ・装備でもよい）
 function golfCourseCleared(ci) {
   var cs = golfCourseStats(ci);
   if (!cs) return false;
   if (cs.legacy.best !== null || cs.cpuCleared) return true;
-  // 解放・完走は旧ルール／バーあり／バーなし全部を合算して判定する
+  // 解放・完走は以前の蹴り方／真ん中狙い／安定全部を合算して判定する
   if (GOLF_DIFFS.some(function (d) {
     return golfBucketBestAny(cs.byDiff[d.key]) !== null ||
            golfBucketBestAny(cs.randomByDiff[d.key]) !== null ||
@@ -12199,7 +12265,7 @@ function golfUnlockHint(ci) {
   if (ci === 11) return '砂漠オアシス完走か、任意8コース完走で解放';
   return null;
 }
-// メダル: 金=パー以下、銀=+3以内、銅=完走（難易度・バーごとに分離、パーは共通）。
+// メダル: 金=パー以下、銀=+3以内、銅=完走（コースの厳しさ・バーごとに分離、パーは共通）。
 // barKey未指定はラウンド中ならそのラウンド、それ以外は選択中のバー側
 function golfMedal(ci, diffKey, barKey) {
   var bk = barKey !== undefined ? barKey
@@ -12343,9 +12409,9 @@ function golfRoundPar() {
   return golfCourseHoles().reduce(function (a, h) { return a + h.par; }, 0);
 }
 function golfRoundName() {
-  return S.golfRandom8 ? 'ランダム8ホール' : GOLF_COURSES[S.golfCourse].name;
+  return S.golfRandom8 ? '寄せ集め8ホール' : GOLF_COURSES[S.golfCourse].name;
 }
-// ランダム8ホール: 解放済みコースのホールだけからシードで選ぶ
+// 寄せ集め8ホール: 解放済みコースのホールだけからシードで選ぶ
 // （未解放コースを先に見せない）。解放済みが9ホール未満なら
 // シャッフルし直して継ぎ足す（重複あり。8ホール+延長1ホール分を返す）
 function golfRandomHoleRefs(seed) {
@@ -12424,9 +12490,9 @@ function golfBridgeSlopeAccel(lift) {
 }
 var GOLF_BRIDGE_FRICTION = 1.5;
 var GOLF_BRIDGE_DRAG = 0.08;
-/* 橋の運動学: 位相から lift・傾斜θ・角速度ω・角加速度α（平滑化済み）を
+/* 橋の運動学: タイミングから lift・傾斜θ・角速度ω・角加速度α（平滑化済み）を
    決定的に返す。周期は下りている55%→上がる13%→上がったまま18%→
-   下りる14%で、lift は smoothstep。α は位相境界で跳ぶので、時定数
+   下りる14%で、lift は smoothstep。α はタイミング境界で跳ぶので、時定数
    0.08秒の平滑化を橋の運動そのものへ掛けた値を解析的に求める
    （ボールの乗った時刻に依らず、ショット中も静止中も同じ値になる）。 */
 function golfBridgeKinematics(dyn, t, diffKey) {
@@ -12442,7 +12508,7 @@ function golfBridgeKinematics(dyn, t, diffKey) {
   var omega = (6 * x - 6 * x * x) * dxdt * GOLF_BRIDGE_ANGLE;
   var alpha = dxdt ? (6 - 12 * x) * dxdt * dxdt * GOLF_BRIDGE_ANGLE : 0;
   // α の区間ごとの直線（上がり: +A→-A、下り: -B→+B、その他0）を
-  // 1周期分回して平滑化の定常状態にしてから、今の位相まで進める
+  // 1周期分回して平滑化の定常状態にしてから、今のタイミングまで進める
   var riseA = 6 * GOLF_BRIDGE_ANGLE / Math.pow(0.13 * period, 2);
   var fallA = 6 * GOLF_BRIDGE_ANGLE / Math.pow(0.14 * period, 2);
   var segs = [
@@ -12826,7 +12892,7 @@ function golfTerrainAt(hole, u, v, tide, diffKey, dynT, opts) {
     if (u >= s.u1 && u <= s.u2 && v >= s.v1 && v <= s.v2) slope = { du: s.du, dv: s.dv };
   }
   if (u > hole.L) {
-    // ゴールエリア（平ら、奥行き8m）の幅は難易度で変わる。その横と奥は
+    // ゴールエリア（平ら、奥行き8m）の幅はコースの厳しさで変わる。その横と奥は
     // 下り傾斜のバンカーで、行き過ぎに代償を持たせる。奥14mを越えたらOB／海。
     var goalCand;
     if (u <= hole.L + 8 && Math.abs(v) <= golfAreaHalf(diffKey)) {
@@ -12844,7 +12910,7 @@ function golfTerrainAt(hole, u, v, tide, diffKey, dynT, opts) {
     return goalCand;
   }
   // 近道／迂回の分岐帯（最終ホール）: 帯の中は罰地形、細い近道と
-  // 広い迂回だけが通れる。近道の幅は難易度で変わる。帯の下の
+  // 広い迂回だけが通れる。近道の幅はコースの厳しさで変わる。帯の下の
   // 地形（段・フェアウェイ）は描画側で帯の形に切り取るので、
   // ここでは帯の判定がそのまま見た目になる
   if (hole.branch) {
@@ -13007,8 +13073,8 @@ function golfTerrainAt(hole, u, v, tide, diffKey, dynT, opts) {
   return { type: d <= hole.fairwayW / 2 ? 'fairway' : 'rough', slope: slope };
 }
 
-/* 動的オブジェクト: 周期運動のみ、決定的。位相はホール開始から連続運転し、
-   キック時点の時計（dynT0）をショットに固定する。同じ入力＋同じ位相で同じ判定。
+/* 動的オブジェクト: 周期運動のみ、決定的。タイミングはホール開始から連続運転し、
+   キック時点の時計（dynT0）をショットに固定する。同じ入力＋同じタイミングで同じ判定。
    当たり判定は見た目より少し小さい。安全に通れる窓は周期の40%以上。 */
 function golfDynState(dyn, t, diffKey) {
   var period = dyn.period ? dyn.period * golfDiffDef(diffKey || S.golfDiff).periodMul : 0;
@@ -14640,7 +14706,7 @@ function golfSolidCollide(st, hole, t) {
 }
 function golfDirWorld(dir) { return { x: Math.sin(dir), z: -Math.cos(dir) }; }
 function golfRightWorld(dir) { return { x: Math.cos(dir), z: Math.sin(dir) }; }
-// 風の効きは本編と同じ分解（軸方向1.15倍、横1.85倍）を照準方向に対して行う
+// 風の効きは連続キックと同じ分解（軸方向1.15倍、横1.85倍）を照準方向に対して行う
 function golfEffectiveWind(dir, wind) {
   var f = golfDirWorld(dir), r = golfRightWorld(dir);
   var along = (wind.wx * f.x + wind.wz * f.z) * WIND_MUL;
@@ -14648,7 +14714,7 @@ function golfEffectiveWind(dir, wind) {
   return { wx: f.x * along + r.x * lat, wz: f.z * along + r.z * lat };
 }
 // ゴルフの初速: 弱いフリックで10m前後、強いフリックで約50mキャリー。
-// 短いアプローチの落とし分けができるよう本編より下の範囲を広げる。
+// 短いアプローチの落とし分けができるよう連続キックより下の範囲を広げる。
 function golfV0(power01, contactY, curve01, env) {
   var eff = 1 - 0.02 * curve01 * curve01 - 0.05 * Math.abs(contactY + 0.15);
   return (6 + 26 * Math.pow(Math.max(0, Math.min(1, power01)), 1.1)) * eff * env.powerMul;
@@ -14659,12 +14725,12 @@ function golfMakeShot(hole, start, dir, input, contactY, opts) {
   var wxr = opts.weather || hole;   // 天候はホール確定値（optsで上書き可）
   var env = envOf(wxr);
   var equip = golfEquipDef(opts.equip || 'none');
-  // キックバーの品質（opts.quality）。旧ルールは null で従来どおり。
+  // 蹴り方の品質（opts.quality）。以前の蹴り方は null で従来どおり。
   // 威力は上限・初速は倍率・ブレは装備と乗算。カーブ上限は装備・ライの
   // 前に掛ける（後だとカーブシューズの+40%が中央でも潰れて装備が死ぬ）
   var bq = opts.quality || null;
   var blurMul = equip.blurMul * (bq ? bq.blurMul : 1);
-  // 横ブレの増減は装備とバー品質で変わる（狙いのずれ・威力損失・回転の乱れ）
+  // 横の手ぶれの増減は装備とバー品質で変わる（狙いのずれ・威力損失・回転の乱れ）
   var aimRad = Math.max(-(AIM_MAX + 0.014),
     Math.min(AIM_MAX + 0.014,
       (input.aim || 0) + (input.aimOffset || 0) * blurMul));
@@ -15000,7 +15066,7 @@ function golfStepShot(st, dtReal, stepHz) {
           st.waterfall = true;
         }
       }
-      // 蒸気の上昇気流（湯けむり）: 本噴出の位相で柱の中にいると持ち上がる
+      // 蒸気の上昇気流（湯けむり）: 本噴出のタイミングで柱の中にいると持ち上がる
       if (st.dyns.length) {
         for (var di = 0; di < st.dyns.length; di++) {
           var dynS = st.dyns[di];
@@ -15372,7 +15438,7 @@ function golfStepShot(st, dtReal, stepHz) {
       }
       st.groundH = terr2.h || 0;
       var roll2 = GOLF_ROLL[terr2.type] || GOLF_ROLL.fairway;
-      // アイテムの転がり補正（ふわり／ライナーは伸び、スパイクは
+      // 装備の転がり補正（ふわり／ライナーは伸び、スパイクは
       // 砂・泥・雪で減速半減・通常地面では少し落ちる）
       var rollDecel = roll2.decel *
         golfEquipRollDecelMul(st.equip, terr2.type);
@@ -15501,8 +15567,8 @@ function golfSimShot(holeIdx, start, dir, input, contactY, opts) {
           st.dynT0 + st.t).type
   };
 }
-// 帯の表示に使う品質。バーなしは固定、バーありは固定済みならその位置、
-// 未固定は真ん中で止めた場合（到達可能な帯）。旧ルールは品質なし
+// 帯の表示に使う品質。安定は固定、真ん中狙いは固定済みならその位置、
+// 未固定は真ん中で止めた場合（到達可能な帯）。以前の蹴り方は品質なし
 function golfBandQuality() {
   if (!S.golf || !S.barMode) return null;
   if (S.barMode === 'off') return golfBarQuality('off', null);
@@ -15688,7 +15754,7 @@ function golfGenWeatherRefs(refs, diffKey, seed, seedCourseIdx) {
   var rng = mulberry((seed >>> 0) ^
                      Math.imul((seedCourseIdx == null ? 8 : seedCourseIdx) + 1, 0x9E3779B1) ^
                      (diff === 'easy' ? 0x1111 : diff === 'hard' ? 0x3333 : 0x2222));
-  // 難易度で風の振れ幅を変える。嵐・台風は豪雨と暗い空を伴う
+  // コースの厳しさで風の振れ幅を変える。嵐・台風は豪雨と暗い空を伴う
   var stageWeights = diff === 'easy'
     ? [0.34, 0.44, 0.18, 0.03, 0.01, 0]
     : diff === 'hard'
@@ -15755,7 +15821,7 @@ function golfCpuPlan(opts) {
   var courseIdx = opts.course, holeIdx = opts.holeIdx;
   var hole = GOLF_COURSES[courseIdx].holes[holeIdx];
   var ball = opts.ball;
-  // キャラクターが正体。level 指定は旧検証用の互換として残す
+  // 選手が正体。level 指定は旧検証用の互換として残す
   var ch = opts.char ? golfCpuCharDef(opts.char) : null;
   var level = ch || golfCpuDef(opts.level);
   var windSpeed0 = golfWindSpeed(opts.weather);
@@ -15841,7 +15907,7 @@ function golfCpuPlan(opts) {
       { aim: 0, power: power, curve: curve }, contact,
       { course: courseIdx, diff: opts.diff, weather: perceived,
         equip: opts.equip, tide: opts.tide || 0, quality: opts.quality || null,
-        // 対応遅れのあるキャラは古い位相で計画する（実際の判定は現在の位相）
+        // 対応遅れのあるキャラは古いタイミングで計画する（実際の判定は現在のタイミング）
         dynT0: (opts.dynT0 || 0) - (ch && ch.dynLag ? ch.dynLag : 0),
         stepHz: 60, simDt: 1 / 20 });
     // 好むカーブからのずれに小さな代償（狙い所の選び方で差を作る）
@@ -15963,7 +16029,7 @@ function golfCpuPlan(opts) {
 }
 /* CPUのゴールエリア位置選び: 横位置は固定し、ポスト面からの距離候補を
    実物理シミュレーションで採点する。風はキャラの読みの割合で見積もり、
-   障害物・動的オブジェクトの位相も計画時と同じ条件で見る。
+   障害物・動的オブジェクトのタイミングも計画時と同じ条件で見る。
    最良の1打だけでなく、向き・強さが少しずれた時の入り方も採点に入れる
    （下がって角度が開くほど、ずれに強くなることが点に出る） */
 function golfCpuChooseConvDist(opts) {
@@ -16160,7 +16226,7 @@ function targetLayoutCode(seed) {
 /* 的あての配置抽選: 10本の弧（やさしい→山場）と地面／リング交互は
    固定し、各枠の中で距離・横位置・的の大きさ・リング高さ・風・天候を
    抽選する。蹴る前に全部見えていて、全員が同じ条件を蹴る。
-   ノックアウトの延長分も同じ流れの続きから15本目まで用意する。 */
+   勝ち残りの延長分も同じ流れの続きから15本目まで用意する。 */
 function targetLotteryDef(tpl, idx, rng) {
   var isRing = tpl.type === 'ring';
   var dist0 = Math.hypot(tpl.x, tpl.z), ang0 = Math.atan2(tpl.x, tpl.z);
@@ -16458,8 +16524,8 @@ function targetCpuPlan(opts) {
   };
 }
 // 検証用: CPU（または同じ技能の打ち手）で1ラウンド回す純粋シミュレーション。
-// opts.barMode: 'off'=品質0.85固定 / 'on'=針を抽選（opts.barSD、既定は
-// キャラ別SD・キャラなしは18。barSD:0で真ん中固定）/ 未指定=旧ルール。
+// opts.barMode: 'off'=品質0.85固定 / 'on'=目盛りを抽選（opts.barSD、既定は
+// キャラ別SD・キャラなしは18。barSD:0で真ん中固定）/ 未指定=以前の蹴り方。
 // 品質は計画に渡して再計画させる（弱さを知って強く振るのが到達検証）
 function golfSimCpuRound(opts) {
   var refs = opts.refs || GOLF_COURSES[opts.course].holes.map(function (hole, hi) {
@@ -16908,7 +16974,7 @@ function cpuWindowSync(nowMs) {
     'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) ' +
     'rotate(' + rot.toFixed(1) + 'deg) scale(1,' + scaleY.toFixed(3) + ')';
   cpuWindowCanvas.style.filter = filter;
-  // 絵: 地面・影・キャラクター・足元のボール（蹴ると飛ぶ）
+  // 絵: 地面・影・選手・足元のボール（蹴ると飛ぶ）
   var ctx = cpuWindowCanvas.getContext('2d');
   ctx.clearRect(0, 0, 96, 96);
   ctx.fillStyle = 'rgba(46,110,62,.85)';
@@ -17331,7 +17397,7 @@ function versusSyncVis(now) {
     var vis = versusEnsureVis(owner);
     var inExtra = (!S.golfExtra || !S.golfExtraPlayers ||
       S.golfExtraPlayers.indexOf(owner) >= 0) &&
-      // ノックアウト脱落者はフィールドに出さない（名前札も出ない）
+      // 勝ち残り脱落者はフィールドに出さない（名前札も出ない）
       !(golfPvp && golfIsKnockout() && S.golfPlayers[owner] &&
         S.golfPlayers[owner].life <= 0);
     var show = phaseOk && inExtra &&
@@ -17472,7 +17538,7 @@ function renderVersusSelect() {
       b.type = 'button';
       b.className = 'vsPlayerTab p' + oi +
         (oi === owner ? ' active' : '');
-      b.setAttribute('aria-label', (oi + 1) + 'Pのキャラクターを選ぶ');
+      b.setAttribute('aria-label', (oi + 1) + 'Pの選手を選ぶ');
       b.appendChild(document.createTextNode((oi + 1) + 'P'));
       var tabName = makeEl('span', 'vsPTabName',
         ctx.names[oi] || versusCharDef(ctx.sel[oi]).name);
@@ -17561,8 +17627,8 @@ function renderVersusSelect() {
   row.appendChild(grid);
   if (ctx.equips) {
     var eqHead = makeEl('div', 'segLabel',
-      (owner + 1) + 'Pのアイテム（1つ・同じアイテム可' +
-      (ctx.equipLocked ? '・開始済みのため変更不可' : '') + '）');
+      (owner + 1) + 'Pの装備（1つ）' +
+      (ctx.equipLocked ? '・変更できない' : ''));
     eqHead.style.marginTop = '12px';
     row.appendChild(eqHead);
     var eqList = makeEl('div', 'vsEquipList');
@@ -17577,7 +17643,10 @@ function renderVersusSelect() {
       eqIcon.innerHTML = golfEquipIconSvg(eq.key);
       b.appendChild(eqIcon);
       var nm = makeEl('span', 'veName', eq.label);
-      nm.appendChild(makeEl('small', null, eq.spec + '（' + eq.specNum + '）'));
+      nm.appendChild(makeEl('small', null, eq.spec));
+      attachLongPress(b, function () {
+        showDetail(eq.label, [['効果', eq.spec], ['数値', eq.specNum]]);
+      });
       b.appendChild(nm);
       if (ctx.equips[owner] === eq.key) {
         b.appendChild(makeEl('span', 'veCheck', '✓'));
@@ -17591,7 +17660,7 @@ function renderVersusSelect() {
     });
     row.appendChild(eqList);
     var eqSum = makeEl('div', 'vsEquipSummary',
-      '全員のアイテム：' + golfVersusEquipSummary(ctx.equips, ctx.count));
+      '全員の装備：' + golfVersusEquipSummary(ctx.equips, ctx.count));
     row.appendChild(eqSum);
   }
   // 下部固定フッター: 全員プレビュー（押すとそのプレイヤーへ）
@@ -17679,13 +17748,13 @@ function renderVersusCountRow(rowId, count, onPick, disabled) {
     row.appendChild(b);
   });
 }
-// 対人形式の選択（通常／ノックアウト）。的あて・ゴルフ共通で覚える
+// 対人形式の選択（通常／勝ち残り）。的あて・ゴルフ共通で覚える
 function renderVersusFormatRow(rowId, format, onPick, disabled) {
   var row = document.getElementById(rowId);
   if (!row) return;
   row.innerHTML = '';
   [{ key: 'normal', label: '通常' },
-   { key: 'knockout', label: 'ノックアウト' }].forEach(function (o) {
+   { key: 'knockout', label: '勝ち残り' }].forEach(function (o) {
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'segBtn' + (o.key === format ? ' active' : '');
@@ -17737,7 +17806,7 @@ function renderVersusPairBtn(btnId, chars, count) {
         : versusCharDef(pair[j]).name));
   }
   btn.setAttribute('aria-label',
-    'キャラクターを選ぶ（' + labels.join('・') + '）');
+    '選手を選ぶ（' + labels.join('・') + '）');
 }
 
 // 描画と判定を一致させるための切り取り。地形判定は「先に書いた
@@ -18098,7 +18167,7 @@ function buildGolfSeaBase(hole) {
     sea: seaMat
   };
   // 下地は真上視点の全域を覆う大きさにする。小さいと外側の
-  // 本編の緑地面が枠のように見え、海の判定なのに陸に見える
+  // 連続キックの緑地面が枠のように見え、海の判定なのに陸に見える
   golfPlane(hole, hole.L / 2, 0, 440, hole.L + 340, seaMat, 0.008);
   // land は先に書いたものが優先（地形判定と同じ順序）。描画は逆順に重ねる
   var drawShapes = golfLandDrawShapes(hole);
@@ -18133,7 +18202,7 @@ function buildGolfSeaBase(hole) {
     golfDynVis.push({ dyn: dyn, hole: hole, seaMesh: seaMesh,
                       foamMesh: foamMesh });
   });
-  // ゴールエリア（対岸）: 横はバンカー、平らな幅は難易度で変わる
+  // ゴールエリア（対岸）: 横はバンカー、平らな幅はコースの厳しさで変わる
   // 砂の範囲は判定どおり |v|<=24・奥14mまで（はみ出すと海判定の砂になる）
   golfPlane(hole, hole.L + 7, 0, 48, 14, sandMat, 0.024);
   golfPlane(hole, hole.L + 4, 0, golfAreaHalf() * 2, 8,
@@ -18532,7 +18601,7 @@ function buildGolfYamaBase(hole) {
     bigRoof.castShadow = true;
     golfGroup.add(bigRoof);
   }
-  // ゴールエリアの台（横と奥はバンカー、平らな幅は難易度で変わる）
+  // ゴールエリアの台（横と奥はバンカー、平らな幅はコースの厳しさで変わる）
   var goalH2 = golfGoalH(hole);
   var sandMat = new THREE.MeshStandardMaterial({ color: 0xe3d29b, roughness: 1 });
   if (goalH2 > 0.01) {
@@ -19380,7 +19449,7 @@ function buildGolfDynVis(hole) {
       golfGroup.add(shadow2);
       var vis = { dyn: dyn, hole: hole, sprite: spr, shadow: shadow2 };
       if (dyn.signal) {
-        // 信号: 路面電車の位相で色が変わる（青=遠い、黄=接近、赤=交差点内）
+        // 信号: 路面電車のタイミングで色が変わる（青=遠い、黄=接近、赤=交差点内）
         var sig = new THREE.Group();
         var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 4.4, 8),
           new THREE.MeshStandardMaterial({ color: 0x3a4248, roughness: 0.6 }));
@@ -19580,7 +19649,7 @@ function buildGolfDynVis(hole) {
       golfDynVis.push({ dyn: dyn, hole: hole, deck: deck, chains: chains,
                         towerTops: towerTops });
     } else if (dyn.type === 'windmill') {
-      // 風車: 塔＋回る羽根4枚。羽根の影で位相が読める
+      // 風車: 塔＋回る羽根4枚。羽根の影でタイミングが読める
       var wmBaseH = golfDynBaseH(hole, dyn, golfDynState(dyn, 0, S.golfDiff));
       var wmGroup = new THREE.Group();
       var tower = new THREE.Mesh(
@@ -20043,7 +20112,7 @@ function buildGolfHole(hole) {
       new THREE.MeshStandardMaterial({ color: 0xe3d29b, roughness: 1 }), 0.018);
     golfPlane(hole, hole.L + 4, 0, golfAreaHalf() * 2, 8, inGoalMat, 0.024);
   }
-  // ゴールエリアの枠と文字（平らな幅が難易度で変わることを見た目で示す）
+  // ゴールエリアの枠と文字（平らな幅がコースの厳しさで変わることを見た目で示す）
   var areaHalf = golfAreaHalf();
   var goalH = golfGoalH(hole);
   var tryMat = new THREE.MeshBasicMaterial({ color: 0xffd34d });
@@ -20473,7 +20542,7 @@ function buildGolfHole(hole) {
     }
   });
   buildGolfDynVis(hole);
-  // ポスト（間隔は難易度で変わる。バー高さ3mは共通）
+  // ポスト（間隔はコースの厳しさで変わる。バー高さ3mは共通）
   var white = new THREE.MeshStandardMaterial({ color: 0xf6f8f6, roughness: 0.35, metalness: 0.1 });
   var postHalf = golfPostHalf();
   [-postHalf, postHalf].forEach(function (pv) {
@@ -20718,8 +20787,8 @@ function golfParDiffText(diff) {
 }
 function golfRecordBucket(ci) {
   var cs = golfCourseStats(ci);
-  // 記録はバー条件×決め方で分離。スロットは出たアイテムで割らない。
-  // 「えらぶ」は従来どおりアイテム別／天候別に積む
+  // 記録はバー条件×決め方で分離。スロットは出た装備で割らない。
+  // 「えらぶ」は従来どおり装備別／天候別に積む
   var bucket;
   if (S.golfItemMethod === 'slot' || S.golfItemMethod === 'none') {
     if (!cs.methodRecords) cs.methodRecords = emptyGolfMethodRecords();
@@ -20729,7 +20798,7 @@ function golfRecordBucket(ci) {
       : S.golfWeatherMode === 'random' ? cs.randomByDiff[S.golfDiff]
       : cs.byDiff[S.golfDiff];
   }
-  // バーあり／なしは下層へ、旧ルールのラウンドは本体へ
+  // 真ん中狙い／なしは下層へ、以前の蹴り方のラウンドは本体へ
   return golfBarSub(bucket, S.barMode);
 }
 function golfIconsText() {
@@ -20745,7 +20814,7 @@ function golfTeeOrderFor(uptoHole) {
   var holes = Math.min(uptoHole == null ? S.golfHole : uptoHole,
     golfHoleCount());
   for (var h = 0; h < holes; h++) {
-    // ノックアウト脱落者はそのホールに参加していないので除いて判定する
+    // 勝ち残り脱落者はそのホールに参加していないので除いて判定する
     var participants = order.filter(function (o) {
       var pl = S.golfPlayers[o];
       return pl.elimHole == null || h + 1 <= pl.elimHole;
@@ -20880,7 +20949,7 @@ function golfCpuEquipFor(seed, equipKey) {
   return GOLF_EQUIPS[1 + Math.floor(rng() * 4)].key;
 }
 function startGolf() { openGolfSetup(0); }
-// 難易度・天候・装備・対戦相手はラウンド開始時に固定する
+// コースの厳しさ・天候・装備・対戦相手はラウンド開始時に固定する
 function startGolfCourse(ci, resume, diffKey, opts) {
   opts = opts || {};
   var random8 = !!opts.random8;
@@ -20904,7 +20973,7 @@ function startGolfCourse(ci, resume, diffKey, opts) {
   S.golfExtraRef = null;
   S.golfExtraWeather = null;
   // バー有無はラウンド開始時に固定し全員同一。途中保存は保存値優先で、
-  // 旧保存（barModeなし）は旧ルールのまま完走させる
+  // 旧保存（barModeなし）は以前の蹴り方のまま完走させる
   S.barMode = progress
     ? (progress.barMode === 'on' || progress.barMode === 'off'
         ? progress.barMode : null)
@@ -20953,8 +21022,8 @@ function startGolfCourse(ci, resume, diffKey, opts) {
     S.golfEquip = progress.equip;
     S.golfVersusEquips = versusSanitizeEquips(
       progress.players.map(function (pl) { return pl.equip; }));
-    // CPUのアイテムも開始時に決まったものを引き継ぐ（スロット含む）。
-    // 旧保存で未記録ならキャラ固定アイテム
+    // CPUの装備も開始時に決まったものを引き継ぐ（スロット含む）。
+    // 旧保存で未記録ならキャラ固定装備
     S.golfCpuEquip = progress.cpuEquip
       ? golfEquipDef(progress.cpuEquip).key
       : golfCpuCharDef(S.golfCpuChar).equip;
@@ -20990,7 +21059,7 @@ function startGolfCourse(ci, resume, diffKey, opts) {
     S.golfWeatherMode = opts.weatherMode || S.golfWeatherSel;
     S.golfSeed = opts.seed != null ? (opts.seed >>> 0)
       : (Math.random() * 4294967296) >>> 0;
-    // アイテムの決め方は試合全体で統一。CPUも人間と同じ方式・同じ候補
+    // 装備の決め方は試合全体で統一。CPUも人間と同じ方式・同じ候補
     S.golfItemMethod = golfItemMethodDef(
       opts.equipMethod || S.golfItemMethodSel).key;
     if (S.golfItemMethod === 'none') {
@@ -21018,7 +21087,7 @@ function startGolfCourse(ci, resume, diffKey, opts) {
       S.golfEquip = golfEquipDef(opts.equip || S.golfEquipSel).key;
       S.golfVersusEquips = versusSanitizeEquips(
         opts.versusEquips || S.golfVersusEquipSel);
-      // 「えらぶ」のCPUはキャラ固定アイテム（開始前に表示し、後出し不可）
+      // 「えらぶ」のCPUはキャラ固定装備（開始前に表示し、後出し不可）
       S.golfCpuEquip = opts.cpuEquip
         ? golfEquipDef(opts.cpuEquip).key
         : golfCpuCharDef(S.golfCpuChar).equip;
@@ -21065,7 +21134,7 @@ function startGolfCourse(ci, resume, diffKey, opts) {
     S.golfExtraWeather = null;
   }
   if (progress && progress.koFinished) {
-    // ノックアウトで残り1人になった結果表示中に離脱した場合は結果へ
+    // 勝ち残りで残り1人になった結果表示中に離脱した場合は結果へ
     S.golfPlayers = progress.players;
     S.golfHole = progress.hole;
     S.golfExtra = false;
@@ -21213,7 +21282,7 @@ function startGolfExtra() {
       pl.scores.forEach(function (sc) { t += sc || 0; });
       return t;
     });
-    // ノックアウトは生存中の同点1位だけが延長に参加する
+    // 勝ち残りは生存中の同点1位だけが延長に参加する
     var candidates = golfIsKnockout() ? golfKoAlive()
       : totals.map(function (t, i) { return i; });
     var bestTot = Math.min.apply(null,
@@ -21291,7 +21360,7 @@ function golfWeatherCategory(weather) {
   if (night >= 3) return 'night';
   return 'fine';
 }
-// アイテムのアイコン: 絵文字ではなく描画形状。24×24・線幅2・
+// 装備のアイコン: 絵文字ではなく描画形状。24×24・線幅2・
 // 小さくてもシルエットで判別できる形。選択・スロット・HUD・結果で共通
 function golfEquipIconSvg(key) {
   var shoe = function (color) {
@@ -21447,16 +21516,23 @@ function cpuDetailRows(ch) {
   var tr = S.stats.target.cpuChars[ch.key] || { w: 0, l: 0, d: 0 };
   var curveTxt = ch.curveBias > 0.12 ? '右カーブ' :
     ch.curveBias < -0.12 ? '左カーブ' : '直線';
+  var aimTxt = ch.dirDeg <= 1.6 ? 'まっすぐ狙う'
+    : ch.dirDeg <= 2.6 ? 'だいたい狙いどおり' : '狙いは荒い';
+  var windTxt = ch.windRead >= 0.85 ? '風をよく読む'
+    : ch.windRead >= 0.6 ? '風を少し読む' : '風はあまり読まない';
+  var dots = function (v) {
+    var n = Math.max(1, Math.min(5, Math.round(v * 5)));
+    return '●'.repeat(n) + '○'.repeat(5 - n);
+  };
   return [
     ['強さ', '●'.repeat(cpuStrengthDots(ch).n) + '（5段階）'],
-    ['方向誤差', '±' + ch.dirDeg.toFixed(1) + '°'],
-    ['強さ誤差', '±' + Math.round(ch.powerErr * 1000) / 10 + '%'],
-    ['風読み', Math.round(ch.windRead * 100) + '%'],
-    ['球筋', curveTxt + '（量 ' + Math.abs(ch.curveBias).toFixed(2) + '）'],
-    ['飛距離', Math.round(bars.power * 100) + '%'],
-    ['カーブ量', Math.round(bars.curve * 100) + '%'],
-    ['ゴルフ「えらぶ」のアイテム', eq.label + '（' + eq.specNum + '）'],
-    ['的あて', 'アイテムなし'],
+    ['狙い', aimTxt],
+    ['風読み', windTxt],
+    ['球筋', curveTxt],
+    ['飛距離', dots(bars.power)],
+    ['カーブ量', dots(bars.curve)],
+    ['ゴルフ「えらぶ」の装備', eq.label],
+    ['的あて', '装備なし'],
     ['ゴルフ記録', gr.w + '勝' + gr.l + '敗' + gr.d + '分'],
     ['的あて記録', tr.w + '勝' + tr.l + '敗' + tr.d + '分']
   ];
@@ -21510,7 +21586,7 @@ function renderCpuCharGrid(gridId, selectedKey, onPick) {
     grid.appendChild(card);
   });
 }
-// コースカードのベストは現在選択中のバー側×決め方の記録（旧ルールと混ぜない）
+// コースカードの最少は現在選択中のバー側×決め方の記録（以前の蹴り方と混ぜない）
 function golfCourseBestAny(ci) {
   var cs = golfCourseStats(ci), best = null;
   var consider = function (b) {
@@ -21554,7 +21630,7 @@ function golfCourseCard(name, parTxt, best, locked, onClick, hint) {
   row.appendChild(par);
   var bst = document.createElement('span');
   bst.className = 'cBest';
-  bst.textContent = 'ベスト ' + (best === null ? '―' : best + '打');
+  bst.textContent = '最少 ' + (best === null ? '―' : best + '打');
   row.appendChild(bst);
   card.appendChild(row);
   if (hint) {
@@ -21568,8 +21644,8 @@ function golfCourseCard(name, parTxt, best, locked, onClick, hint) {
   });
   return card;
 }
-/* アイテム抽選（スロット）: ラグビーのHポストの間で全員分を同時に回し、
-   背番号ジャージで参加者を示す。候補は「アイテムなし」を除く7種から
+/* 装備抽選（スロット）: ラグビーのHポストの間で全員分を同時に回し、
+   背番号ジャージで参加者を示す。候補は「装備なし」を除く7種から
    各自2つ（同一人物内は重複なし・他人との重複は可）。止める操作は
    入れず約1.4秒で同時に止め、同時に開示してから各自1つ選ぶ。
    カジノ風の当たり表示・レア色は付けない */
@@ -21579,8 +21655,8 @@ function golfSlotDrawCandidates() {
   var b = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
   return [a, b];
 }
-// CPUも同じ2候補から1つ選ぶ。キャラの固定アイテムがあればそれを、
-// なければ狙い所と風（固定天候で分かる場合）で選ぶ
+// CPUも同じ2候補から1つ選ぶ。キャラの固定装備があればそれを、
+// なければ狙い所と風（予報どおりで分かる場合）で選ぶ
 function golfCpuSlotPick(charKey, cands, weather) {
   var ch = golfCpuCharDef(charKey);
   if (cands.indexOf(ch.equip) >= 0) return ch.equip;
@@ -21632,6 +21708,18 @@ function golfSlotParticipants(mode, count, cpuCharKey) {
             color: GOLF_JERSEY_COLORS[0], numColor: '#1a1200' }];
 }
 var golfSlotCtx = null;
+/* キックオフの風切り音。候補の中身では音を変えない */
+function golfSlotWindSound() {
+  if (!S.sound || !audio()) return;
+  var t = AC.currentTime;
+  sfxNoise(t, 1.7)
+    .connect(sfxFilter('bandpass', 700, 1.1, 2400, t, 0.9))
+    .connect(sfxEnv(t, 0.05, 0.35, 1.25))
+    .connect(sfxOut());
+}
+/* キックオフ: 助走→キック→空中で装備が入れ替わり→全員同時着地・開示。
+   装備は演出前に決まっており、演出は見せ方だけ。止める操作は入れない。
+   選択は全員が決まるまで他人には伏せ、全員決定後に一斉に開く */
 function openGolfSlot(participants, weather, onDone, onCancel) {
   hidePanels();
   resultPanel.style.display = 'none';
@@ -21641,7 +21729,7 @@ function openGolfSlot(participants, weather, onDone, onCancel) {
     participants: participants,
     cands: participants.map(function () { return golfSlotDrawCandidates(); }),
     picked: participants.map(function () { return null; }),
-    stopped: false, timer: null, stopTimer: null,
+    stopped: false, timers: [],
     onDone: onDone, onCancel: onCancel, weather: weather || null,
     candBtns: [], stateEls: []
   };
@@ -21658,7 +21746,7 @@ function openGolfSlot(participants, weather, onDone, onCancel) {
     var slotNameEl = makeEl('span', 'slotName', p.name);
     slotNameEl.title = p.name + '（背番号' + p.jersey + '）';
     who.appendChild(slotNameEl);
-    var state = makeEl('span', 'slotState', '抽選中…');
+    var state = makeEl('span', 'slotState', '');
     who.appendChild(state);
     ctx.stateEls.push(state);
     row.appendChild(who);
@@ -21668,9 +21756,10 @@ function openGolfSlot(participants, weather, onDone, onCancel) {
       (function (candIdx) {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'slotCand spinning';
+        b.className = 'slotCand';
         b.disabled = true;
-        b.setAttribute('aria-label', p.name + 'の候補' + (candIdx + 1));
+        b.innerHTML = '<span class="scName">？</span>';
+        b.setAttribute('aria-label', p.name + 'の装備' + (candIdx + 1));
         b.addEventListener('click', function () {
           this.blur(); audio();
           if (!ctx.stopped || p.cpu) return;
@@ -21684,50 +21773,95 @@ function openGolfSlot(participants, weather, onDone, onCancel) {
     row.appendChild(candsEl);
     rowsEl.appendChild(row);
   });
-  document.getElementById('golfSlotSub').innerHTML =
-    'ポストの間で全員分を同時に回します。<br>' +
-    '止まったら、2つの候補から1つ選んでください。';
+  document.getElementById('golfSlotSub').textContent =
+    '全員分を同時に決めます。';
   var startBtn = document.getElementById('btnGolfSlotStart');
   startBtn.disabled = true;
-  startBtn.textContent = 'このアイテムで始める';
+  startBtn.textContent = 'これで始める';
   var panel = document.getElementById('golfSlotPanel');
+  panel.classList.toggle('many', participants.length > 2);
+  panel.classList.remove('ko-anim', 'settling', 'landed');
   panel.style.display = 'block';
   panel.scrollTop = 0;
   var reduced = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var spinKeys = GOLF_EQUIPS.slice(1).map(function (eq) { return eq.key; });
-  var tick = 0;
-  var spinOnce = function () {
-    tick++;
-    ctx.candBtns.forEach(function (btns) {
-      btns.forEach(function (b) {
-        var key = spinKeys[Math.floor(Math.random() * spinKeys.length)];
-        b.innerHTML = golfEquipIconHtml(key) +
-          '<span class="scName">？</span><small>抽選中</small>';
-      });
-    });
-    if (tick % 3 === 0) uiTapSound();
-  };
   if (reduced) {
-    stopGolfSlot(ctx);
+    stopGolfSlot(ctx, true);
     return;
   }
-  spinOnce();
-  ctx.timer = setInterval(spinOnce, 80);
-  ctx.stopTimer = setTimeout(function () { stopGolfSlot(ctx); }, 1400);
+  void panel.offsetWidth;
+  panel.classList.add('ko-anim');
+  var spinKeys = GOLF_EQUIPS.slice(1).map(function (eq) { return eq.key; });
+  var later = function (ms, fn) {
+    ctx.timers.push(setTimeout(function () {
+      if (golfSlotCtx === ctx && !ctx.stopped) fn();
+    }, ms));
+  };
+  var swapIcons = function (final) {
+    ctx.candBtns.forEach(function (btns, pi) {
+      var keys;
+      if (final) {
+        keys = ctx.cands[pi];
+      } else {
+        var pool = spinKeys.slice();
+        var a = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+        var b = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+        keys = [a, b];
+      }
+      btns.forEach(function (btn, candIdx) {
+        btn.classList.add('spinning');
+        btn.innerHTML = golfEquipIconHtml(keys[candIdx]) +
+          '<span class="scName">？</span>';
+      });
+    });
+  };
+  // 助走の足音（加速）→キック→空中
+  later(0, function () { stepSound(false, 0); });
+  later(130, function () { stepSound(false, 1); });
+  later(240, function () { stepSound(true, 2); });
+  later(350, function () {
+    kickSound(0.75, 1, { mode: 'golf' });
+    golfSlotWindSound();
+    swapIcons(false);
+  });
+  var t = 350;
+  var swapLoop = function () {
+    var interval = t < 1550 ? 60
+      : t < 1700 ? 95 : t < 1830 ? 135 : 185;
+    t += interval;
+    if (t >= 1950) return;
+    later(t, function () { swapIcons(false); });
+    swapLoop();
+  };
+  swapLoop();
+  later(1550, function () { panel.classList.add('settling'); });
+  // 最後の絵は本物の装備へ収束させ、開示の少し前に止める
+  later(1950, function () { swapIcons(true); });
+  later(2150, function () { stopGolfSlot(ctx, false); });
 }
-function stopGolfSlot(ctx) {
+function stopGolfSlot(ctx, silent) {
   if (golfSlotCtx !== ctx || ctx.stopped) return;
   ctx.stopped = true;
-  if (ctx.timer) { clearInterval(ctx.timer); ctx.timer = null; }
-  if (ctx.stopTimer) { clearTimeout(ctx.stopTimer); ctx.stopTimer = null; }
+  ctx.timers.forEach(function (id) { clearTimeout(id); });
+  ctx.timers = [];
+  var panel = document.getElementById('golfSlotPanel');
+  panel.classList.remove('settling');
+  if (!silent) {
+    panel.classList.add('landed');
+    bounceSound(0.6, 10, 'grass');
+    ctx.timers.push(setTimeout(function () {
+      panel.classList.remove('landed', 'ko-anim');
+    }, 450));
+  } else {
+    panel.classList.remove('ko-anim');
+  }
   ctx.participants.forEach(function (p, pi) {
     ctx.candBtns[pi].forEach(function (b, candIdx) {
       var eq = golfEquipDef(ctx.cands[pi][candIdx]);
       b.classList.remove('spinning');
       b.disabled = !!p.cpu;
       b.setAttribute('aria-label',
-        p.name + 'の候補: ' + eq.label + '（' + eq.spec + '）');
+        p.name + 'の装備: ' + eq.label + '（' + eq.spec + '）');
       b.innerHTML = golfEquipIconHtml(eq.key) +
         '<span class="scName"></span><small></small>';
       b.querySelector('.scName').textContent = eq.label;
@@ -21737,35 +21871,43 @@ function stopGolfSlot(ctx) {
       ctx.picked[pi] = golfCpuSlotPick(p.charKey, ctx.cands[pi], ctx.weather);
     }
   });
-  document.getElementById('golfSlotSub').innerHTML =
-    '候補が出ました。各自1つ選んでください。<br>' +
-    '同じアイテムが複数人に出ても、そのまま使えます。';
+  document.getElementById('golfSlotSub').textContent =
+    '2つから1つ選んでください。他の人と同じでも大丈夫です。' +
+    '始めるまでは選び直せます。';
   renderGolfSlotPicks(ctx);
 }
 function renderGolfSlotPicks(ctx) {
-  var allPicked = true;
+  var allPicked = ctx.picked.every(function (k) { return !!k; });
   ctx.participants.forEach(function (p, pi) {
     var picked = ctx.picked[pi];
-    if (!picked) allPicked = false;
-    ctx.stateEls[pi].textContent = !ctx.stopped ? '抽選中…'
-      : picked ? golfEquipDef(picked).label
+    // 他人の選択は全員が決まるまで伏せる。自分の行だけ確認できる
+    var showPick = allPicked || !p.cpu;
+    ctx.stateEls[pi].textContent = !ctx.stopped ? ''
+      : picked && allPicked ? golfEquipDef(picked).label
+      : picked ? '決めた'
       : '1つ選んでください';
     ctx.candBtns[pi].forEach(function (b, candIdx) {
       var isPicked = picked && ctx.cands[pi][candIdx] === picked;
-      b.classList.toggle('picked', !!isPicked);
-      b.classList.toggle('notPicked', !!picked && !isPicked);
+      b.classList.toggle('picked', !!(isPicked && showPick));
+      b.classList.toggle('notPicked', !!(picked && !isPicked && showPick));
     });
   });
+  if (ctx.stopped && allPicked) {
+    document.getElementById('golfSlotSub').textContent =
+      '全員決まりました。';
+  }
   document.getElementById('btnGolfSlotStart').disabled = !allPicked;
 }
 function closeGolfSlot() {
   var ctx = golfSlotCtx;
   if (ctx) {
-    if (ctx.timer) clearInterval(ctx.timer);
-    if (ctx.stopTimer) clearTimeout(ctx.stopTimer);
+    ctx.timers.forEach(function (id) { clearTimeout(id); });
+    ctx.timers = [];
   }
   golfSlotCtx = null;
-  document.getElementById('golfSlotPanel').style.display = 'none';
+  var panel = document.getElementById('golfSlotPanel');
+  panel.classList.remove('ko-anim', 'settling', 'landed', 'many');
+  panel.style.display = 'none';
   return ctx;
 }
 document.getElementById('btnGolfSlotStart').addEventListener('click',
@@ -21785,7 +21927,7 @@ document.getElementById('btnGolfSlotBack').addEventListener('click',
     if (ctx && ctx.onCancel) ctx.onCancel();
   });
 // スロット方式の新規ラウンドは抽選を挟んでから開始する。
-// 同じ風・同じ天候の再戦は opts.slotDraw なしでアイテムを引き継ぐ
+// 同じ風・同じ天候の再戦は opts.slotDraw なしで装備を引き継ぐ
 function golfStartRound(ci, diffKey, opts, onCancel) {
   opts = opts || {};
   var method = golfItemMethodDef(opts.equipMethod || S.golfItemMethodSel).key;
@@ -21808,7 +21950,7 @@ function golfStartRound(ci, diffKey, opts, onCancel) {
 function openGolfCoursePanel() {
   hidePanels();
   resultPanel.style.display = 'none';
-  // まずゲームモード、次にコース。ランダム8ホールはコースの1つ
+  // まずゲームモード、次にコース。寄せ集め8ホールはコースの1つ
   golfSegRow('golfModeRow',
     [{ key: 'solo', label: 'ひとり' }, { key: 'cpu', label: 'CPUと対戦' },
      { key: 'pvp', label: '友だちと対戦（2〜4人）' }],
@@ -21821,7 +21963,7 @@ function openGolfCoursePanel() {
     S.golfModeSel === 'cpu' ? '' : 'none';
   if (S.golfModeSel === 'cpu') golfRenderCpuCharGrid();
   document.getElementById('golfCourseBestNote').textContent =
-    'ベストは' + barLabel(S.barSel.golf) + '・アイテム「' +
+    '最少は' + barLabel(S.barSel.golf) + '・装備「' +
     golfItemMethodDef(S.golfItemMethodSel).label + '」の記録';
   var list = document.getElementById('golfCourseList');
   list.innerHTML = '';
@@ -21831,7 +21973,7 @@ function openGolfCoursePanel() {
       !golfCourseUnlocked(ci), function () { openGolfSetup(ci); },
       golfUnlockHint(ci)));
   });
-  list.appendChild(golfCourseCard('ランダム8ホール', '8ホール',
+  list.appendChild(golfCourseCard('寄せ集め8ホール', '8ホール',
     golfRandom8BestBucket(S.barSel.golf).best, false, function () {
       openGolfSetup(0, null, { random8: true });
     }));
@@ -21839,8 +21981,8 @@ function openGolfCoursePanel() {
   panel.style.display = 'block';
   panel.scrollTop = 0;
 }
-// 確認シート: 難易度（名前のみ・前回値を記憶）・天候・装備を見て始める。
-// 予報は固定天候のときだけ出す。ランダム天候は開始前に天候も風速も見せず、
+// 確認シート: コースの厳しさ（名前のみ・前回値を記憶）・天候・装備を見て始める。
+// 予報は予報どおりのときだけ出す。天候まかせは開始前に天候も風速も見せず、
 // 各ホールに着いて初めて分かる（ホール内の表示で天候と風速が出る）。
 function golfSetupWeather(setup) {
   if (S.golfWeatherSel === 'random') return null;
@@ -21887,7 +22029,7 @@ function golfSetupStartFresh() {
   var setup = S.golfSetup;
   if (!setup) return;
   // 設定画面で選び済みならそのまま開始。未選択なら開始前に選択シート。
-  // アイテム選択は「えらぶ」のときだけシートに出す
+  // 装備選択は「えらぶ」のときだけシートに出す
   if (S.golfModeSel === 'pvp' && !setup.charsPicked) {
     openVersusSelect(golfSetupBackToPanel, golfSetupStartFreshNow,
       null, S.versusChars.slice(), versusSanitizeCount(S.versusCount),
@@ -21922,8 +22064,8 @@ function golfSetupResumeNow() {
 function golfSetupStartFreshNow() {
   var setup = S.golfSetup;
   if (!setup) return;
-  // ランダム天候は「始める」を押した瞬間に抽選する。開始画面では決まって
-  // いないので、見て引き直すこともできない。ランダム8ホールだけはホール
+  // 天候まかせは「始める」を押した瞬間に抽選する。開始画面では決まって
+  // いないので、見て引き直すこともできない。寄せ集め8ホールだけはホール
   // 構成とパーがシードで決まるため、開始画面を開いた時の抽選を使う
   // （天候はどちらも開始前には見えない）。
   var seed = (S.golfWeatherSel === 'random' && !setup.random8)
@@ -21949,7 +22091,7 @@ function renderGolfSetup() {
       }, 0)
     : golfCoursePar(ci);
   document.getElementById('golfSetupTitle').textContent =
-    setup.random8 ? 'ランダム8ホール' : GOLF_COURSES[ci].name;
+    setup.random8 ? '寄せ集め8ホール' : GOLF_COURSES[ci].name;
   var setupProgress = setup.random8 ? S.stats.golf.random8.progress
     : golfCourseStats(ci).progress2;
   // 設定画面の表示は選択モードのみで決める。途中保存は別枠の案内に分離し、
@@ -21963,18 +22105,7 @@ function renderGolfSetup() {
       renderGolfSetup();
     });
   document.getElementById('golfSetupSpec').textContent =
-    (S.golfModeSel === 'cpu' ? 'CPUと対戦'
-      : S.golfModeSel === 'pvp' ? '友だちと対戦' : 'ひとり') +
-    '・パー' + setupPar +
-    (S.golfModeSel === 'cpu'
-      ? '・' + golfCpuCharDef(S.golfCpuSel).name
-      : S.golfModeSel === 'pvp'
-        ? '・' + versusSanitizeCount(S.versusCount) + '人' +
-          (versusSanitizeFormat(S.versusFormat) === 'knockout'
-            ? '・ノックアウト' : '')
-        : '') +
-    '・' + barLabel(S.barSel.golf) +
-    '・アイテム「' + golfItemMethodDef(S.golfItemMethodSel).label + '」';
+    'パー' + setupPar;
   var progressWrap = document.getElementById('golfProgressWrap');
   if (setupProgress) {
     var progModeLabel = setupProgress.mode === 'cpu'
@@ -21982,13 +22113,13 @@ function renderGolfSetup() {
       : setupProgress.mode === 'pvp'
         ? '友だちと対戦' + setupProgress.players.length + '人' +
           (versusSanitizeFormat(setupProgress.format) === 'knockout'
-            ? '・ノックアウト' : '')
+            ? '・勝ち残り' : '')
         : 'ひとり';
     var progHoles = setup.random8 ? 8 : 6;
     document.getElementById('golfProgressText').textContent =
       progModeLabel + 'の続きがあります（H' + (setupProgress.hole + 1) +
       '/' + progHoles + '・' +
-      (setupProgress.barMode ? barLabel(setupProgress.barMode) : '旧ルール') +
+      (setupProgress.barMode ? barLabel(setupProgress.barMode) : '以前の蹴り方') +
       '）';
     document.getElementById('btnGolfProgressResume').textContent =
       progModeLabel + 'の続きから';
@@ -22024,7 +22155,7 @@ function renderGolfSetup() {
     renderGolfSetup();
   });
   golfSegRow('golfWeatherRow',
-    [{ key: 'random', label: 'ランダム天候' }, { key: 'fixed', label: '固定天候' }],
+    [{ key: 'random', label: '天候まかせ' }, { key: 'fixed', label: '予報どおり' }],
     S.golfWeatherSel, function (key) {
       S.golfWeatherSel = key;
       saveSelections();
@@ -22033,7 +22164,7 @@ function renderGolfSetup() {
     });
   var forecast = document.getElementById('golfForecast');
   forecast.innerHTML = '';
-  // ランダム天候では予報欄ごと出さない（固定天候のときだけ予報を見せる）
+  // 天候まかせでは予報欄ごと出さない（予報どおりのときだけ予報を見せる）
   var showForecast = S.golfWeatherSel !== 'random' && !!setup.weather;
   document.getElementById('golfForecastLabel').style.display =
     showForecast ? '' : 'none';
@@ -22076,7 +22207,7 @@ function renderGolfSetup() {
     row.appendChild(wind);
     forecast.appendChild(row);
   });
-  // アイテムの決め方: 試合全体で統一し、方式を混ぜない
+  // 装備の決め方: 試合全体で統一し、方式を混ぜない
   var methodRow = document.getElementById('golfMethodRow');
   methodRow.innerHTML = '';
   GOLF_ITEM_METHODS.forEach(function (m) {
@@ -22084,7 +22215,7 @@ function renderGolfSetup() {
     b.type = 'button';
     b.className = 'methodBtn' +
       (m.key === S.golfItemMethodSel ? ' active' : '');
-    b.setAttribute('aria-label', 'アイテムの決め方: ' + m.label);
+    b.setAttribute('aria-label', '装備の決め方: ' + m.label);
     b.innerHTML = '<span class="mIcon">' + golfMethodIconSvg(m.key) +
       '</span><span class="mName"></span><small></small>';
     b.querySelector('.mName').textContent = m.label;
@@ -22101,19 +22232,19 @@ function renderGolfSetup() {
   var cpuChar = golfCpuCharDef(S.golfCpuSel);
   document.getElementById('golfMethodNote').innerHTML =
     method === 'none'
-      ? '全員アイテムなしで蹴ります。パーは方式によらず同じです。'
+      ? '全員そのまま蹴る。'
       : method === 'slot'
-      ? '始めるを押すと、ポストの間で<b>全員分を同時に</b>回します。' +
-        '各自2つの候補から1つ選びます（アイテムなしは出ません・重複可）。' +
-        (S.golfModeSel === 'cpu'
-          ? 'CPUも同じ2候補から1つ選びます。' : '')
+      ? (S.golfModeSel === 'solo'
+          ? '始めるを押すと、2つ出ます。1つ選んでください' +
+            '（装備なしは出ません）。'
+          : '始めるを押すと、全員に2つずつ出ます。1つ選んでください' +
+            '（装備なしは出ません）。相手も同じです。')
       : S.golfModeSel === 'cpu'
-      ? 'あなたのアイテムを選んでください。CPU（' + cpuChar.name +
-        '）は<b>' + golfEquipDef(cpuChar.equip).label +
-        '</b>で固定です（開始前に表示・後出しなし）。'
+      ? 'あなたの装備を選んでください。相手の' + cpuChar.name +
+        'は<b>' + golfEquipDef(cpuChar.equip).label + '</b>で蹴る。'
       : S.golfModeSel === 'pvp'
-      ? '各自1つ選んでください。同じアイテムでもかまいません。'
-      : 'アイテムを1つ選んでください。長押しで数値が出ます。';
+      ? '各自1つ選んでください。同じ装備でもかまいません。'
+      : '装備を1つ選んでください。長押しで詳しく見る。';
   var list = document.getElementById('golfEquipList');
   var vsList = document.getElementById('golfVersusEquipList');
   var vsSummary = document.getElementById('golfVersusEquipSummary');
@@ -22124,8 +22255,8 @@ function renderGolfSetup() {
   document.getElementById('golfEquipLabel').style.display =
     showChoose ? '' : 'none';
   document.getElementById('golfEquipLabel').textContent = isPvpSetup
-    ? 'アイテム（各人1つ・同じアイテム可・開始時に全員固定）'
-    : 'アイテム（1つ）';
+    ? '装備（各人1つ）'
+    : '装備（1つ）';
   list.style.display = showChoose && !isPvpSetup ? '' : 'none';
   vsList.style.display = showChoose && isPvpSetup ? '' : 'none';
   vsSummary.style.display = showChoose && isPvpSetup ? 'block' : 'none';
@@ -22139,7 +22270,7 @@ function renderGolfSetup() {
         b.type = 'button';
         b.className = 'vsEquipRow';
         b.setAttribute('aria-label',
-          (owner + 1) + 'Pのアイテムを選ぶ（現在 ' + eq.label + '）');
+          (owner + 1) + 'Pの装備を選ぶ（現在 ' + eq.label + '）');
         b.appendChild(makeEl('span', 'veWho', (owner + 1) + 'P'));
         var icon = makeEl('span', 'eqIcon');
         icon.innerHTML = golfEquipIconSvg(eq.key);
@@ -22159,7 +22290,7 @@ function renderGolfSetup() {
         vsList.appendChild(b);
       })(voi);
     }
-    vsSummary.textContent = '全員のアイテム：' +
+    vsSummary.textContent = '全員の装備：' +
       golfVersusEquipSummary(shownEquips, vsCount2);
   } else if (showChoose) {
     GOLF_EQUIPS.forEach(function (eq) {
@@ -22186,7 +22317,7 @@ function renderGolfSetup() {
   // 主ボタンは常に選択モードでの新規開始。続きは別枠のボタンから
   setup.progress = !!setupProgress;
   document.getElementById('btnGolfSetupStart').textContent =
-    S.golfItemMethodSel === 'slot' ? 'アイテムを抽選して始める'
+    S.golfItemMethodSel === 'slot' ? 'キックオフして始める'
     : S.golfModeSel === 'cpu' ? 'CPUと対戦を始める'
     : S.golfModeSel === 'pvp' ? '友だちと対戦を始める'
     : 'ひとりで始める';
@@ -22205,7 +22336,7 @@ function renderGolfSetup() {
   if (S.golfModeSel === 'cpu' && last && last.char === S.golfCpuSel &&
       (setup.random8 || last.course === ci)) {
     subBtn('同じ風でもう一度', function () {
-      // 同じ条件の再戦なので決め方・アイテムも引き継ぐ（引き直さない）
+      // 同じ条件の再戦なので決め方・装備も引き継ぐ（引き直さない）
       startGolfCourse(ci, false, last.diff, {
         random8: !!setup.random8, mode: 'cpu', cpuChar: last.char,
         weatherMode: last.weatherMode, seed: last.seed,
@@ -22260,12 +22391,8 @@ function golfBeginTurnHold() {
   document.getElementById('golfTurnTitle').textContent =
     versusPlayerFullLabel(S.golfTurn) + 'の番';
   document.getElementById('golfTurnDetail').textContent =
-    'アイテム ' + golfEquipDef(golfEquipForTurn(S.golfTurn)).label +
-    '（' + golfItemMethodDef(S.golfItemMethod).label + '）' +
-    '・' + (S.barMode ? barLabel(S.barMode) : '旧ルール') + '\n' +
     (S.golfExtra ? '延長' : 'H' + (S.golfHole + 1) + '/' + holes.length) +
-    '・パー' + hole.par + '・ポストまで ' + Math.round(golfRemaining()) + 'm・' +
-    golfWeatherLabel(golfCurrentWeather()) + '\n' +
+    '・ポストまで ' + Math.round(golfRemaining()) + 'm\n' +
     (tot.length === 2
       ? versusPlayerFullLabel(0) + '（白） 合計' + tot[0] +
         '打・' + versusPlayerFullLabel(1) + '（橙） 合計' + tot[1] + '打'
@@ -22325,9 +22452,6 @@ function golfBeginAim(cam, snap) {
   if (cam === 'top') {
     elHint.style.display = '';
     elHint.textContent = golfDirHintText();
-  } else if (S.barMode === 'on') {
-    elHint.style.display = '';
-    elHint.textContent = '指を置くと針が動く';
   } else {
     elHint.style.display = 'none';
   }
@@ -22363,7 +22487,7 @@ function golfBeginCpuTurn(snap) {
     scoreDiff = totCpu - totYou;
   }
   var cpuRef = golfCurrentRef();
-  // 針を先に抽選して品質を計画に渡す（バーなしはCPUも同じ弱さ、旧ルールはなし）
+  // 目盛りを先に抽選して品質を計画に渡す（安定はCPUも同じ弱さ、以前の蹴り方はなし）
   var cpuBarX = S.barMode === 'on'
     ? golfCpuBarX(S.golfSeed, S.golfShotIndex, S.golfCpuChar) : null;
   var cpuQuality = golfBarQuality(S.barMode, cpuBarX);
@@ -22468,7 +22592,7 @@ function golfFinishCpuTrace() {
 /* ゴールエリアの位置選び（本物のコンバージョンのように横位置のまま前後へ）。
    静止位置がゴールエリアの時だけ、1ホール1人1回。横は固定し、
    ポスト面から5.5〜16.0mを0.5m刻みで動かせる。元の位置のまま確定もできる。
-   打った本人が選んでから次の番を決める（対人・ノックアウト・延長も同じ） */
+   打った本人が選んでから次の番を決める（対人・勝ち残り・延長も同じ） */
 var GOLF_CONV_MIN = 5.5, GOLF_CONV_MAX = 16;
 function golfConvDistText(d) {
   var t = Math.round(d * 10) / 10;
@@ -22653,7 +22777,7 @@ function golfDirHintText() {
   var deg = Math.round(diff * 180 / Math.PI);
   var dirTxt = deg === 0 ? 'ポスト方向'
     : 'ポストから' + (deg > 0 ? '右' : '左') + Math.abs(deg) + '°';
-  return '◀ ドラッグで向き ▶　' + dirTxt +
+  return '◀ 左右になぞって向きを変える ▶　' + dirTxt +
     (golfForwardBlocked() ? '　正面は崖・壁。向きを振って回り込める' : '');
 }
 function golfSyncCamButton() {
@@ -22696,7 +22820,7 @@ function golfKick(input, trace, releaseStamp) {
   var isCpu = S.phase === 'cpuTrace' ||
     (S.golfMode === 'cpu' && S.golfTurn === 1 && S.phase === 'aim');
   if (!isCpu && (S.phase !== 'aim' || S.golfCam !== 'behind')) return;
-  // バーありは固定位置で品質が決まる。針が未開始（リセット直後など）は
+  // 真ん中狙いは固定位置で品質が決まる。目盛りが未開始（リセット直後など）は
   // 蹴らずに置き直しを促す。CPUは計画時の抽選位置を使う
   var kickQuality = null;
   if (S.barMode === 'on') {
@@ -22706,8 +22830,7 @@ function golfKick(input, trace, releaseStamp) {
       kickQuality = golfBarQuality('on', cpuX);
     } else {
       if (!S.barState || S.barState.phase === 'ready') {
-        elHint.style.display = '';
-        elHint.textContent = '指を置くと針が動く';
+        elHint.style.display = 'none';
         traceCurrent = null; traceFadeUntil = 0; flickDirty = true;
         barResetForAim();
         return;
@@ -23709,7 +23832,7 @@ function golfDynPushContact(hole, dyn, t, ball, ballY) {
 
 // 駆動オブジェクトの移動範囲: 1周期分の判定箱をサンプリングし、
 // 箱ごとに掃引範囲（その箱が周期中に占める範囲の和）へまとめる。
-// ここへ置いたボールは、どの位相でもその箱に触れない。
+// ここへ置いたボールは、どのタイミングでもその箱に触れない。
 function golfDynSweptBoxes(hole, dyns) {
   var swept = [], steams = [];
   dyns.forEach(function (dyn) {
@@ -23968,7 +24091,7 @@ function golfUpdateDynPush() {
       cpuReplan = true;
     } else if (S.phase === 'aim') {
       // 画面は切り替えない。真上／後方のまま、新しい位置から構え直す。
-      // 指が触れていたら針とフリックだけ安全に止める
+      // 指が触れていたら目盛りとフリックだけ安全に止める
       flick = null;
       golfDrag = null;
       traceCurrent = null;
@@ -24245,7 +24368,7 @@ function golfHoleEnd() {
     : S.golfPlayers[0].cut;
   if (ko && ko.alive.length <= 1) {
     // 残り1人で終了。残りのホールは回らない
-    golfResult('ノックアウト', 'ok', detail, '結果', function () {
+    golfResult('勝ち残り', 'ok', detail, '結果', function () {
       golfCourseEnd();
     }, null, body);
     return;
@@ -24268,7 +24391,7 @@ function golfCourseEnd() {
   var par = golfRoundPar();
   var ci = S.golfCourse;
   var roundBar = S.barMode;
-  var roundBarLabel = roundBar ? barLabel(roundBar) : '旧ルール';
+  var roundBarLabel = roundBar ? barLabel(roundBar) : '以前の蹴り方';
   var roundMethod = S.golfItemMethod;
   var roundMethodLabel = golfItemMethodDef(roundMethod).label;
   var diffKey = S.golfDiff;
@@ -24276,7 +24399,7 @@ function golfCourseEnd() {
   S.golfFinished = true;
   S.golfStage = 'holeEnd';
   if (S.golfMode === 'pvp') {
-    // ノックアウト: 残り1人で終了、または全ホール終了時は生存者の
+    // 勝ち残り: 残り1人で終了、または全ホール終了時は生存者の
     // 合計打数で決め、同点1位は延長1ホール。記録は通常対人と分離し、
     // コースベスト・メダル・解放条件は更新しない
     if (golfIsKnockout()) {
@@ -24307,7 +24430,7 @@ function golfCourseEnd() {
       }), true, kAlive.length > 1);
       var kDetail = golfRoundName() + '（' + diffLabel + '）・' +
         roundBarLabel + '・対人' +
-        kCount + '人・ノックアウト\n' +
+        kCount + '人・勝ち残り\n' +
         kPlayers.map(function (pl, i) {
           return kRanks[i] + '位 ' + versusPlayerFullLabel(i) + ' ' +
             (pl.life > 0 ? versusLifeText(pl.life)
@@ -24315,13 +24438,13 @@ function golfCourseEnd() {
             ' 合計' + kTot[i] + '打';
         }).join('\n');
       var kMeta = [
-        { k: 'アイテム（' + roundMethodLabel + '）', wide: true,
+        { k: '装備（' + roundMethodLabel + '）', wide: true,
           v: golfVersusEquipSummary(kPlayers.map(function (pl, i) {
             return pl.equip || golfEquipForTurn(i);
           }), kCount) },
         { k: '天候', v: S.golfWeatherMode === 'random'
-            ? 'ランダム ' + golfIconsText() : '固定' },
-        { k: 'キックバー', v: roundBarLabel }
+            ? '天候まかせ ' + golfIconsText() : '予報どおり' },
+        { k: '蹴り方', v: roundBarLabel }
       ];
       var kOpts = { ko: true,
         maxRow: kExtraPlayed ? -1 : kPlayed - 1,
@@ -24383,7 +24506,7 @@ function golfCourseEnd() {
       golfResult(kDraw ? '引き分け'
           : versusPlayerLabel(kWinners[0]) + 'の勝ち',
         kDraw ? 'mid' : 'ok', kDetail,
-        roundMethod === 'slot' ? '抽選してもう一度' : 'もう一度', function () {
+        roundMethod === 'slot' ? 'キックオフしてもう一度' : 'もう一度', function () {
           golfStartRound(ci, diffKey,
             { mode: 'pvp', format: 'knockout', weatherMode: kWMode,
               equip: kEquip, equipMethod: roundMethod, slotDraw: true,
@@ -24391,7 +24514,7 @@ function golfCourseEnd() {
               versusCount: kCount, versusEquips: kEquips, barMode: roundBar },
             function () { resultPanel.style.display = 'flex'; });
         }, [
-          { label: 'キャラを変えてもう一度', fn: function () {
+          { label: '選手を変えてもう一度', fn: function () {
               openVersusSelect(function () {
                 resultPanel.style.display = 'flex';
               }, function () {
@@ -24430,13 +24553,13 @@ function golfCourseEnd() {
         return versusPlayerFullLabel(i);
       }).join('・');
     var pMeta = [
-      { k: 'アイテム（' + roundMethodLabel + '）', wide: true,
+      { k: '装備（' + roundMethodLabel + '）', wide: true,
         v: golfVersusEquipSummary(pPlayers.map(function (pl, i) {
           return pl.equip || golfEquipForTurn(i);
         }), pCount) },
       { k: '天候', v: S.golfWeatherMode === 'random'
-          ? 'ランダム ' + golfIconsText() : '固定' },
-      { k: 'キックバー', v: roundBarLabel }
+          ? '天候まかせ ' + golfIconsText() : '予報どおり' },
+      { k: '蹴り方', v: roundBarLabel }
     ];
     var pBody = pCount > 2
       ? golfScoreBodyMulti(holes, holes.length, pPlayers,
@@ -24491,7 +24614,7 @@ function golfCourseEnd() {
             return versusPlayerLabel(i);
           }).join('・') + 'の勝ち',
       pDraw ? 'mid' : 'ok', pDetail,
-      roundMethod === 'slot' ? '抽選してもう一度' : 'もう一度', function () {
+      roundMethod === 'slot' ? 'キックオフしてもう一度' : 'もう一度', function () {
         golfStartRound(ci, diffKey,
           { mode: 'pvp', weatherMode: pWMode, equip: pEquip,
             equipMethod: roundMethod, slotDraw: true,
@@ -24499,7 +24622,7 @@ function golfCourseEnd() {
             versusCount: pCount, versusEquips: pEquips, barMode: roundBar },
           function () { resultPanel.style.display = 'flex'; });
       }, [
-        { label: 'キャラを変えてもう一度', fn: function () {
+        { label: '選手を変えてもう一度', fn: function () {
             openVersusSelect(function () {
               resultPanel.style.display = 'flex';
             }, function () {
@@ -24531,18 +24654,18 @@ function golfCourseEnd() {
       roundBarLabel + '・' + golfCpuCharDef(S.golfCpuChar).name;
     var cpuBody = function (rec) {
       var meta = [
-        { k: 'アイテム あなた（' + roundMethodLabel + '）', icon: S.golfEquip, v: golfEquipDef(S.golfEquip).label },
-        { k: 'アイテム CPU', icon: S.golfCpuEquip, v: golfEquipDef(S.golfCpuEquip).label },
-        { k: 'キックバー', v: roundBarLabel }
+        { k: '装備 あなた（' + roundMethodLabel + '）', icon: S.golfEquip, v: golfEquipDef(S.golfEquip).label },
+        { k: '装備 ' + golfCpuCharDef(S.golfCpuChar).name, icon: S.golfCpuEquip, v: golfEquipDef(S.golfCpuEquip).label },
+        { k: '蹴り方', v: roundBarLabel }
       ];
       if (S.golfWeatherMode === 'random') {
-        meta.push({ k: '天候', v: 'ランダム ' + golfIconsText(), wide: true });
+        meta.push({ k: '天候', v: '天候まかせ ' + golfIconsText(), wide: true });
       } else {
-        meta.push({ k: '天候', v: '固定', wide: true });
+        meta.push({ k: '天候', v: '予報どおり', wide: true });
       }
       if (rec && S.golfRandom8) {
         var r8bestNow = golfRandom8BestBucket(S.barMode).best;
-        meta.push({ k: '通算 ランダム8ホール',
+        meta.push({ k: '通算 寄せ集め8ホール',
           v: rec.w + '勝' + rec.l + '敗' + rec.d + '分' +
             '・最少（' + roundBarLabel + '）' +
             (r8bestNow === null ? '―' : r8bestNow + '打'),
@@ -24610,7 +24733,7 @@ function golfCourseEnd() {
     var cpuEquipNow = S.golfCpuEquip, cpuRandom8 = S.golfRandom8;
     golfResult(win > 0 ? '勝ち' : win < 0 ? '負け' : '引き分け',
       win > 0 ? 'ok' : win < 0 ? 'ng' : 'mid', detail,
-      roundMethod === 'slot' ? '抽選してもう一度' : 'もう一度', function () {
+      roundMethod === 'slot' ? 'キックオフしてもう一度' : 'もう一度', function () {
         golfStartRound(ci, diffKey,
           { mode: mode, cpuChar: charKey, weatherMode: wMode, equip: equip,
             equipMethod: roundMethod, slotDraw: true,
@@ -24653,20 +24776,20 @@ function golfCourseEnd() {
   golfClearProgress();
   saveData();
   var recordLabel = (S.golfRandom8
-    ? 'ランダム8ホール ベスト（アイテム「' + roundMethodLabel + '」）'
-    : roundMethod === 'slot' ? 'スロットベスト'
-    : roundMethod === 'none' ? 'アイテムなしベスト'
+    ? '寄せ集め8ホール最少（装備「' + roundMethodLabel + '」）'
+    : roundMethod === 'slot' ? 'スロット最少'
+    : roundMethod === 'none' ? '装備なし最少'
     : S.golfEquip !== 'none'
-    ? 'アイテムベスト（' + golfEquipDef(S.golfEquip).label + '）'
-    : S.golfWeatherMode === 'random' ? 'ランダム天候ベスト' : '固定天候ベスト') +
+    ? '装備最少（' + golfEquipDef(S.golfEquip).label + '）'
+    : S.golfWeatherMode === 'random' ? '天候まかせ最少' : '予報どおり最少') +
     '（' + roundBarLabel + '）';
   var detail2 = golfRoundName() + '（' + diffLabel + '）・' + roundBarLabel;
   var meta2 = [
     { k: recordLabel,
       v: (S.golfRandom8 ? r8solo.best : bucket.best) + '打' +
         (newRecord ? '（更新）' : ''), wide: true },
-    { k: 'アイテム（' + roundMethodLabel + '）', icon: S.golfEquip, v: golfEquipDef(S.golfEquip).label },
-    { k: 'キックバー', v: roundBarLabel }
+    { k: '装備（' + roundMethodLabel + '）', icon: S.golfEquip, v: golfEquipDef(S.golfEquip).label },
+    { k: '蹴り方', v: roundBarLabel }
   ];
   if (!S.golfRandom8) {
     meta2.splice(1, 0, { k: 'ホールインワン', v: bucket.holeInOne + '回' });
@@ -24676,9 +24799,9 @@ function golfCourseEnd() {
     meta2.push({ k: 'メダル（' + diffLabel + '）', v: golfMedal(ci, diffKey) });
   }
   if (S.golfWeatherMode === 'random') {
-    meta2.push({ k: '天候', v: 'ランダム ' + golfIconsText(), wide: true });
+    meta2.push({ k: '天候', v: '天候まかせ ' + golfIconsText(), wide: true });
   } else {
-    meta2.push({ k: '天候', v: '固定' });
+    meta2.push({ k: '天候', v: '予報どおり' });
   }
   var body2 = golfScoreBody(holes, holes.length,
     S.golfPlayers[0].scores, null, null, meta2);
@@ -24703,7 +24826,7 @@ function golfCourseEnd() {
       }, extras, body2);
   } else {
     golfResult('完走', diff <= 0 ? 'ok' : 'mid', detail2,
-      roundMethod === 'slot' ? '抽選してもう一度' : 'もう一度', function () {
+      roundMethod === 'slot' ? 'キックオフしてもう一度' : 'もう一度', function () {
         golfStartRound(ci, diffKey,
           { mode: 'solo', weatherMode: wMode2, equip: equip2,
             equipMethod: roundMethod, slotDraw: true,
@@ -24716,7 +24839,7 @@ function golfRecordCpuResult(win) {
   if (S.golfRecorded) return;
   S.golfRecorded = true;
   if (S.golfRandom8) {
-    // ランダム8ホールの記録は通常コースと分離する
+    // 寄せ集め8ホールの記録は通常コースと分離する
     var r8 = S.stats.golf.random8;
     if (win > 0) r8.w++;
     else if (win < 0) r8.l++;
@@ -25166,7 +25289,7 @@ function updateBurst(dt) {
 }
 
 /* ================= 音（Web Audio合成） =================
-   方針: 外部サンプルなし。すべての音を「ノイズ（接触・擦れ）＋
+   方目盛り: 外部サンプルなし。すべての音を「ノイズ（接触・擦れ）＋
    非調和な共鳴部分音＋包絡」で素材ごとに合成する。単音の電子ビープは
    使わない（唯一の例外は作中の審判ホイッスルで、実物同様に
    ノイズ＋うなりで作る）。強さ・芯・地面素材で音量／明るさ／長さが
@@ -25731,7 +25854,7 @@ function analyzeFlick(ptsRaw) {
   }
   var start = pts[0], end = pts[n - 1];
   var overallDir = dirOf(start, end);
-  var latScale = S.settings.lateralScale || 1;             // フリック横感度（設定）
+  var latScale = S.settings.lateralScale || 1;             // 左右のはらいの効き（設定）
   // 全体の横変位の角度（始点→終点）。狙いにだけ使う
   var chordAngle = Math.max(-1.2, Math.min(1.2,
     Math.atan2(end.x - start.x, Math.max(1, -(end.y - start.y)))));
@@ -25805,7 +25928,7 @@ function analyzeFlick(ptsRaw) {
                   Math.max(0.016, (pts[n - 1].t - pts[relIdx].t) / 1000);
   var overRatio = Math.max(0, (speed - FLICK_MAX_SPEED) / FLICK_MAX_SPEED);
   var blurMul = 1 + Math.min(1, overRatio * 2.2);          // 上限超過分はブレだけ増える
-  // ブレ感度（設定）: 判定に使うブレ量そのものに掛ける。診断表示も同じ値を使う
+  // 手ぶれの効き（設定）: 判定に使うブレ量そのものに掛ける。診断表示も同じ値を使う
   var blurScale = S.settings.blurScale;
   var effRms = rms * blurScale;
   var excess = 0, aimOffset = 0, powerLoss = 0, spinScale = 1;
@@ -26077,7 +26200,7 @@ function statsSummaryText() {
     if (best === null) {
       var prevBest = golfPrevCourseBest(ci);
       if (prevBest !== null) {
-        return course.name + ' ' + prevBest + '打（旧コース）';
+        return course.name + ' ' + prevBest + '打（以前のコース）';
       }
       var legacy = golfCourseStats(ci).legacy.best;
       return course.name + ' ' + (legacy === null ? '―' : legacy + '打');
@@ -26091,7 +26214,7 @@ function statsSummaryText() {
   return '自己ベスト ' + S.best + '本／的あて ' + S.stats.target.best +
     '点' + tcpuTxt + '／チャージ ' + S.stats.charge.bestScore +
     '点／ゴルフ ' + golfBest +
-    '／ランダム8 ' + r8s.w + '勝' + r8s.l + '敗' + r8s.d + '分';
+    '／寄せ集め8 ' + r8s.w + '勝' + r8s.l + '敗' + r8s.d + '分';
 }
 function targetLabel(def) {
   var dist = Math.round(Math.hypot(def.x, S.teeZ));
@@ -26339,7 +26462,7 @@ function refreshHUD() {
     var hole = golfHole();
     var holes = golfCourseHoles();
     var curRef = golfCurrentRef();
-    elStreak.textContent = (S.golfRandom8 ? 'ランダム8'
+    elStreak.textContent = (S.golfRandom8 ? '寄せ集め8'
         : GOLF_COURSES[S.golfCourse].short) +
       '（' + golfDiffDef(S.golfDiff).label + '） ' +
       (S.golfExtra ? '延長' : 'H' + (S.golfHole + 1) + '/' + holes.length) +
@@ -26387,7 +26510,7 @@ function refreshHUD() {
       }
     } else {
       elHudSub.textContent = (S.golfStrokes + (aiming ? 1 : 0)) + '打目' +
-        (S.barMode ? '・' + barLabel(S.barMode) : '・旧ルール');
+        (S.barMode ? '・' + barLabel(S.barMode) : '・以前の蹴り方');
       var doneDiff = 0;
       (S.golfPlayers ? S.golfPlayers[0].scores : S.golfScores)
         .forEach(function (sc, i) {
@@ -26395,11 +26518,11 @@ function refreshHUD() {
         });
       if (S.golfRandom8) {
         var r8best = golfRandom8BestBucket(S.barMode).best;
-        elBest.textContent = 'ベスト ' + (r8best === null ? '―' : r8best + '打') +
+        elBest.textContent = '最少 ' + (r8best === null ? '―' : r8best + '打') +
           '／合計 ' + golfParDiffText(doneDiff);
       } else {
         var hb = golfRecordBucket(S.golfCourse).holeBest[S.golfHole];
-        elBest.textContent = 'ホールベスト ' + (hb === null ? '―' : hb + '打') +
+        elBest.textContent = 'ホール最少 ' + (hb === null ? '―' : hb + '打') +
           '／合計 ' + golfParDiffText(doneDiff);
       }
     }
@@ -26435,15 +26558,15 @@ function refreshHUD() {
       S.chargeStreak + '本' +
       (S.chargeStreak > 0 && S.chargeStreak % 3 === 0 ? '・次は点が2倍' : '');
     elBest.textContent = S.barMode
-      ? barLabel(S.barMode) + ' ベスト ' +
+      ? barLabel(S.barMode) + '最高 ' +
         S.stats.bar.charge[S.barMode].best + '点'
-      : 'ベストスコア ' + S.stats.charge.bestScore + '点';
+      : '最高スコア ' + S.stats.charge.bestScore + '点';
     elPlace.textContent = chargeLabel();
   } else if (S.target) {
     if (S.targetMode !== 'solo' && S.targetPlayers) {
       elStreak.textContent = S.targetMode === 'cpu'
         ? '的あて CPU対戦'
-        : '的あて 対人' + (targetIsKnockout() ? '・ノックアウト' : '');
+        : '的あて 対人' + (targetIsKnockout() ? '・勝ち残り' : '');
       elHudSub.textContent = (S.targetMode === 'pvp'
           ? versusPlayerFullLabel(S.targetTurn)
           : targetPlayerName(S.targetTurn)) + '（' +
@@ -26480,13 +26603,13 @@ function refreshHUD() {
       elStreak.textContent = '的あて 合計 ' + S.targetScore + '点';
       elHudSub.textContent = (S.targetIdx + 1) + '/10本目';
       elBest.textContent = S.barMode
-        ? barLabel(S.barMode) + ' ベスト ' +
+        ? barLabel(S.barMode) + '最高 ' +
           S.stats.bar.target[S.barMode].best + '点'
         : '自己ベスト ' + S.stats.target.best + '点';
     }
     elPlace.textContent = targetLabel(S.targetDef);
   } else if (S.practice) {
-    // 練習中は本編の連続表示を隠す
+    // 練習中は連続キックの連続表示を隠す
     elStreak.textContent = '練習';
     elHudSub.textContent = S.barMode ? barLabel(S.barMode) : '';
     elBest.textContent = '';
@@ -26499,12 +26622,12 @@ function refreshHUD() {
   }
   var bestEls = document.querySelectorAll('.homeBest');
   for (var bi = 0; bi < bestEls.length; bi++) bestEls[bi].textContent = S.best;
-  // ホームの入口: 本編が大きく1つ。途中状態があればそれが「続きから」になり、
+  // ホームの入口: 連続キックが大きく1つ。途中状態があればそれが「続きから」になり、
   // 新規開始は小さいボタンに下がる
   var resumable = S.mainActive && S.streak > 0;
   $('btnContinue').style.display = resumable ? 'block' : 'none';
-  $('btnContinueLabel').textContent = '本編 続きから ' + S.streak + '本';
-  $('btnStartLabel').textContent = resumable ? '最初から' : '本編';
+  $('btnContinueLabel').textContent = '連続キック 続きから ' + S.streak + '本';
+  $('btnStartLabel').textContent = resumable ? '最初から' : '連続キック';
   $('btnStart').classList.toggle('fresh', resumable);
   $('practiceBar').style.display = (S.practice && S.phase === 'aim') ? 'flex' : 'none';
   elTeeDist.textContent = S.target
@@ -26513,8 +26636,8 @@ function refreshHUD() {
   var teeLocked = S.charge && S.chargePhase === 'runup';   // 助走開始後はティーを動かせない
   $('btnFwd').disabled = S.phase !== 'aim' || teeLocked || S.teeZ <= teeMin() + 0.01;
   $('btnBack').disabled = S.phase !== 'aim' || teeLocked || S.teeZ >= teeMax() - 0.01;
-  // バーは1本だけ: バーありは稼働バー（キックバー）のみで旧助走バーは
-  // 出さない。バーなしのチャージ・練習だけ制限時間／助走バーを出す
+  // バーは1本だけ: 真ん中狙いは目盛り（蹴り方）のみで旧助走バーは
+  // 出さない。安定のチャージ・練習だけ守備が迫る／助走バーを出す
   $('hudTimer').style.display =
     ((S.charge || S.practice) && S.barMode !== 'on') &&
     S.phase === 'aim' ? 'block' : 'none';
@@ -26522,7 +26645,7 @@ function refreshHUD() {
     !!((S.charge || S.practice) && S.barMode !== 'on'));
   document.body.classList.toggle('barOn', S.barMode === 'on');
   var pt = $('btnPracticeBarToggle');
-  if (pt) pt.textContent = S.barSel.practice === 'on' ? 'バーあり' : 'バーなし';
+  if (pt) pt.textContent = S.barSel.practice === 'on' ? '真ん中狙い' : '安定';
   barRender(performance.now());
   updateTargetGuide();
 }
@@ -26537,7 +26660,7 @@ function teeMin() {
 function teeMax() { return S.charge ? S.place.z + 6 : Math.min(45, S.place.z + 16); }
 
 
-/* キックバーの実行時状態。チャージ・練習は助走と連動するので針は
+/* 蹴り方の実行時状態。チャージ・練習は助走と連動するので目盛りは
    ±40から始まり、踏み込み直後（1.335秒）に真ん中へ戻る。的あては
    助走がないので端±100から。開始側は本数で左右反転する。
    固定位置は閾値到達時刻ではなく、指の動き出し時刻へ遡って決める */
@@ -26599,7 +26722,7 @@ function barGuideSound(x) {
   var freq = 320 + (1 - Math.abs(x) / 100) * 520;
   sfxTone('sine', freq, freq, t, 0.05, sfxOut(), 0.018, 0.004);
 }
-// 表示メーターは q_eff そのもの。助走不足の早い中央通過では針が真ん中でも
+// 表示メーターは q_eff そのもの。助走不足の早い中央通過では目盛りが真ん中でも
 // メーターは伸びず、踏み込みを過ぎて待つと縮むのが見える
 function barDisplayQ(st, x, nowMs) {
   if (S.target || S.golf) return barQualityAt(x);
@@ -26621,6 +26744,7 @@ function barRender(nowMs) {
     (S.phase === 'aim' || S.phase === 'cpuTrace');
   el.style.display = show ? 'block' : 'none';
   if (!show) { cancel.style.display = 'none'; return; }
+  elHint.style.display = 'none';
   var st = S.barState;
   var x = st.phase === 'locked' ? st.lockedX
     : st.phase === 'moving' ? barPositionAt(st, nowMs).x : st.x;
@@ -26632,7 +26756,7 @@ function barRender(nowMs) {
   el.classList.toggle('locked', st.phase === 'locked');
   $('kickBarState').textContent =
     st.phase === 'ready' ? '指を置く'
-    : st.phase === 'moving' ? '針が真ん中のとき上にはらう'
+    : st.phase === 'moving' ? ''
     : Math.abs(x) <= BAR_CLEAN_X ? '真ん中！'
     : Math.abs(x) <= BAR_SEMI_X ? '中央寄り'
     : (x > 0 ? '右寄り' : '左寄り');
@@ -26655,8 +26779,7 @@ function barStart(stamp) {
   if (S.charge) startRunup(st.startStamp);
   if (S.practice) startPracticeRunup(st.startStamp);
   if (S.golf && S.golfMode === 'pvp') versusSetPose(S.golfTurn, 'run', 0);
-  elHint.style.display = '';
-  elHint.textContent = '針が真ん中のとき上にはらって止める。離すとキック';
+  elHint.style.display = 'none';
   barRender(st.startStamp);
   refreshHUD();
   return true;
@@ -26687,8 +26810,7 @@ function barLock(stamp, pointerId, detectedStamp) {
   }
   if (S.golf) refreshBand(0, 0);   // 帯も固定位置の品質で引き直す
   if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
-  elHint.style.display = '';
-  elHint.textContent = '離すとキック';
+  elHint.style.display = 'none';
   barRender(st.detectedAt);
   refreshHUD();
   return true;
@@ -26731,18 +26853,16 @@ function barUpdate(nowMs) {
     }
     if (pos.elapsed >= 3.2 || pos.reversals >= 3) {
       if (S.golf) {
-        // ゴルフに期限はない。3.2秒で針をリセットして狙い直し（自動キックなし）
+        // ゴルフに期限はない。3.2秒で目盛りをリセットして狙い直し（自動キックなし）
         barResetForAim();
-        elHint.style.display = '';
-        elHint.textContent = '指を置き直すと針が動く';
+        elHint.style.display = 'none';
         return;
       }
       var fingerPlaced = typeof flick !== 'undefined' && !!flick;
       if ((S.practice || (S.target && S.targetMode === 'solo')) &&
           !fingerPlaced) {
         barResetForAim();
-        elHint.style.display = '';
-        elHint.textContent = '指を置くと針が動く';
+        elHint.style.display = 'none';
         return;
       }
       if ((S.practice || (S.target && S.targetMode === 'solo')) &&
@@ -26774,11 +26894,10 @@ function barCancel() {
   S.practiceSwingAt = 0;
   flick = null;
   barResetForAim();
-  elHint.style.display = '';
-  elHint.textContent = '指を置くと針が動く';
+  elHint.style.display = 'none';
   refreshHUD();
 }
-// スワイプせず指を離したら針は止めず未開始へ戻す。固定は同じ接地の
+// スワイプせず指を離したら目盛りは止めず未開始へ戻す。固定は同じ接地の
 // スワイプ開始時だけ。チャージの助走・期限は進んだまま（再設置で蹴る）
 function barReleaseReset() {
   if (S.golf && S.golfMode === 'pvp') versusSetPose(S.golfTurn, 'stand', 0);
@@ -26786,15 +26905,13 @@ function barReleaseReset() {
   S.swipeStartStamp = 0;
   S.practiceSwingAt = 0;
   barResetForAim();
-  elHint.style.display = '';
-  elHint.textContent = S.charge && S.chargePhase === 'runup'
-    ? '指を置いてそのままスワイプ' : '指を置くと針が動く';
+  elHint.style.display = 'none';
   refreshHUD();
 }
-/* 旧助走／制限時間バー（バーなしのチャージ・練習のみ）。残り時間バーが
+/* 旧助走／守備が迫るバー（安定のチャージ・練習のみ）。残り時間バーが
    縮み、右端が踏み込みマーカーに届いたら踏み込み */
 function updateRunupGauge(nowMs) {
-  // バーありは稼働バーに統一。旧助走／制限時間バーは出さない
+  // 真ん中狙いは目盛りに統一。旧助走／守備が迫るバーは出さない
   if (S.barMode === 'on' || (!S.charge && !S.practice)) { $('hudTimer').style.display = 'none'; return; }
   // チャージは離指期限（2.10秒）までを1本で見せ、踏み込み位置に印を置く。
   // 練習は期限がないので踏み込み前後だけ
@@ -26807,7 +26924,7 @@ function updateRunupGauge(nowMs) {
   $('timerTrack').style.background =
     'linear-gradient(90deg, rgba(255,107,87,.5) 0 ' + markPct +
     '%, rgba(255,255,255,.18) ' + markPct + '% 100%)';
-  $('timerCap').textContent = S.charge ? '制限時間' : '助走';
+  $('timerCap').textContent = S.charge ? '守備が迫る' : '助走';
   $('plantLabel').textContent = '踏み込み';
   var running = S.charge ? S.chargePhase === 'runup'
                          : S.practiceRunupPhase === 'runup';
@@ -26826,7 +26943,7 @@ function updateRunupGauge(nowMs) {
     $('timerNum').textContent = S.swipeStartStamp
       ? '離すまで ' + remain.toFixed(2) + '秒'
       : elapsed < swipeDeadline
-        ? 'スワイプ開始まで ' +
+        ? 'はらい始めるまで ' +
           (swipeDeadline - elapsed).toFixed(2) + '秒'
         : '時間切れ';
   } else {
@@ -26872,13 +26989,13 @@ function startPracticeRunup(stamp) {
   S.runupShown = -1;
   S.runupStep = -1;
   elHint.style.display = '';
-  elHint.textContent = 'フリックで蹴る';
+  elHint.textContent = '上へはらって蹴る';
   updateRunupGauge(S.practiceRunupStart);
   refreshHUD();
   return true;
 }
 function resetPracticeRunup() {
-  // 針がまだ動いている間は固定表示のまま（位置は変えられない）
+  // 目盛りがまだ動いている間は固定表示のまま（位置は変えられない）
   setPadLocked(!!(S.barMode === 'on' && S.barState &&
     S.barState.phase !== 'ready'));
   S.practiceRunupPhase = 'ready';
@@ -26906,9 +27023,9 @@ function updateRunupVis(nowMs, dt) {
       S.practiceRunupPhase === 'runup' && !flick &&
       runupElapsedAt(nowMs) > RUNUP_DUR + 1.1) {
     resetPracticeRunup();
-    elHint.textContent = S.barMode === 'on' && S.barState &&
-      S.barState.phase === 'locked'
-      ? '離すとキック' : '指を置いて助走・フリックで蹴る';
+    elHint.style.display = S.barMode === 'on' ? 'none' : '';
+    elHint.textContent = S.barMode === 'on'
+      ? '' : '指を置いて助走・上へはらって蹴る';
   }
   var elapsed = runupElapsedAt(nowMs);
   var running = S.phase === 'aim' &&
@@ -26916,7 +27033,7 @@ function updateRunupVis(nowMs, dt) {
      (mode === 'practice' && S.practiceRunupPhase === 'runup'));
   if (mode === 'charge') {
     // チャージはキッカー（下半身・踏み跡・土ぼこり・画面の上下動）を
-    // 描かない。バーなしは制限時間バー、バーありは稼働バーだけを出し、足音を残す
+    // 描かない。安定は守備が迫るバー、真ん中狙いは目盛りだけを出し、足音を残す
     kickerGroup.visible = false;
     S.camBobY = 0;
     if (S.phase === 'aim') {
@@ -26958,7 +27075,7 @@ function updateRunupVis(nowMs, dt) {
     bodyDepth += follow * 0.22;
     bodyLat += follow * 0.08;
   }
-  var stride = q * Math.PI * 3;   // 助走中の歩幅の位相
+  var stride = q * Math.PI * 3;   // 助走中の歩幅のタイミング
   var bob = running ? Math.abs(Math.sin(stride)) * 0.055 * (0.4 + 0.6 * q) : 0;
   // 画面の縦の小さな上下動のみ（横移動・全体の揺れはしない）
   S.camBobY = running ? Math.sin(stride * 2) * 0.022 * (0.35 + 0.65 * q) : 0;
@@ -27118,7 +27235,7 @@ function startRunup(stamp) {
   S.runupShown = -1;
   S.runupStep = -1;
   elHint.style.display = '';
-  elHint.textContent = 'フリックで蹴る';
+  elHint.textContent = '上へはらって蹴る';
   festivalRunupSound(chargeCurrentKick());
   refreshHUD();   // ティー調整を止める
   updateRunupGauge(S.chargeRunupStart);
@@ -27174,8 +27291,8 @@ function chargeSwipeOnset() {
 }
 // 助走中の期限判定。時刻は入力タイムスタンプと同じ時計で比べる。
 // 開始期限までにスワイプを始めていれば、離指期限まで蹴れる。
-// 始めていなければバーありはその位置で弱く自動キック（待つ報酬に
-// ならない）、バーなしは時間切れ
+// 始めていなければ真ん中狙いはその位置で弱く自動キック（待つ報酬に
+// ならない）、安定は時間切れ
 function checkChargeDeadlines(nowMs) {
   if (!S.charge || S.phase !== 'aim' || S.chargePhase !== 'runup') return;
   var onset = chargeSwipeOnset();
@@ -27207,7 +27324,7 @@ function checkChargeDeadlines(nowMs) {
   if (nowMs > S.chargeDeadline && !started) {
     if (S.barMode === 'on' && S.barState &&
         S.barState.phase === 'moving') {
-      // 期限位置（針は端寄りで弱い）で固定して自動キック
+      // 期限位置（目盛りは端寄りで弱い）で固定して自動キック
       barLock(S.chargeDeadline, null, S.chargeDeadline);
       barAutoKick(S.chargeDeadline);
       return;
@@ -27229,7 +27346,7 @@ function aimFrame() {
   return { dir: { x: dx, z: dz }, right: { x: -dz, z: dx } };
 }
 function setupKick(keepTee) {
-  S.barMode = null;   // 本編はバー適用保留（従来どおり）
+  S.barMode = null;   // 連続キックはバー適用保留（従来どおり）
   S.barState = null;
   S.practice = false;
   S.target = false;
@@ -27243,12 +27360,12 @@ function setupKick(keepTee) {
   S.teeZ = Math.max(teeMin(), Math.min(teeMax(), S.teeZ));
   beginAim();
 }
-// ホームから本編の続きへ（連続本数はそのまま、次は streak+1 本目）
+// ホームから連続キックの続きへ（連続本数はそのまま、次は streak+1 本目）
 function resumeMain() {
   hidePanels();
   setupKick(false);
 }
-// 練習: 配置・ティー・風はそのまま。本編の記録には影響しない
+// 練習: 配置・ティー・風はそのまま。連続キックの記録には影響しない
 function setupPractice() {
   S.barMode = barSanitizeMode(S.barSel.practice);
   S.practice = true;
@@ -27271,7 +27388,7 @@ function targetPlayerName(turn) {
 var targetCharsPicked = false; // 的あて入口で対人キャラを選び済みか
 function renderBarChoiceRow(rowId, modeKey, onPick) {
   golfSegRow(rowId,
-    [{ key: 'off', label: 'バーなし' }, { key: 'on', label: 'バーあり' }],
+    [{ key: 'off', label: '安定' }, { key: 'on', label: '真ん中狙い' }],
     S.barSel[modeKey], function (key) {
       S.barSel[modeKey] = key;
       saveSelections();
@@ -27342,7 +27459,7 @@ function clearTargetMatch() {
   S.targetCpuTrace = null;
   S.targetRecorded = false;
 }
-// ノックアウトの番順: ラウンドごとに開始者を1人ずらし、脱落者は飛ばす
+// 勝ち残りの番順: ラウンドごとに開始者を1人ずらし、脱落者は飛ばす
 function targetRoundOrder(round) {
   var n = S.targetPlayers ? S.targetPlayers.length : S.versusCount;
   var starter = (round - 1) % n;
@@ -27444,7 +27561,7 @@ function startTarget(mode, cpuCharKey, versusChars, versusCount, format,
   }
 }
 function setupTargetKick(holdForTurn) {
-  // ノックアウトは同じ的を全員で1本ずつ。延長分も同じ抽選の続きを使う
+  // 勝ち残りは同じ的を全員で1本ずつ。延長分も同じ抽選の続きを使う
   if (targetIsKnockout()) {
     S.targetIdx = (S.targetRound - 1) % TARGET_KICKS.length;
   }
@@ -27506,9 +27623,8 @@ function beginTargetTurnHold() {
   document.getElementById('targetTurnDetail').textContent =
     (targetIsKnockout()
       ? S.targetRound + 'ラウンド目・'
-      : (S.targetIdx + 1) + '本目・') + kind + '・' +
-    Math.round(Math.hypot(S.place.x, S.teeZ)) + 'm・' +
-    weatherLabel(S.targetDef) + '\n' +
+      : (S.targetIdx + 1) + '本目・') +
+    Math.round(Math.hypot(S.place.x, S.teeZ)) + 'm\n' +
     (S.targetPlayers.length === 2
       ? versusPlayerFullLabel(0) + '（白） ' + S.targetPlayers[0].score +
         '点・' + versusPlayerFullLabel(1) + '（橙） ' +
@@ -27712,7 +27828,7 @@ function startCharge(seedOpt, barModeOpt) {
   S.chargeGrazeRun = 0;
   S.chargeChildUsed = false;
   S.chargeSeenRun = [];
-  // シード1つで10本分の配置・守備・抽選・位相を確定する。
+  // シード1つで10本分の配置・守備・抽選・タイミングを確定する。
   // シードは結果画面に出さず、記録データにだけ残す
   S.chargeSeed = (seedOpt == null
     ? (Math.random() * 4294967296) >>> 0
@@ -27817,14 +27933,16 @@ function beginAim() {
   if (S.target && S.targetMode === 'pvp') {
     versusSetPose(S.targetTurn, 'stand', 0);
   }
+  if (S.barMode === 'on' && !(S.target && S.targetMode === 'pvp')) {
+    elHint.style.display = 'none';
+  }
   elHint.textContent = S.barMode === 'on'
     ? (S.target && S.targetMode === 'pvp'
-        ? versusPlayerFullLabel(S.targetTurn) + '・指を置くと針が動く'
-        : '指を置くと針が動く')
+        ? versusPlayerFullLabel(S.targetTurn) : '')
     : S.target && S.targetMode === 'pvp'
-    ? versusPlayerFullLabel(S.targetTurn) + '・上へフリックして蹴る'
-    : (S.charge || S.practice) ? '指を置いて助走・フリックで蹴る'
-    : guideActive() ? '弧の回転方向へ曲がる' : '上へフリックして蹴る';
+    ? versusPlayerFullLabel(S.targetTurn) + '・上へはらって蹴る'
+    : (S.charge || S.practice) ? '指を置いて助走・上へはらって蹴る'
+    : guideActive() ? '弧の回転方向へ曲がる' : '上へはらって蹴る';
   drawPadDot();
   // チャージ: 構えから始める。守備はゴールライン後方で静止し、
   // 指を置く（または助走開始ボタン）まで動かない
@@ -27993,8 +28111,8 @@ function updatePracticeSummary() {
   var main = document.createElement('div');
   main.textContent = practiceLabel(place, place.z);
   var sub = document.createElement('small');
-  sub.textContent = (S.barSel.practice === 'on' ? 'バーあり' : 'バーなし') +
-    ' 成功 ' + rateText(bucket);
+  sub.textContent = (S.barSel.practice === 'on' ? '真ん中狙い' : '安定') +
+    ' 入った割合 ' + rateText(bucket);
   $('practiceSummary').appendChild(main);
   $('practiceSummary').appendChild(sub);
 }
@@ -28076,22 +28194,22 @@ function updateRecords() {
     var tgRec = S.stats.target;
     targetEl.innerHTML = '';
     var tgTitle = document.createElement('h2');
-    tgTitle.textContent = '的あて（今日の的）';
+    tgTitle.textContent = '的あて';
     targetEl.appendChild(tgTitle);
     var rate = function (a, s2) {
       return a > 0 ? Math.round(100 * s2 / a) + '%（' + s2 + '/' + a + '）'
                    : '―';
     };
     var tgRows = [
-      ['バーあり ベスト', S.stats.bar.target.on.best + ' / 30点'],
-      ['バーなし ベスト', S.stats.bar.target.off.best + ' / 30点'],
-      ['旧ルールのベスト', tgRec.best + ' / 30点'],
-      ['旧ルール 地面の的 成功率', rate(tgRec.groundA, tgRec.groundS)],
-      ['旧ルール リング 成功率', rate(tgRec.ringA, tgRec.ringS)]
+      ['真ん中狙い最高', S.stats.bar.target.on.best + ' / 30点'],
+      ['安定最高', S.stats.bar.target.off.best + ' / 30点'],
+      ['以前の蹴り方の最高', tgRec.best + ' / 30点'],
+      ['以前の蹴り方 地面の的 成功率', rate(tgRec.groundA, tgRec.groundS)],
+      ['以前の蹴り方 リング 成功率', rate(tgRec.ringA, tgRec.ringS)]
     ];
     if (tgRec.oldBest > 0 || tgRec.oldGroundA > 0 || tgRec.oldRingA > 0) {
-      tgRows.push(['前のルールのベスト', tgRec.oldBest + ' / 30点']);
-      tgRows.push(['前の成功率（地面／リング）',
+      tgRows.push(['以前の蹴り方の最高', tgRec.oldBest + ' / 30点']);
+      tgRows.push(['以前の成功率（地面／リング）',
         rate(tgRec.oldGroundA, tgRec.oldGroundS) + '／' +
         rate(tgRec.oldRingA, tgRec.oldRingS)]);
     }
@@ -28112,10 +28230,10 @@ function updateRecords() {
     chTitle.textContent = 'チャージ（後半お祭り）';
     chargeEl.appendChild(chTitle);
     [
-      ['バーあり ベスト', S.stats.bar.charge.on.best + ' / 40点'],
-      ['バーなし ベスト', S.stats.bar.charge.off.best + ' / 40点'],
-      ['旧ルールのベスト', cgRec.bestScore + ' / 40点'],
-      ['旧形式ベスト', (cgRec.oldBestScore || 0) + ' / 30点'],
+      ['真ん中狙い最高', S.stats.bar.charge.on.best + ' / 40点'],
+      ['安定最高', S.stats.bar.charge.off.best + ' / 40点'],
+      ['以前の蹴り方の最高', cgRec.bestScore + ' / 40点'],
+      ['以前の数え方の最高', (cgRec.oldBestScore || 0) + ' / 30点'],
       ['最大連続', cgRec.bestStreak + '本'],
       ['かすめ累計', cgRec.graze + '回'],
       ['お祭り', festSeenCount(cgRec.seen) + ' / 50種']
@@ -28201,32 +28319,32 @@ function updateRecords() {
     };
     GOLF_DIFFS.forEach(function (d, di) {
       var buckets = [cs.byDiff[d.key], cs.randomByDiff[d.key]];
-      detail.appendChild(recDetailRow(d.label + ' バーあり',
+      detail.appendChild(recDetailRow(d.label + ' 真ん中狙い',
         fmtBest(barBestOf(buckets, 'on'))));
-      detail.appendChild(recDetailRow(d.label + ' バーなし',
+      detail.appendChild(recDetailRow(d.label + ' 安定',
         fmtBest(barBestOf(buckets, 'off'))));
-      detail.appendChild(recDetailRow(d.label + ' 旧ルール',
+      detail.appendChild(recDetailRow(d.label + ' 以前の蹴り方',
         fmtBest(barBestOf(buckets, null))));
     });
     GOLF_EQUIPS.slice(1).forEach(function (eq) {
       var rec = cs.equipRecords[eq.key];
       detail.appendChild(recDetailRow(
-        'えらぶ ' + eq.label + ' バーあり',
+        'えらぶ ' + eq.label + ' 真ん中狙い',
         fmtBest(golfBucketBest(rec, 'on'))));
       detail.appendChild(recDetailRow(
-        'えらぶ ' + eq.label + ' バーなし',
+        'えらぶ ' + eq.label + ' 安定',
         fmtBest(golfBucketBest(rec, 'off'))));
       detail.appendChild(recDetailRow(
-        'えらぶ ' + eq.label + ' 旧ルール',
+        'えらぶ ' + eq.label + ' 以前の蹴り方',
         fmtBest(rec.best)));
     });
     if (cs.methodRecords) {
-      [['none', 'アイテムなし'], ['slot', 'スロットで決める']]
+      [['none', '装備なし'], ['slot', 'スロットで決める']]
         .forEach(function (pair) {
           var rec = cs.methodRecords[pair[0]];
-          detail.appendChild(recDetailRow(pair[1] + ' バーあり',
+          detail.appendChild(recDetailRow(pair[1] + ' 真ん中狙い',
             fmtBest(golfBucketBest(rec, 'on'))));
-          detail.appendChild(recDetailRow(pair[1] + ' バーなし',
+          detail.appendChild(recDetailRow(pair[1] + ' 安定',
             fmtBest(golfBucketBest(rec, 'off'))));
         });
     }
@@ -28250,10 +28368,10 @@ function updateRecords() {
         : 0) + '回'));
     var prevBest = golfPrevCourseBest(ci);
     if (prevBest !== null) {
-      detail.appendChild(recDetailRow('旧コース', prevBest + '打'));
+      detail.appendChild(recDetailRow('以前のコース', prevBest + '打'));
     }
     if (cs.legacy.best !== null) {
-      detail.appendChild(recDetailRow('旧方式', cs.legacy.best + '打'));
+      detail.appendChild(recDetailRow('以前の数え方', cs.legacy.best + '打'));
     }
     btn.addEventListener('click', function () {
       var open = detail.style.display === 'none';
@@ -28268,22 +28386,22 @@ function updateRecords() {
   var r8row = document.createElement('div');
   r8row.className = 'recRow';
   var r8b = document.createElement('b');
-  r8b.textContent = 'ランダム8ホール';
+  r8b.textContent = '寄せ集め8ホール';
   r8row.appendChild(r8b);
   r8row.appendChild(document.createElement('br'));
   var r8fmt = function (b) { return b === null || b == null ? '―' : b + '打'; };
   r8row.appendChild(document.createTextNode(
-    r8.w + '勝' + r8.l + '敗' + r8.d + '分・えらぶ ベスト バーあり' +
-    r8fmt(r8.bar ? r8.bar.on.best : null) + '／バーなし' +
+    r8.w + '勝' + r8.l + '敗' + r8.d + '分・えらぶ 最少 真ん中狙い' +
+    r8fmt(r8.bar ? r8.bar.on.best : null) + '／安定' +
     r8fmt(r8.bar ? r8.bar.off.best : null) +
-    '／旧ルール' + r8fmt(r8.best)));
+    '／以前の蹴り方' + r8fmt(r8.best)));
   if (r8.methodBest) {
     r8row.appendChild(document.createElement('br'));
     r8row.appendChild(document.createTextNode(
-      'アイテムなし バーあり' + r8fmt(r8.methodBest.none.on.best) +
-      '／バーなし' + r8fmt(r8.methodBest.none.off.best) +
-      '・スロット バーあり' + r8fmt(r8.methodBest.slot.on.best) +
-      '／バーなし' + r8fmt(r8.methodBest.slot.off.best)));
+      '装備なし 真ん中狙い' + r8fmt(r8.methodBest.none.on.best) +
+      '／安定' + r8fmt(r8.methodBest.none.off.best) +
+      '・スロット 真ん中狙い' + r8fmt(r8.methodBest.slot.on.best) +
+      '／安定' + r8fmt(r8.methodBest.slot.off.best)));
   }
   golfEl.appendChild(r8row);
   var koStats = S.stats.versusKnockout;
@@ -28291,7 +28409,7 @@ function updateRecords() {
     var koRow = document.createElement('div');
     koRow.className = 'recRow';
     var koB = document.createElement('b');
-    koB.textContent = '対人ノックアウト';
+    koB.textContent = '対人勝ち残り';
     koRow.appendChild(koB);
     koRow.appendChild(document.createElement('br'));
     koRow.appendChild(document.createTextNode(
@@ -28332,7 +28450,7 @@ function updateRecords() {
     ohead.className = 'crHead';
     var oname = document.createElement('span');
     oname.className = 'crName';
-    oname.textContent = '前のルールの的あて対戦';
+    oname.textContent = '以前の蹴り方の的あて対戦';
     ohead.appendChild(oname);
     orow.appendChild(ohead);
     var ostats = document.createElement('div');
@@ -28523,9 +28641,9 @@ $('btnPracticeBarToggle').addEventListener('click', function () {
   saveSelections();
   if (S.practiceRunupPhase === 'runup') resetPracticeRunup();
   barResetForAim();
-  elHint.style.display = '';
+  elHint.style.display = S.barMode === 'on' ? 'none' : '';
   elHint.textContent = S.barMode === 'on'
-    ? '指を置くと針が動く' : '指を置いて助走・フリックで蹴る';
+    ? '' : '指を置いて助走・上へはらって蹴る';
   refreshHUD();
 });
 $('btnPracticeMenu').addEventListener('click', function () { this.blur(); audio(); openPracticePanel('start'); });
@@ -28570,7 +28688,7 @@ $('btnGolfCam').addEventListener('click', function () {
   this.blur(); audio();
   if (!S.golf || S.phase !== 'aim') return;
   if (S.golfCam === 'top' && golfDynPushState(S.golfTurn).active) return;
-  // 針が動いている／固定済みの間は真上へ戻らない（✕で止めてから）
+  // 目盛りが動いている／固定済みの間は真上へ戻らない（✕で止めてから）
   if (S.golfCam === 'behind' && S.barMode === 'on' && S.barState &&
       S.barState.phase !== 'ready') return;
   S.golfCam = S.golfCam === 'top' ? 'behind' : 'top';
@@ -28579,9 +28697,6 @@ $('btnGolfCam').addEventListener('click', function () {
   if (S.golfCam === 'top') {
     elHint.style.display = '';
     elHint.textContent = golfDirHintText();
-  } else if (S.barMode === 'on') {
-    elHint.style.display = '';
-    elHint.textContent = '指を置くと針が動く';
   } else {
     elHint.style.display = 'none';
   }
@@ -28778,7 +28893,7 @@ function drawPadDot() {
     if (sub.textContent !== subTxt) sub.textContent = subTxt;
   }
 }
-// 助走・針の稼働中は位置を変えられないが、パッドは消さずに
+// 助走・目盛りの稼働中は位置を変えられないが、パッドは消さずに
 // 固定表示として残す。蹴る直前に自分の設定を忘れないため。
 function setPadLocked(locked) {
   var wrap = document.getElementById('padWrap');
@@ -28832,7 +28947,7 @@ $('btnFwd').addEventListener('click', function () { moveTee(-2); this.blur(); })
 $('btnBack').addEventListener('click', function () { moveTee(2); this.blur(); });
 $('btnSound').addEventListener('click', function () {
   S.sound = !S.sound;
-  this.textContent = S.sound ? '音 ON' : '音 OFF';
+  this.textContent = S.sound ? '音あり' : '音なし';
   if (S.sound) audio();
 });
 
@@ -28875,7 +28990,7 @@ function doKick(input, trace, releaseStamp) {
           ? S.barState.lockedSwipeElapsed : null);
     runupElapsed = swipeElapsed;
   }
-  // 品質は q_eff 一本。バーありは固定位置、バーなしは0.85を原料に、
+  // 品質は q_eff 一本。真ん中狙いは固定位置、安定は0.85を原料に、
   // 助走進行度と踏み込み後減衰を掛ける（的あては助走なし）
   var barQ = null;
   if (S.barMode && (S.charge || S.practice || S.target)) {
@@ -28907,7 +29022,7 @@ function doKick(input, trace, releaseStamp) {
     // 重力だけ上書きし、残りは判定シミュレーションと同じ env を使う
     env.gravMul = chargeKickPlan.gravMul || 1;
   }
-  // 的あては装備なしの素手勝負（CPUもプレイヤーと同じ補正なし）
+  // 的あては装備なしの素手勝負（CPUもプレイヤーと同じそのまま）
   var isTargetCpu = !!(S.target && S.targetMode === 'cpu' &&
     S.targetTurn === 1);
   var targetEquip = golfEquipDef('none');
@@ -29396,7 +29511,7 @@ function stepFlight(dtReal) {
       }
       f.b.p.y = floorY;
       if (f.roll) break;   // 以降は転がりモデルで進める（的あての得点は不変）
-      // 偏向は判定が確定した後の着地だけ（本編・チャージはポスト面の
+      // 偏向は判定が確定した後の着地だけ（連続キック・チャージはポスト面の
       // 通過かブロック後で上限18度、リングは通過後で上限14度）。
       // 確定前の着地は向きも跳ねも変えないので、成否は跳ねで覆らない
       var deflectCap = f.target ? (f.targetCross ? 14 : 0)
@@ -29558,7 +29673,7 @@ function kickDiagInfo(f) {
   if (!info.underOrShort) {
     info.summary = f.charge
       ? 'ポストまで届き、高さも足りていた。'
-      : 'ポストまで届いた。高さも足りていた（バー上' +
+      : 'ポストまで届いた。高さも足りていた（クロスバーの上' +
         (actual.crossY - BAR_Y).toFixed(1) + 'm）。';
     return info;
   }
@@ -29574,7 +29689,7 @@ function kickDiagInfo(f) {
   var parts = [];
   if (reached) {
     parts.push(f.charge
-      ? 'ポストまで届いたが、バーの下を通った'
+      ? 'ポストまで届いたが、クロスバーの下を通った'
       : 'ポストまで届いた（距離は足りた）。高さが' +
         heightShort.toFixed(1) + 'm足りない');
   } else {
@@ -29595,7 +29710,7 @@ function kickDiagInfo(f) {
       'を蹴る');
   } else if (f.barMode === 'on' && f.barQuality &&
              Math.abs(f.barQuality.x) > BAR_SEMI_X) {
-    parts.push('次は針を真ん中で止めて、もっと強く蹴る');
+    parts.push('次は真ん中を捉えて、もっと伸ばす');
   } else {
     parts.push('次はもっと強く蹴る');
   }
@@ -29616,7 +29731,7 @@ function fillDiag(f) {
   $('diagContactDot').style.top = (50 - contactY * 42) + '%';
   $('diagContactVal').textContent = contactLabel(contactY) +
     '・' + contactFlightLabel(contactY);
-  // 針: 止めた位置（バーなしはその旨）。本編はバーがないので出さない
+  // 目盛り: 止めた位置（安定はその旨）。連続キックはバーがないので出さない
   var needleWrap = $('diagNeedleWrap');
   if (!f.barMode) {
     needleWrap.style.display = 'none';
@@ -29625,20 +29740,23 @@ function fillDiag(f) {
     var needleMarker = $('diagNeedleMarker');
     if (f.barMode === 'off' || !f.barQuality) {
       needleMarker.style.display = 'none';
-      $('diagNeedleVal').textContent = 'バーなし';
+      $('diagNeedleVal').textContent = '安定で蹴った';
     } else {
       needleMarker.style.display = '';
       needleMarker.style.left =
         ((f.barQuality.x + 100) / 2) + '%';
       $('diagNeedleVal').textContent =
-        needleShortLabel(f.barQuality.x) + 'で止めた';
+        Math.abs(f.barQuality.x) <= BAR_CLEAN_X ? '真ん中を捉えた（一番伸びた）'
+        : Math.abs(f.barQuality.x) <= BAR_SEMI_X ? '中央寄りで捉えた'
+        : (f.barQuality.x > 0 ? '右へ流れた（右へ曲がりやすく、弱め）'
+                               : '左へ流れた（左へ曲がりやすく、弱め）');
     }
   }
   $('diagScaleLo').textContent = f.target ? '弱い'
     : info.strengthSufficient && info.underOrShort
       ? 'この位置では届かない' : '届かない';
   $('diagScaleMid').textContent = f.target ? '入る範囲' : '届く範囲';
-  $('diagScaleHi').textContent = f.target ? '強い' : '過剰';
+  $('diagScaleHi').textContent = f.target ? '強い' : '強すぎ';
   // 強さ: 帯（届く範囲）と自分の位置
   var bandEl = $('diagBand'), marker = $('diagPowerMarker'), pVal = $('diagPowerVal');
   var pct = Math.round(f.power * 100);
@@ -29649,19 +29767,19 @@ function fillDiag(f) {
     bandEl.style.width = ((f.band.hi - f.band.lo) * 100) + '%';
     var cat = f.target
       ? (f.power < f.band.lo ? '弱い' : (f.power > f.band.hi ? '強い' : '入る範囲'))
-      : (f.power < f.band.lo ? '届かない' : (f.power > f.band.hi ? '過剰' : '十分'));
+      : (f.power < f.band.lo ? '届かない' : (f.power > f.band.hi ? '強すぎ' : '十分'));
     // 帯は今の蹴る位置での帯。真ん中を蹴れば越える強さなら、
     // 「届かない」ではなく強さは十分だと分かる表示にする
     if (!f.target && cat === '届かない' &&
         info.strengthSufficient && info.underOrShort) {
       cat = '強さは十分';
     }
-    pVal.textContent = f.charge ? cat : pct + '%・' + cat;
+    pVal.textContent = cat;
   } else {
     bandEl.style.display = 'none';
     var noBandCat = !f.target && info.strengthSufficient &&
       info.underOrShort ? '強さは十分' : '届かない';
-    pVal.textContent = f.charge ? noBandCat : pct + '%・' + noBandCat;
+    pVal.textContent = noBandCat;
   }
   // 曲がり: 中央が0、左/右へ最大10m
   var curve = Math.max(-10, Math.min(10, f.curve));
@@ -29677,9 +29795,27 @@ function fillDiag(f) {
   // ブレ: 0〜10px
   $('diagBlurFill').style.left = '0';
   $('diagBlurFill').style.width = Math.min(100, f.blur / 10 * 100) + '%';
-  $('diagBlurVal').textContent = f.charge
-    ? (f.blur < 2 ? '小さい' : f.blur < 5 ? 'ふつう' : '大きい')
-    : f.blur.toFixed(1) + 'px';
+  $('diagBlurVal').textContent =
+    f.blur < 2 ? '小さい' : f.blur < 5 ? 'ふつう' : '大きい';
+  // 計測器にしない: 失敗の原因に関係する最大2本だけ出す
+  var powerOff = f.band
+    ? (f.power < f.band.lo || f.power > f.band.hi) : info.underOrShort;
+  var needleOff = f.barMode === 'on' && f.barQuality &&
+    Math.abs(f.barQuality.x) > BAR_SEMI_X;
+  var causes = [];
+  if (info.suggested != null) causes.push('diagContactWrap');
+  if (needleOff) causes.push('diagNeedleWrap');
+  if (powerOff || info.underOrShort) causes.push('diagPowerWrap');
+  if (Math.abs(f.curve) >= 2) causes.push('diagCurveWrap');
+  if (f.blur >= 5) causes.push('diagBlurWrap');
+  if (f.barMode && !needleOff && causes.length < 2 &&
+      f.barMode === 'off') causes.push('diagNeedleWrap');
+  if (!causes.length) causes = ['diagPowerWrap', 'diagCurveWrap'];
+  ['diagPowerWrap', 'diagContactWrap', 'diagNeedleWrap',
+   'diagCurveWrap', 'diagBlurWrap'].forEach(function (id) {
+    $(id).style.display =
+      causes.slice(0, 2).indexOf(id) >= 0 ? '' : 'none';
+  });
   drawDiagFlick(S.lastFlick);
 }
 function restartRun() {
@@ -29716,7 +29852,7 @@ function targetDetail(f) {
   }
   return txt;
 }
-/* 結果画面にフリック軌跡と踏み込み位置の両方を残す（チャージ・練習） */
+/* 結果画面に指の跡と踏み込み位置の両方を残す（チャージ・練習） */
 function runupResultNode(f, extraNode) {
   var wrap = document.createElement('div');
   var cv = document.createElement('canvas');
@@ -29729,9 +29865,9 @@ function runupResultNode(f, extraNode) {
   ctx.fillRect(0, 0, 720, 300);
   ctx.font = '700 25px system-ui, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  // 左: フリック軌跡
+  // 左: 指の跡
   ctx.fillStyle = '#cfe3d4';
-  ctx.fillText('フリック軌跡', 24, 30);
+  ctx.fillText('指の跡', 24, 30);
   var pts = S.lastFlick && S.lastFlick.pts;
   if (pts && pts.length > 1) {
     var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
@@ -29757,7 +29893,7 @@ function runupResultNode(f, extraNode) {
     ctx.fill();
   } else {
     ctx.fillStyle = '#9db8a8';
-    ctx.fillText('フリックなし', 24, 160);
+    ctx.fillText('指の跡なし', 24, 160);
   }
   // 右: 踏み込み足とボールの位置関係（俯瞰、上＝キック方向）
   ctx.fillStyle = '#cfe3d4';
@@ -29824,7 +29960,7 @@ function chargeMissSentence(f) {
     if (Math.abs(cx) >= POST_X) {
       return (cx > 0 ? '右' : '左') + 'へ外れた';
     }
-    return 'バーの下を通った';
+    return 'クロスバーの下を通った';
   }
   return 'ポストまで届かなかった';
 }
@@ -29876,7 +30012,7 @@ function chargeResultText(f, lastC) {
   }
   if (f.barMode && f.failReason !== 'overrun') {
     notes.push(barResultLabel(f) +
-      (weakRunup && !f.goal ? '。助走と針が合わず、球が伸びなかった' : ''));
+      (weakRunup && !f.goal ? '。助走とタイミングが合わず、球が伸びなかった' : ''));
   } else if (weakRunup && !f.goal) {
     notes.push('助走が足りず、球が伸びなかった');
   } else if (!f.chargePlantBonus && f.failReason !== 'overrun' &&
@@ -30022,8 +30158,8 @@ function decideResult() {
     saveData();
   }
   if (f.target && targetIsKnockout() && S.targetPlayers) {
-    // ノックアウト: 1ラウンド全員が同じ的を1本ずつ。単独最下位だけ
-    // ライフ-1、同点最下位は減らない。残り1人か15ラウンドで終了
+    // 勝ち残り: 1ラウンド全員が同じ的を1本ずつ。単独最下位だけ
+    // 残りが1つ減った、同点最下位は減らない。残り1人か15ラウンドで終了
     var koOrder = S.targetOrder || targetRoundOrder(S.targetRound);
     var koRoundDone = koOrder.every(function (o) {
       return S.targetPlayers[o].results[S.targetRound - 1] != null;
@@ -30050,10 +30186,10 @@ function decideResult() {
     var koLines = [];
     if (koRoundDone) {
       if (koLoser >= 0) {
-        koLines.push(versusPlayerLabel(koLoser) + ' ライフ-1（' +
+        koLines.push(versusPlayerLabel(koLoser) + ' 残りが1つ減った（' +
           versusLifeText(S.targetPlayers[koLoser].life) + '）');
       } else {
-        koLines.push('最下位が同点のためライフは減らない');
+        koLines.push('最下位が同点のため残りは減らない');
       }
       koEliminated.forEach(function (i) {
         koLines.push(versusPlayerLabel(i) + ' 脱落');
@@ -30128,9 +30264,7 @@ function decideResult() {
               : pl.elimRound + 'ラウンドで脱落') +
             ' 合計' + pl.score + '点';
         })).join('\n');
-      setResultBody(targetScoreBody(
-        [{ k: '今日の的', v: targetLayoutCode(S.targetLayoutSeed),
-           wide: true }], { totalWin: koWinners }));
+      setResultBody(targetScoreBody([], { totalWin: koWinners }));
       var koCount = S.targetPlayers.length;
       var koLayoutSeed = S.targetLayoutSeed;
       btnNext.textContent = '同じ条件でもう一度';
@@ -30149,7 +30283,7 @@ function decideResult() {
       btnSub2.textContent = 'ホームへ';
       btnSub2.style.display = 'block';
       btnSub2.onclick = function () { btnSub2.blur(); goHome(); };
-      btnSub3.textContent = 'キャラを変えてもう一度';
+      btnSub3.textContent = '選手を変えてもう一度';
       btnSub3.style.display = 'block';
       btnSub3.onclick = function () {
         btnSub3.blur();
@@ -30231,16 +30365,11 @@ function decideResult() {
         matchMeta = [
           { k: '通算', v: mtot.w + '勝' + mtot.l + '敗' + mtot.d + '分' },
           { k: '自己ベスト', v: (mrec.best === null ? '―' : mrec.best + '点') },
-          { k: targetPlayerName(1) + 'ベスト',
-            v: (mrec.cpuBest === null ? '―' : mrec.cpuBest + '点') },
-          { k: '今日の的', v: targetLayoutCode(S.targetLayoutSeed) }
+          { k: targetPlayerName(1) + '最高',
+            v: (mrec.cpuBest === null ? '―' : mrec.cpuBest + '点') }
         ];
       }
-      if (!matchMeta) {
-        matchMeta = [{ k: '今日の的',
-                       v: targetLayoutCode(S.targetLayoutSeed),
-                       wide: true }];
-      }
+      if (!matchMeta) matchMeta = [];
       setResultBody(targetScoreBody(matchMeta));
       var finishedMode = S.targetMode, finishedChar = S.targetCpuChar;
       var finishedCount = tpN;
@@ -30274,7 +30403,7 @@ function decideResult() {
         btnSub3.onclick = function () { btnSub3.blur(); goHome(); };
       }
       if (finishedMode === 'pvp') {
-        btnSub3.textContent = 'キャラを変えてもう一度';
+        btnSub3.textContent = '選手を変えてもう一度';
         btnSub3.style.display = 'block';
         btnSub3.onclick = function () {
           btnSub3.blur();
@@ -30319,13 +30448,12 @@ function decideResult() {
     resultTitle.className = f.targetPoints >= 2 ? 'ok' : (f.targetPoints === 1 ? 'mid' : 'ng');
     resultDetail.textContent = targetDetail(f);
     var soloMeta = last ? [
-      { k: S.barMode ? barLabel(S.barMode) + ' ベスト' : '自己ベスト',
+      { k: S.barMode ? barLabel(S.barMode) + '最高' : '自己ベスト',
         v: (S.barMode ? S.stats.bar.target[S.barMode].best
-                      : S.stats.target.best) + '点' },
-      { k: '今日の的', v: targetLayoutCode(S.targetLayoutSeed) }
+                      : S.stats.target.best) + '点' }
     ] : null;
     if (last && S.stats.target.oldBest > 0) {
-      soloMeta.push({ k: '前のルールのベスト',
+      soloMeta.push({ k: '以前の蹴り方の最高',
                       v: S.stats.target.oldBest + '点', wide: true });
     }
     setResultBody(last
@@ -30374,9 +30502,9 @@ function decideResult() {
     resultDetail.textContent = diagTxt;
     setResultBody(lastC
       ? resultWrap(runupResultNode(f, kickGrid(S.chargeResults, 3, 2)), [
-          { k: S.barMode ? 'バー' : '踏み込み', v: barResultLabel(f), wide: true },
+          { k: S.barMode ? '蹴り方' : '踏み込み', v: barResultLabel(f), wide: true },
           { k: '合計', v: S.chargeScore + ' / ' + CHARGE_SCORE_CAP + '点' },
-          { k: S.barMode ? barLabel(S.barMode) + ' ベスト' : 'ベストスコア',
+          { k: S.barMode ? barLabel(S.barMode) + '最高' : '最高スコア',
             v: (S.barMode ? S.stats.bar.charge[S.barMode].best
                           : S.stats.charge.bestScore) + '点' },
           { k: '最大連続', v: S.chargeMaxStreakRun + '本' },
@@ -30384,13 +30512,13 @@ function decideResult() {
           { k: 'お祭り', v: festSeenCount(S.stats.charge.seen) +
               ' / 50種', wide: true }])
       : resultWrap(runupResultNode(f), [
-          { k: S.barMode ? 'バー' : '踏み込み', v: barResultLabel(f), wide: true },
+          { k: S.barMode ? '蹴り方' : '踏み込み', v: barResultLabel(f), wide: true },
           { k: '合計', v: S.chargeScore + ' / ' + CHARGE_SCORE_CAP + '点' },
           { k: '進行', v: (S.chargeIdx + 1) + '/10本' },
           { k: '連続', v: S.chargeStreak + '本' +
               (S.chargeStreak > 0 && S.chargeStreak % 3 === 0
                 ? '（次は点が2倍）' : '') },
-          { k: S.barMode ? barLabel(S.barMode) + ' ベスト' : 'ベストスコア',
+          { k: S.barMode ? barLabel(S.barMode) + '最高' : '最高スコア',
             v: (S.barMode ? S.stats.bar.charge[S.barMode].best
                           : S.stats.charge.bestScore) + '点' }]));
     if (lastC) {
@@ -30409,13 +30537,13 @@ function decideResult() {
     }
     saveData();
   } else if (f.practice) {
-    // 練習: 本編の記録は変えない
-    resultTitle.textContent = f.goal ? '成功' : '失敗';
+    // 練習: 連続キックの記録は変えない
+    resultTitle.textContent = f.goal ? '入った！' : '外れた';
     resultTitle.className = f.goal ? 'ok' : 'ng';
     resultDetail.textContent = f.goal ? '入った。' : missDetail(f);
     setResultBody(resultWrap(runupResultNode(f), [
       { k: '踏み込み', v: runupPlantLabel(f.runupElapsed || 0), wide: true },
-      { k: '針', v: barResultLabel(f), wide: true },
+      { k: '蹴り方', v: barResultLabel(f), wide: true },
       { k: '蹴る位置', v: contactLabel(f.contactY) + '・' +
           contactFlightLabel(f.contactY), wide: true }]));
     btnNext.textContent = '同じ位置でもう一度';
@@ -30429,7 +30557,7 @@ function decideResult() {
   } else if (f.goal) {
     S.streak += 1;
     if (S.streak > S.best) { S.best = S.streak; S.mainNewRecord = true; }
-    resultTitle.textContent = S.streak + '本目 成功';
+    resultTitle.textContent = S.streak + '本目 入った！';
     resultTitle.className = 'ok';
     resultDetail.textContent = '';
     setResultBody(resultWrap(null, [
@@ -30442,10 +30570,10 @@ function decideResult() {
     btnPractice.onclick = function () { btnPractice.blur(); goHome(); };
     saveData();
   } else {
-    // 本編は1回失敗で終了
+    // 連続キックは1回失敗で終了
     S.phase = 'over';
     S.mainActive = false;
-    resultTitle.textContent = 'ゲームオーバー';
+    resultTitle.textContent = '終了';
     resultTitle.className = 'ng';
     resultDetail.textContent = missDetail(f);
     setResultBody(resultWrap(null, [
@@ -30679,7 +30807,7 @@ function endFlick(e) {
     return;
   }
   // ゴルフは弱いフリックの落とし分けが要るので最小長・最小速さを下げる。
-  // バーありは固定後の死に時間を減らすため最小長を画面高14%にする
+  // 真ん中狙いは固定後の死に時間を減らすため最小長を画面高14%にする
   var minLen = window.innerHeight *
     (S.golf ? 0.09 : S.barMode === 'on' ? 0.14 : 0.18);
   var minSpeed = S.golf ? 220 : FLICK_MIN_SPEED;
@@ -30701,25 +30829,22 @@ function endFlick(e) {
     refreshBand(0, 0);
     if (S.barState) S.barState.holdPointerId = null;
     // チャージでは弱いフリックでも守備は止まらない
-    elHint.style.display = '';
+    elHint.style.display =
+      S.barMode === 'on' && S.barState && S.barState.phase === 'locked'
+        ? 'none' : '';
     elHint.textContent =
       S.barMode === 'on' && S.barState && S.barState.phase === 'locked'
-        ? '離すとキック'
+        ? ''
         : ((S.charge && S.chargePhase === 'runup') ||
            (S.practice && S.practiceRunupPhase === 'runup'))
-          ? 'もう一度フリック' : 'もっと長く速く上へフリック';
+          ? 'もう一度はらう' : 'もっと長く速く上へはらう';
     setTimeout(function () {
       if (S.phase === 'aim' && !S.charge && !S.practice) {
-        if (S.golf && S.barMode === 'on' && S.golfCam === 'behind') {
-          elHint.style.display = '';
-          elHint.textContent = '指を置くと針が動く';
-        } else if (S.golf) { elHint.style.display = 'none'; }
+        if (S.golf) { elHint.style.display = 'none'; }
         else if (S.barMode === 'on') {
-          elHint.textContent = S.barState &&
-            S.barState.phase === 'locked'
-            ? '離すとキック' : '指を置くと針が動く';
+          elHint.style.display = 'none';
         }
-        else elHint.textContent = guideActive() ? '弧の回転方向へ曲がる' : '上へフリックして蹴る';
+        else elHint.textContent = guideActive() ? '弧の回転方向へ曲がる' : '上へはらって蹴る';
       }
     }, 1400);
     return;
@@ -30735,7 +30860,7 @@ stage.addEventListener('pointerup', function (e) {
     flick.barPlaced && S.barMode === 'on' && S.barState &&
     S.barState.phase === 'moving');
   endFlick(e);
-  // スワイプせず離したら針は固定せず未開始へ戻す
+  // スワイプせず離したら目盛りは固定せず未開始へ戻す
   if (barWasMoving && S.phase === 'aim' && S.barState &&
       S.barState.phase === 'moving') {
     barReleaseReset();
@@ -30760,8 +30885,8 @@ stage.addEventListener('pointercancel', function () {
   if (S.phase === 'aim' &&
       ((S.charge && S.chargePhase === 'runup') ||
        (S.practice && S.practiceRunupPhase === 'runup'))) {
-    elHint.style.display = '';
-    elHint.textContent = S.barMode === 'on' ? '離すとキック' : 'フリックで蹴る';
+    elHint.style.display = S.barMode === 'on' ? 'none' : '';
+    elHint.textContent = S.barMode === 'on' ? '' : '上へはらって蹴る';
   }
 });
 
@@ -30834,7 +30959,7 @@ document.addEventListener('keydown', function (e) {
   else if (e.key === ' ') {
     e.preventDefault(); audio();
     if (S.barMode === 'on' && S.barState) {
-      // PC: Spaceで針開始→もう一度で固定→もう一度で蹴る
+      // PC: Spaceで目盛り開始→もう一度で固定→もう一度で蹴る
       if (S.barState.phase === 'ready') { barStart(e.timeStamp); return; }
       if (S.barState.phase === 'moving') { barLock(e.timeStamp, null, e.timeStamp); return; }
     }
@@ -31005,7 +31130,7 @@ function animate() {
         }
       }
       // カメラは軸上に固定。動くのはピッチ（上下）とズームだけ。
-      // 例外: 的あての地面の的は着地・転がり・結果で真上視点へ移る（本編・チャージは不変）
+      // 例外: 的あての地面の的は着地・転がり・結果で真上視点へ移る（連続キック・チャージは不変）
       var cf = S.camFrame, bp = ballGroup.position;
       if (cf) {
         var along = (bp.x - cf.tee.x) * cf.dir.x + (bp.z - cf.tee.z) * cf.dir.z;
@@ -31288,7 +31413,7 @@ window.__conversionKick = {
     ck('center q=1', barQuality('on', 0).q === 1);
     ck('clean edge q=.94', Math.abs(barQualityAt(10) - 0.94) < 1e-9);
     ck('semi edge q~.875', Math.abs(barQualityAt(22) - 0.8753333333) < 1e-9);
-    // 針位相: ±40開始で中央1回目0.235s・踏み込み1.2sでx~26.5・
+    // 目盛りタイミング: ±40開始で中央1回目0.235s・踏み込み1.2sでx~26.5・
     // 中央2回目1.335s・開始期限1.7sでx~-71（待つと弱い）
     ck('needle center1 .235s',
        Math.abs(barNeedleAt(-40, 1, 40 / 170).x) < 1e-9);
@@ -31301,7 +31426,7 @@ window.__conversionKick = {
     ck('target needle end start',
        barNeedleAt(-100, 1, 0).x === -100 &&
        Math.abs(barNeedleAt(-100, 1, 100 / 170).x) < 1e-9);
-    // q_eff: 中央2回目~0.97、踏み込み~0.84、期限~0.52、バーなし期限~0.74
+    // q_eff: 中央2回目~0.97、踏み込み~0.84、期限~0.52、安定期限~0.74
     ck('q_eff center2 ~.97',
        Math.abs(effectiveQuality('on', 0, 1.335, true).q - 0.96625) < 1e-9);
     ck('q_eff plant ~.84',
