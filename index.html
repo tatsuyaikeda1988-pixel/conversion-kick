@@ -211,13 +211,6 @@
     box-shadow: 0 0 0 1.5px rgba(0,0,0,.45); }
   .slotPosts::before { left: 8px; }
   .slotPosts::after { right: 8px; }
-  .slotCrossbar { position: relative; height: 7px; margin: 24px -18px 8px;
-    border-radius: 4px;
-    background: linear-gradient(90deg, #f4f6f2 0 42%, #c62f3b 42% 58%, #f4f6f2 58% 100%);
-    box-shadow: 0 0 0 1.5px rgba(0,0,0,.45); }
-  .slotBallMark { position: absolute; left: 50%; top: -15px;
-    transform: translateX(-50%) rotate(-24deg); line-height: 0; }
-  .slotBallMark svg { width: 34px; height: 34px; }
   .slotRow { margin-top: 8px; }
   .slotWho { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
   .slotJersey { position: relative; flex: 0 0 auto; width: 36px; height: 36px;
@@ -241,54 +234,59 @@
     line-height: 1.3; margin-top: 2px; }
   .slotCand small { display: block; font-size: 10.5px; font-weight: 700;
     color: #cfe3d4; line-height: 1.4; margin-top: 1px; }
-  .slotCand .eqIcon { display: inline-block; will-change: transform, filter;
-    transition: filter .25s ease, opacity .25s ease; }
-  .slotCand.spinning .eqIcon { filter: blur(1.6px); opacity: .9;
-    animation: slotFloatL .42s ease-in-out infinite alternate; }
-  .slotCands .slotCand:last-child.spinning .eqIcon {
-    animation-name: slotFloatR; }
-  #golfSlotPanel.settling .slotCand.spinning .eqIcon {
-    filter: blur(.5px); animation-duration: .85s; }
-  @keyframes slotFloatL {
-    from { transform: translateY(3px) rotate(-13deg) scale(.94); }
-    to { transform: translateY(-7px) rotate(11deg) scale(1.06); } }
-  @keyframes slotFloatR {
-    from { transform: translateY(-7px) rotate(13deg) scale(1.06); }
-    to { transform: translateY(3px) rotate(-11deg) scale(.94); } }
-  /* キックオフ: 助走で沈み、蹴られてポスト間を抜け、着地で跳ねる */
-  #golfSlotPanel.ko-anim .slotBallMark {
-    animation: slotBallKick 2.45s cubic-bezier(.3,.6,.4,1) forwards; }
-  @keyframes slotBallKick {
-    0% { transform: translateX(-50%) translateY(0) rotate(-24deg) scale(1); }
-    10% { transform: translateX(-50%) translateY(6px) rotate(-12deg) scale(.94); }
-    14% { transform: translateX(-50%) translateY(8px) rotate(-6deg) scale(.92); }
-    24% { transform: translateX(-50%) translateY(-52px) rotate(48deg) scale(.66); }
-    48% { transform: translateX(-50%) translateY(-84px) rotate(168deg) scale(.52); }
-    72% { transform: translateX(-50%) translateY(-58px) rotate(272deg) scale(.64); }
-    88% { transform: translateX(-50%) translateY(1px) rotate(336deg) scale(1); }
-    94% { transform: translateX(-50%) translateY(-10px) rotate(336deg) scale(.97); }
-    100% { transform: translateX(-50%) translateY(0) rotate(336deg) scale(1); } }
-  #golfSlotPanel.ko-anim .slotJersey {
-    animation: slotJerseyKick 2.45s ease forwards; }
-  @keyframes slotJerseyKick {
-    0% { transform: rotate(0) translateY(0); }
-    14% { transform: rotate(-7deg) translateY(2px); }
-    22% { transform: rotate(5deg) translateY(-2px); }
-    40%, 84% { transform: rotate(0) translateY(0); }
-    90% { transform: rotate(0) translateY(2px) scaleY(.93); }
-    100% { transform: rotate(0) translateY(0) scaleY(1); } }
-  #golfSlotPanel.landed .slotCand {
-    animation: slotLand .38s ease; }
-  @keyframes slotLand {
-    0% { transform: translateY(-5px);
-      box-shadow: 0 0 0 2px rgba(255,255,255,.9),
-        0 0 18px rgba(126,224,140,.75); }
-    55% { transform: translateY(2px) scaleY(.97); }
+  .slotCand .eqIcon { display: inline-block; }
+  /* トライ演出: 選手が走って接地し、ボールを置く。文字は歓声だけ */
+  .tryStage { position: relative; height: 96px; margin: 2px 0 4px;
+    transition: height .25s ease, margin .25s ease, opacity .2s ease;
+    overflow: hidden; border-radius: 12px;
+    background: linear-gradient(180deg, rgba(46,125,50,.55),
+      rgba(27,80,36,.75)); }
+  .tryStage::after { content: ""; position: absolute; left: 0; right: 0;
+    bottom: 14px; height: 3px; background: rgba(255,255,255,.75); }
+  #golfSlotPanel.try-done .tryStage { height: 0; margin: 0; opacity: 0; }
+  .tryLine { position: absolute; top: 0; bottom: 0; right: 16%;
+    width: 5px; background: rgba(255,255,255,.9); }
+  .tryRunner { position: absolute; left: 4%; bottom: 12px; width: 92px;
+    line-height: 0; transform-origin: 70% 90%; opacity: 0; }
+  .tryRunner svg { width: 92px; height: 64px; }
+  .tryShout { position: absolute; left: 0; right: 0; top: 6px;
+    text-align: center; font-size: clamp(26px, 8.5vw, 40px);
+    font-weight: 900; letter-spacing: .04em; color: #fff;
+    text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.5);
+    opacity: 0; transform-origin: 50% 50%; white-space: nowrap; }
+  #golfSlotPanel.try-anim .tryRunner {
+    animation: tryRun 1.35s cubic-bezier(.3,.7,.4,1) forwards; }
+  @keyframes tryRun {
+    0% { left: 2%; opacity: 0; transform: translateY(0) rotate(0); }
+    8% { opacity: 1; }
+    20% { left: 34%; transform: translateY(-4px) rotate(4deg); }
+    26% { left: 52%; transform: translateY(6px) rotate(38deg); }
+    40% { left: 60%; transform: translateY(12px) rotate(58deg); }
+    55% { left: 63%; transform: translateY(15px) rotate(66deg); }
+    85% { left: 63%; opacity: 1; transform: translateY(15px) rotate(66deg); }
+    100% { left: 63%; opacity: 0; transform: translateY(10px) rotate(60deg); } }
+  #golfSlotPanel.try-anim .tryShout {
+    animation: tryShout 1.35s ease forwards; }
+  @keyframes tryShout {
+    0%, 24% { opacity: 0; transform: scaleX(.35) scaleY(.8); }
+    30% { opacity: 1; transform: scaleX(.5) scaleY(1); }
+    55% { opacity: 1; transform: scaleX(1) scaleY(1.08); }
+    85% { opacity: 1; transform: scaleX(1) scaleY(1); }
+    100% { opacity: 0; transform: scaleX(.62) scaleY(.7) translateY(-10px); } }
+  #golfSlotPanel.try-ground .slotCands .slotCand:first-child,
+  #golfSlotPanel.try-placed .slotCands .slotCand:last-child {
+    animation: slotPop .34s ease; }
+  @keyframes slotPop {
+    0% { transform: translateY(-6px) scale(1.04);
+      box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+    60% { transform: translateY(2px) scaleY(.97); }
     100% { transform: translateY(0); box-shadow: none; } }
+  #golfSlotPanel.landed .slotCand { animation: slotPop .34s ease; }
   /* 4人でも全員分と開始ボタンが1画面に収まる詰め方 */
   #golfSlotPanel.many h1 { font-size: 18px; }
   #golfSlotPanel.many .slotSub { font-size: 12.5px; margin-bottom: 5px; }
-  #golfSlotPanel.many .slotCrossbar { margin-top: 20px; margin-bottom: 5px; }
+  #golfSlotPanel.many .tryStage { height: 78px; }
+  #golfSlotPanel.many .tryRunner svg { width: 76px; height: 54px; }
   #golfSlotPanel.many .slotRow { margin-top: 6px; }
   #golfSlotPanel.many .slotWho { margin-bottom: 3px; }
   #golfSlotPanel.many .slotJersey,
@@ -305,9 +303,10 @@
   .slotCand.notPicked { opacity: .45; }
   #btnGolfSlotStart:disabled { opacity: .4; cursor: default; }
   @media (prefers-reduced-motion: reduce) {
-    .slotCand.spinning .eqIcon { filter: none; animation: none; }
-    #golfSlotPanel.ko-anim .slotBallMark,
-    #golfSlotPanel.ko-anim .slotJersey,
+    #golfSlotPanel.try-anim .tryRunner,
+    #golfSlotPanel.try-anim .tryShout,
+    #golfSlotPanel.try-ground .slotCand,
+    #golfSlotPanel.try-placed .slotCand,
     #golfSlotPanel.landed .slotCand { animation: none; }
   }
   /* contact-point pad */
@@ -1175,11 +1174,15 @@
   <button class="menuBtn" id="btnGolfSetupBack" type="button">戻る</button>
 </div>
 
-<div class="panel" id="golfSlotPanel" style="display:none" role="dialog" aria-label="キックオフ">
-  <h1>キックオフ</h1>
-  <p class="slotSub" id="golfSlotSub">全員分を同時に決めます。</p>
+<div class="panel" id="golfSlotPanel" style="display:none" role="dialog" aria-label="装備の選択">
+  <h1>装備</h1>
+  <p class="slotSub" id="golfSlotSub">全員に2つずつ出ます。1つ選んでください。</p>
+  <div class="tryStage" aria-hidden="true">
+    <div class="tryLine"></div>
+    <div class="tryRunner"><svg viewBox="0 0 120 84" aria-hidden="true"><circle cx="86" cy="14" r="9" fill="#e8b98a"/><path d="M78 8a9 9 0 0 1 16 2l-4 3a10 10 0 0 0-12-5z" fill="#3a2c20"/><path d="M62 24 L84 18 L92 34 L70 44 L56 36 Z" fill="#8a939c"/><path d="M70 40 L52 58 L38 54 L50 36 Z" fill="#5a646e"/><path d="M52 58 L34 76 L26 70 L40 52 Z" fill="#e8b98a"/><path d="M64 44 L78 62 L70 78 L56 58 Z" fill="#5a646e"/><path d="M78 62 L96 72 L92 80 L70 70 Z" fill="#e8b98a"/><path d="M84 26 L102 40 L96 50 L76 38 Z" fill="#e8b98a"/><ellipse cx="104" cy="52" rx="13" ry="8" transform="rotate(38 104 52)" fill="#f4f6f2" stroke="#8a4b21" stroke-width="2.4"/><path d="M96 44 L112 60 M100 42 L108 50 M104 46 L112 54" stroke="#8a4b21" stroke-width="1.8" fill="none"/></svg></div>
+    <div class="tryShout">TRRRRRYYYYY</div>
+  </div>
   <div class="slotPosts">
-    <div class="slotCrossbar"><span class="slotBallMark" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6.2" ry="9.5" fill="#f4f6f2" stroke="#8a4b21" stroke-width="1.6"/><path d="M12 5.5v13M9.2 9h5.6M9.2 12h5.6M9.2 15h5.6" stroke="#8a4b21" stroke-width="1.4" fill="none"/></svg></span></div>
     <div id="golfSlotRows"></div>
   </div>
   <button class="bigBtn" id="btnGolfSlotStart" type="button" style="margin-top:10px" disabled>これで始める</button>
@@ -3267,6 +3270,8 @@ var S = {
   golfExtraRef: null,       // 延長ホールの構成 {ci,hi}
   golfExtraWeather: null,   // 延長ホールの天候
   golfTide: 0,              // 潮位の段階（浜辺ホール。1打ごとに一段階進む）
+  golfTideDir: 1,           // 潮の向き（満ち=1／引く=-1。端で折り返す）
+  golfTideAnim: null,       // 汀線の移動アニメーション（見た目のみ）
   golfDynClock: 0,          // 動的オブジェクトの時計（ホール開始から連続運転）
   golfPending: null,        // 結果表示中に離脱した場合の再開位置
   golfFinished: false,      // コース完走（結果画面で停止）
@@ -3715,6 +3720,7 @@ function sanitizeGolfProgress2(pr) {
       ? Math.max(0, Math.min(pCount - 1, Math.floor(+pr.turn) || 0)) : 0,
     teeOrder: teeOrder, extraPlayers: extraPlayers,
     tide: Math.max(0, Math.min(3, Math.floor(+pr.tide) || 0)),
+    tideDir: pr.tideDir < 0 ? -1 : 1,
     shotIndex: Math.max(0, Math.min(9999, Math.floor(+pr.shotIndex) || 0)),
     contactY: isFinite(+pr.contactY) ? Math.max(-1, Math.min(1, +pr.contactY)) : -0.25,
     // 旧保存（barModeなし）は以前の蹴り方のまま完走させる
@@ -9393,10 +9399,12 @@ var GOLF_SEA_HOLES = [
     bunker: [{ u: 68, v: -10, ru: 4.5, rv: 3.5 }],
     slope: [],
     land: [
-      { shape: 'rect', u1: -8, u2: 84, v1: -18, tideV2: [12, 8, 4, 0], type: 'fairway' },
+      { shape: 'rect', u1: -8, u2: 84, v1: -18, tideV2: [12, 9, 6, 3.4],
+        tideCurve: { amp: 2.6, wave: 64, phase: 0.6 }, type: 'fairway' },
       { shape: 'rect', u1: -8, u2: 84, v1: -26, v2: -18, type: 'rough' }
     ],
-    dyn: [{ type: 'tide', levels: [12, 8, 4, 0] }],
+    dyn: [{ type: 'tide', levels: [12, 9, 6, 3.4],
+            curve: { amp: 2.6, wave: 64, phase: 0.6 } }],
     obstacles: [
       { u: 26, v: -16, h: 6, kind: 'broadleaf' }, { u: 44, v: -12, h: 1.6, kind: 'rock' },
       { u: 58, v: -8, h: 1.4, kind: 'crate' }, { u: 64, v: -14, h: 2.4, kind: 'scarecrow' }
@@ -10063,7 +10071,7 @@ var GOLF_VALLEY_HOLES = [
     water: [], mud: [],
     bunker: [{ u: 66, v: -10, ru: 4.5, rv: 3.2 }, { u: 136, v: 9, ru: 4, rv: 3 },
              { u: 86, v: -1.8, ru: 4.5, rv: 3.6, branchDrop: true }],
-    slope: [],
+    slope: [{ u1: 86, u2: 132, v1: 2.4, v2: 11.6, du: 1.5, dv: 0 }],
     land: [
       { shape: 'rect', u1: 120, u2: 148, v1: -14, v2: 14, type: 'fairway', h: 4 },
       { shape: 'rect', u1: 58, u2: 92, v1: -16, v2: 16, type: 'fairway', h: 4 },
@@ -10180,10 +10188,12 @@ var GOLF_VALLEY_HOLES = [
     water: [], mud: [],
     bunker: [{ u: 64, v: 10, ru: 4.5, rv: 3.2 },
              { u: 110, v: 3.9, ru: 4.5, rv: 3.6, branchDrop: true }],
-    slope: [],
+    slope: [{ u1: 112, u2: 160, v1: -12.2, v2: -5.8, du: 1.0, dv: 0 }],
     land: [
+      // 迂回の出口: 帯（h3）が終わる158から石段でゴール段（h6）へ上がる。
+      // 石段を先に書いて優先させ、出口の壁を作らない
+      { shape: 'rect', u1: 158, u2: 168, v1: 7, v2: 21, type: 'steps', h1: 3, h2: 6 },
       { shape: 'rect', u1: 156, u2: 176, v1: -14, v2: 14, type: 'fairway', h: 6 },
-      { shape: 'rect', u1: 148, u2: 156, v1: 8, v2: 20, type: 'steps', h1: 3, h2: 6 },
       { shape: 'rect', u1: 84, u2: 118, v1: -16, v2: 2, type: 'fairway', h: 6 },
       { shape: 'rect', u1: 84, u2: 118, v1: 2, v2: 20, type: 'fairway', h: 3 },
       { shape: 'rect', u1: 72, u2: 84, v1: -16, v2: -8, type: 'steps', h1: 0, h2: 6 },
@@ -10199,7 +10209,7 @@ var GOLF_VALLEY_HOLES = [
               detourType: 'fairway', shortcutV: -9, detourV: 14,
               shortcutHalf: 3.2, detourHalf: 6.5, shortcutH: 6, detourH: 3,
               hazardH: 0, drop: { u: 110, v: 3.9 } },
-    waterfall: { u1: 128, u2: 136, v1: -15, v2: -4, top: 14, push: 24 },
+    waterfall: { u1: 128, u2: 136, v1: -15, v2: -4, top: 14, push: 10 },
     windBands: [{ y1: 0, y2: 8, du: 0, dv: -5 }, { y1: 8, y2: 99, du: 0, dv: 6 }],
     flagWinds: [0, 0, 1, 1],
     dyn: [
@@ -10308,9 +10318,10 @@ var GOLF_FARM_HOLES = [
     walls: [
       { u1: 60, u2: 80, v1: 2, v2: 2.4, h: 1.2, color: 0x8a6a48, roof: 0x6a4e30 }
     ],
-    branch: { u1: 88, u2: 116, hazard: 'water', shortcutType: 'stone',
+    branch: { u1: 88, u2: 116, hazard: 'water', shortcutType: 'slab',
               detourType: 'fairway', shortcutV: 8, detourV: -12,
-              shortcutHalf: 2.6, detourHalf: 6.5, shortcutH: 0.45, detourH: 0,
+              shortcutHalf: 3.2, detourHalf: 6.5, shortcutH: 0.35, detourH: 0,
+              shortcutColor: 0x9a958c,
               hazardH: 0, drop: { u: 80, v: -1.9 } },
     dyn: [
       { type: 'windmill', label: '風車', u: 68, v: -9, hubH: 6, bladeR: 4.2,
@@ -10364,7 +10375,7 @@ var GOLF_FARM_HOLES = [
     water: [], mud: [],
     bunker: [{ u: 70, v: -11, ru: 4.5, rv: 3.2 },
              { u: 104, v: 2.9, ru: 4.5, rv: 3.6, branchDrop: true }],
-    slope: [],
+    slope: [{ u1: 106, u2: 154, v1: -13.2, v2: -6.8, du: 1.0, dv: 0 }],
     land: [
       { shape: 'rect', u1: 40, u2: 46, v1: 3, v2: 8, type: 'stone', h: 0.45 },
       { shape: 'rect', u1: 76, u2: 82, v1: -3, v2: 2, type: 'stone', h: 0.45 },
@@ -10377,9 +10388,10 @@ var GOLF_FARM_HOLES = [
     walls: [
       { u1: 52, u2: 72, v1: -6, v2: -5.6, h: 1.2, color: 0x8a6a48, roof: 0x6a4e30 }
     ],
-    branch: { u1: 112, u2: 142, hazard: 'water', shortcutType: 'stone',
+    branch: { u1: 112, u2: 142, hazard: 'water', shortcutType: 'slab',
               detourType: 'fairway', shortcutV: -10, detourV: 13,
-              shortcutHalf: 2.6, detourHalf: 6.5, shortcutH: 0.45, detourH: 0,
+              shortcutHalf: 3.2, detourHalf: 6.5, shortcutH: 0.35, detourH: 0,
+              shortcutColor: 0x9a958c,
               hazardH: 0, drop: { u: 104, v: 2.9 } },
     dyn: [
       { type: 'windmill', label: '風車', u: 94, v: 6, hubH: 6, bladeR: 4.2,
@@ -10485,7 +10497,8 @@ var GOLF_MINE_HOLES = [
     slope: [],
     land: [
       { shape: 'rect', u1: 120, u2: 142, v1: -1.6, v2: 1.6, type: 'rail', h: 6 },
-      { shape: 'rect', u1: 116, u2: 124, v1: -14, v2: -6, type: 'steps', h1: 3, h2: 6 },
+      // 迂回の出口: 帯（h3）が終わる130から石段で上の段（h6）へ上がる
+      { shape: 'rect', u1: 130, u2: 142, v1: -19, v2: -5, type: 'steps', h1: 3, h2: 6 },
       { shape: 'rect', u1: 120, u2: 146, v1: -14, v2: 14, type: 'stone', h: 6 },
       { shape: 'rect', u1: 58, u2: 92, v1: -16, v2: 16, type: 'stone', h: 3 },
       { shape: 'rect', u1: 46, u2: 58, v1: -10, v2: 2, type: 'steps', h1: 0, h2: 3 },
@@ -10501,7 +10514,8 @@ var GOLF_MINE_HOLES = [
                { u1: 64, u2: 84, v1: -16, v2: 16, h: 9 }],
     branch: { u1: 92, u2: 120, hazard: 'water', shortcutType: 'rail',
               detourType: 'stone', shortcutV: 9, detourV: -12,
-              shortcutHalf: 2.6, detourHalf: 6.5, shortcutH: 3, detourH: 3,
+              shortcutHalf: 2.6, detourHalf: 6.5, shortcutH: 6, detourH: 3,
+              shortcutExtendFwd: 18, detourExtendFwd: 10,
               hazardH: 0, drop: { u: 84, v: -1.9 } },
     dyn: [
       { type: 'sprite', kind: 'cart', label: 'トロッコ', axis: 'u', v: 0,
@@ -10847,9 +10861,9 @@ var GOLF_PORT_HOLES = [
       { u1: 36, u2: 48, v1: -13, v2: -10.4, h: 5.2, color: 0x3f9e6e, roof: 0x2f7a54, container: true },
       { u1: 118, u2: 130, v1: -13, v2: -10.4, h: 2.6, color: 0xc75146, roof: 0x9c3d34, container: true }
     ],
-    branch: { u1: 64, u2: 112, hazard: 'sea', drawHazard: true,
-              shortcutType: 'roof', detourType: 'asphalt',
-              shortcutV: 8, detourV: -12, shortcutHalf: 3.0, detourHalf: 6.5,
+    branch: { u1: 72, u2: 112, hazard: 'sea', drawHazard: true,
+              shortcutType: 'asphalt', detourType: 'asphalt',
+              shortcutV: 8, detourV: -12, shortcutHalf: 3.6, detourHalf: 6.5,
               shortcutH: 5.2, detourH: 0, hazardH: 0,
               shortcutColor: 0x9c3d34, detourColor: 0x4a5058,
               drop: { u: 56, v: -1.9 } },
@@ -10906,9 +10920,12 @@ var GOLF_SNOW_HOLES = [
     L: 98, par: 4, wx: -3.0, wz: 0.7, rain: 0, night: 0, cloud: 0.3, snow: 0,
     snowCourse: true, goalH: 0,
     center: [[0, 0], [98, 0]], fairwayW: 26,
-    water: [], mud: [], bunker: [], slope: [],
+    water: [], mud: [],
+    bunker: [{ u: 49, v: 10.5, ru: 13, rv: 3.6 },
+             { u: 49, v: -10.5, ru: 13, rv: 3.6 }],
+    slope: [],
     land: [
-      { shape: 'ellipse', u: 49, v: 0, ru: 16, rv: 13, type: 'ice', h: 0 }
+      { shape: 'ellipse', u: 49, v: 0, ru: 16, rv: 6.5, type: 'ice', h: 0 }
     ].concat(golfSnowLand(98)),
     walls: [],
     dyn: [
@@ -10996,7 +11013,7 @@ var GOLF_SNOW_HOLES = [
     snowCourse: true, goalH: 6,
     center: [[0, 0], [64, 8], [108, 4], [142, 0]], fairwayW: 28,
     water: [], mud: [],
-    bunker: [{ u: 96, v: 8, ru: 4.5, rv: 3.6, branchDrop: true }],
+    bunker: [{ u: 96, v: 14, ru: 4.5, rv: 3.6, branchDrop: true }],
     slope: [{ u1: 84, u2: 108, v1: -13, v2: -1, du: -3, dv: 0 },
             { u1: 64, u2: 108, v1: 1, v2: 15, du: -1.64, dv: 0 }],
     land: [
@@ -11014,14 +11031,14 @@ var GOLF_SNOW_HOLES = [
     ],
     walls: [],
     // 分岐帯: 頂上の氷の近道（先は雪原の受け）／雪原の迂回、間は深雪
-    branch: { u1: 108, u2: 120, hazard: 'ob', drawHazard: true,
+    branch: { u1: 108, u2: 124, hazard: 'ob', drawHazard: true,
               hazardColor: 0xa9c4de, shortcutColor: 0x8fcbe8,
               detourColor: 0xf2f6fa,
               shortcutType: 'ice', detourType: 'snowfield',
               shortcutV: -7, detourV: 8, shortcutHalf: 3.0, detourHalf: 6.5,
               shortcutH: 6, detourH: 6, hazardH: 6,
               shortcutExtendBack: 0, detourExtendBack: 0,
-              drop: { u: 96, v: 8 } },
+              drop: { u: 96, v: 14 } },
     dyn: [
       { type: 'chairlift', label: 'リフト', u: 96, pylonV: 17,
         min: -18, max: 18, period: 7.6, phase0: 0.55, diffTag: 'always' },
@@ -11079,6 +11096,8 @@ var GOLF_DESERT_HOLES = [
     center: [[0, 0], [34, 0], [52, 13], [72, 13], [104, 0]], fairwayW: 22,
     water: [], mud: [], bunker: [], slope: [],
     land: [
+      // 水切りで越えた先の受け（オアシスの南東岸、幅6mの砂道）
+      { shape: 'rect', u1: 62, u2: 80, v1: -12, v2: -6, type: 'fairway', h: 0 },
       { shape: 'ellipse', u: 52, v: -6, ru: 14, rv: 10, type: 'sea', h: 0 },
       { shape: 'rect', u1: 34, u2: 72, v1: 9, v2: 17, type: 'fairway', h: 0 }
     ].concat(golfDesertLand(104)),
@@ -11188,7 +11207,7 @@ var GOLF_DESERT_HOLES = [
     center: [[0, 0], [70, 0], [104, 13], [140, 13], [172, 0]], fairwayW: 24,
     water: [], mud: [],
     bunker: [{ u: 88, v: 2.9, ru: 4.5, rv: 3.6, branchDrop: true }],
-    slope: [],
+    slope: [{ u1: 90, u2: 140, v1: -11, v2: -5, du: 1.0, dv: 0 }],
     land: [
       { shape: 'rect', u1: 58, u2: 150, v1: -11, v2: -5, type: 'fairway', h: 0 },
       { shape: 'rect', u1: 64, u2: 156, v1: 7, v2: 19, type: 'fairway', h: 0 },
@@ -11268,7 +11287,9 @@ var GOLF_AQUARIUM_HOLES = [
     center: [[0, 0], [110, 0]], fairwayW: 24,
     water: [], mud: [], bunker: [], slope: [],
     land: [
-      { shape: 'rect', u1: 44, u2: 78, v1: -9, v2: 9, type: 'ice', h: 0 }
+      { shape: 'rect', u1: 44, u2: 78, v1: -4.5, v2: 4.5, type: 'ice', h: 0 },
+      { shape: 'rect', u1: 44, u2: 78, v1: 4.5, v2: 9, type: 'sea', h: 0 },
+      { shape: 'rect', u1: 44, u2: 78, v1: -9, v2: -4.5, type: 'sea', h: 0 }
     ].concat(golfAquariumLand(110)),
     walls: [],
     dyn: [
@@ -11373,7 +11394,7 @@ var GOLF_AQUARIUM_HOLES = [
     // 間は水槽。屋根からデッキへ、トンネルから迂回へそのままつながる）
     L: 156, par: 5, wx: -3.8, wz: -0.7, rain: 0, night: 0, cloud: 0.9,
     aquariumCourse: true, goalH: 0,
-    center: [[0, 0], [60, 4], [108, 10], [134, 5], [156, 0]], fairwayW: 24,
+    center: [[0, 0], [60, 4], [108, 12.5], [134, 5], [156, 0]], fairwayW: 24,
     water: [], mud: [],
     bunker: [{ u: 84, v: -0.1, ru: 4.5, rv: 3.6, branchDrop: true }],
     slope: [],
@@ -11385,10 +11406,10 @@ var GOLF_AQUARIUM_HOLES = [
     ],
     branch: { u1: 92, u2: 124, hazard: 'sea', drawHazard: true,
               hazardColor: 0x14608e,
-              shortcutType: 'roof', detourType: 'stone',
-              shortcutV: -7, detourV: 10, shortcutHalf: 3.0, detourHalf: 6.5,
+              shortcutType: 'slab', detourType: 'stone',
+              shortcutV: -7, detourV: 12.5, shortcutHalf: 3.0, detourHalf: 6.5,
               shortcutH: 6, detourH: 0, hazardH: 0,
-              shortcutExtendBack: 0, detourExtendBack: 0,
+              shortcutExtendBack: 6, detourExtendBack: 10,
               shortcutColor: 0x7fc4dc, detourColor: 0x8a9aa8,
               drop: { u: 84, v: -0.1 } },
     dyn: [
@@ -11875,24 +11896,26 @@ var GOLF_RENOVATION = [
   { targetL: [86, 122, 124, 50, 128, 168],
     branch: { u1: 88, u2: 114, hazard: 'water', shortcutType: 'fairway',
               detourType: 'fairway', shortcutV: 10, detourV: -11,
-              shortcutHalf: 2.2, dropBack: 16,
+              shortcutHalf: 3.4, dropBack: 8,
+              slope: [{ u1: 82, u2: 126, v1: 6.6, v2: 13.4, du: 1.5, dv: 0 }],
               center: [[0, 0], [55, 6], [101, -11], [132, -5], [168, 0]] } },
   { targetL: [52, 124, 112, 112, 118, 182],
     branch: { u1: 96, u2: 124, hazard: 'sea', shortcutType: 'fairway',
               detourType: 'fairway', shortcutV: -9, detourV: 15,
               center: [[0, 0], [59, -4], [110, 15], [145, 6], [182, 0]] } },
   { targetL: [52, 118, 122, 92, 118, 174],
-    branch: { u1: 94, u2: 126, hazard: 'onsen', shortcutType: 'stone',
-              detourType: 'stone', shortcutV: 0, detourV: 18, shortcutH: 0.45,
+    branch: { u1: 94, u2: 126, hazard: 'onsen', shortcutType: 'slab',
+              detourType: 'stone', shortcutV: 0, detourV: 18, shortcutH: 0.35,
+              shortcutColor: 0x9a958c,
               center: [[0, 0], [80, 0], [110, 18], [142, 8], [174, 0]] } },
   { targetL: [54, 88, 88, 122, 116, 176],
     branch: { u1: 98, u2: 118, hazard: 'lava', shortcutType: 'slab',
-              detourType: 'slab', shortcutV: -6, detourV: 17, shortcutHalf: 6.5,
+              detourType: 'slab', shortcutV: -6, detourV: 17, shortcutHalf: 3.2,
               center: [[0, 0], [70, 0], [112, 17], [145, 6], [176, 0]] } },
   { targetL: [54, 116, 126, 104, 122, 178],
     branch: { u1: 104, u2: 134, hazard: 'water', shortcutType: 'fairway',
               detourType: 'fairway', shortcutV: -9, detourV: 16,
-              shortcutH: 5, detourH: 5, hazardH: 2,
+              shortcutH: 8, detourH: 5, hazardH: 5,
               center: [[0, 0], [70, 0], [119, 16], [148, 7], [178, 0]] } }
 ];
 function golfScaleHoleU(hole, k) {
@@ -11934,6 +11957,7 @@ GOLF_COURSES.forEach(function (course, ci) {
   // 最終ホール: 近道／迂回の分岐帯
   var fin = course.holes[5], br = ren.branch;
   fin.center = br.center;
+  if (br.slope) fin.slope = (fin.slope || []).concat(br.slope);
   fin.branch = {
     u1: br.u1, u2: br.u2, hazard: br.hazard,
     shortcutType: br.shortcutType, detourType: br.detourType,
@@ -11941,6 +11965,11 @@ GOLF_COURSES.forEach(function (course, ci) {
     shortcutHalf: br.shortcutHalf || 3.6, detourHalf: 6.5,
     shortcutH: br.shortcutH || 0, detourH: br.detourH || 0,
     hazardH: br.hazardH || 0,
+    shortcutColor: br.shortcutColor, detourColor: br.detourColor,
+    shortcutExtendBack: br.shortcutExtendBack,
+    detourExtendBack: br.detourExtendBack,
+    shortcutExtendFwd: br.shortcutExtendFwd,
+    detourExtendFwd: br.detourExtendFwd,
     // ドロップ先のバンカーは迂回の帯に接する位置に置く。帯の上に
     // 置くと砂の絵なのにフェアウェイ判定になる
     drop: { u: br.u1 - (br.dropBack || 8),
@@ -11956,6 +11985,14 @@ GOLF_COURSES.forEach(function (course, ci) {
       return !(sh.shape === 'ellipse' &&
                sh.u > br.u1 - 10 && sh.u < br.u2 + 15);
     });
+    // 最終島を近道の出口（u2+12=136）まで前倒しし、出口先の海を消す。
+    // 楕円は帯の終わり（u2=124）より先から始まるので帯の中は海のまま
+    fin.land.unshift(
+      { shape: 'ellipse', u: 148, v: -2, ru: 16, rv: 18, type: 'fairway' },
+      { shape: 'ellipse', u: 148, v: -2, ru: 19, rv: 21, type: 'rough' },
+      // 迂回の出口（u134）から最終島へつなぐ小島
+      { shape: 'ellipse', u: 140, v: 13, ru: 8, rv: 7, type: 'fairway' },
+      { shape: 'ellipse', u: 140, v: 13, ru: 10, rv: 9, type: 'rough' });
   }
   // 帯の中の壁・障害物・バンカーは分岐の読みを邪魔するので外す
   // （町の橋の欄干だけは近道の縁として残す）
@@ -12872,17 +12909,30 @@ function golfBunkerBaseH(hole, b) {
     var br = hole.branch;
     var scBack = br.shortcutExtendBack == null ? 6 : br.shortcutExtendBack;
     var dtBack = br.detourExtendBack == null ? 10 : br.detourExtendBack;
-    if (b.u >= br.u1 - scBack && b.u <= br.u2 + 12 &&
+    if (b.u >= br.u1 - scBack &&
+        b.u <= br.u2 + (br.shortcutExtendFwd == null ? 12 : br.shortcutExtendFwd) &&
         Math.abs(b.v - br.shortcutV) <= br.shortcutHalf) {
       h = Math.max(h, br.shortcutH || 0);
     }
-    if (b.u >= br.u1 - dtBack && b.u <= br.u2 + 10 &&
+    if (b.u >= br.u1 - dtBack &&
+        b.u <= br.u2 + (br.detourExtendFwd == null ? 10 : br.detourExtendFwd) &&
         Math.abs(b.v - br.detourV) <= br.detourHalf) {
       h = Math.max(h, br.detourH || 0);
     }
   }
   b._baseH = h;
   return h;
+}
+// 潮の汀線: 直線で切らず、ゆるくうねる海岸線にする。判定と描画で
+// 同じ式を使う（ティーとゴール付近ではうねりを消す）
+function golfTideCurveOffset(curve, hole, u) {
+  if (!curve) return 0;
+  var k = Math.max(0, Math.min(1, (u + 10) / (hole.L + 10)));
+  return curve.amp * Math.sin(2 * Math.PI * u / curve.wave + curve.phase) *
+    Math.sin(Math.PI * k);
+}
+function golfTideEdgeAt(hole, dyn, u, level) {
+  return level + golfTideCurveOffset(dyn && dyn.curve, hole, u);
 }
 // opts.skipLift: 昇降機の床の下にいるボールの、下の地形を読む時用
 function golfTerrainAt(hole, u, v, tide, diffKey, dynT, opts) {
@@ -12919,12 +12969,12 @@ function golfTerrainAt(hole, u, v, tide, diffKey, dynT, opts) {
       (diffKey === 'easy' ? 1.3 : diffKey === 'hard' ? 0.75 : 1);
     var branchCand = null, branchStrip = false;
     if (u >= br.u1 - (br.shortcutExtendBack == null ? 6 : br.shortcutExtendBack) &&
-        u <= br.u2 + 12 &&
+        u <= br.u2 + (br.shortcutExtendFwd == null ? 12 : br.shortcutExtendFwd) &&
         Math.abs(v - br.shortcutV) <= scHalf) {
       branchCand = { type: br.shortcutType, slope: slope, h: br.shortcutH };
       branchStrip = true;
     } else if (u >= br.u1 - (br.detourExtendBack == null ? 10 : br.detourExtendBack) &&
-        u <= br.u2 + 10 &&
+        u <= br.u2 + (br.detourExtendFwd == null ? 10 : br.detourExtendFwd) &&
         Math.abs(v - br.detourV) <= br.detourHalf) {
       branchCand = { type: br.detourType, slope: slope, h: br.detourH };
       branchStrip = true;
@@ -12992,8 +13042,10 @@ function golfTerrainAt(hole, u, v, tide, diffKey, dynT, opts) {
       var inside = sh.shape === 'ellipse'
         ? golfInEllipse(u, v, sh)
         : (u >= sh.u1 && u <= sh.u2 &&
-           v >= (sh.tideV1 ? sh.tideV1[td] : sh.v1) &&
-           v <= (sh.tideV2 ? sh.tideV2[td] : sh.v2));
+           v >= (sh.tideV1 ? sh.tideV1[td] +
+                   golfTideCurveOffset(sh.tideCurve, hole, u) : sh.v1) &&
+           v <= (sh.tideV2 ? sh.tideV2[td] +
+                   golfTideCurveOffset(sh.tideCurve, hole, u) : sh.v2));
       if (inside) {
         var landH = golfLandHeight(sh, u, v);
         if (sh.lift != null && hole.dyn && hole.dyn[sh.lift]) {
@@ -17827,9 +17879,11 @@ function golfBranchClipRects(hole) {
   var dtBack = br.detourExtendBack == null ? 10 : br.detourExtendBack;
   return [
     { u1: br.u1, u2: br.u2, v1: -27, v2: 27, hazard: true },
-    { u1: br.u1 - scBack, u2: br.u2 + 12,
+    { u1: br.u1 - scBack,
+      u2: br.u2 + (br.shortcutExtendFwd == null ? 12 : br.shortcutExtendFwd),
       v1: br.shortcutV - scHalf, v2: br.shortcutV + scHalf },
-    { u1: br.u1 - dtBack, u2: br.u2 + 10,
+    { u1: br.u1 - dtBack,
+      u2: br.u2 + (br.detourExtendFwd == null ? 10 : br.detourExtendFwd),
       v1: br.detourV - br.detourHalf, v2: br.detourV + br.detourHalf }
   ];
 }
@@ -18156,6 +18210,66 @@ function golfShapeMesh(hole, sh, mat, y, grow) {
   golfGroup.add(m);
   return m;
 }
+// 潮位の面（海面・泡・濡れた帯）は汀線に沿う帯メッシュで描く。
+// 判定の汀線（golfTideEdgeAt）と頂点を一致させる
+function golfTideRibbon(hole, mat, y, lowFn, highFn) {
+  var seg = 36, pos = [], uv = [], idx = [];
+  for (var i = 0; i <= seg; i++) {
+    var u = -12 + (hole.L + 12) * i / seg;
+    var a = golfWorld(hole, u, lowFn(u), y);
+    var b = golfWorld(hole, u, highFn(u), y);
+    pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    uv.push(u * 0.1, 0, u * 0.1, 1);
+    if (i < seg) {
+      var k = i * 2;
+      idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+    }
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  var mesh = new THREE.Mesh(geo, golfGroundMat(mat, y));
+  mesh.receiveShadow = true;
+  golfGroup.add(mesh);
+  return mesh;
+}
+function golfTideRibbonUpdate(mesh, hole, y, lowFn, highFn) {
+  var attr = mesh.geometry.getAttribute('position');
+  var seg = (attr.count / 2) - 1;
+  for (var i = 0; i <= seg; i++) {
+    var u = -12 + (hole.L + 12) * i / seg;
+    var a = golfWorld(hole, u, lowFn(u), y);
+    var b = golfWorld(hole, u, highFn(u), y);
+    attr.setXYZ(i * 2, a.x, a.y, a.z);
+    attr.setXYZ(i * 2 + 1, b.x, b.y, b.z);
+  }
+  attr.needsUpdate = true;
+  mesh.geometry.computeVertexNormals();
+}
+function golfBuildTideVis(hole, dyn, seaMat, wetColor) {
+  var lo = Math.min.apply(null, dyn.levels);
+  var hi = Math.max.apply(null, dyn.levels);
+  var top = hole.portCourse ? 26 : 36;
+  // 濡れた帯は満潮の範囲の痕跡。ゴールライン（u=L）で止める
+  golfTideRibbon(hole,
+    new THREE.MeshStandardMaterial({ color: wetColor, roughness: 1,
+      transparent: true, opacity: 0.55 }), 0.065,
+    function (u) { return golfTideEdgeAt(hole, dyn, u, lo); },
+    function (u) { return golfTideEdgeAt(hole, dyn, u, hi); });
+  var edge = dyn.levels[Math.max(0, Math.min(dyn.levels.length - 1, S.golfTide))];
+  var seaMesh = golfTideRibbon(hole, seaMat, 0.075,
+    function (u) { return golfTideEdgeAt(hole, dyn, u, edge); },
+    function () { return top; });
+  var foamMesh = golfTideRibbon(hole,
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true,
+      opacity: 0.55, depthWrite: false }), 0.085,
+    function (u) { return golfTideEdgeAt(hole, dyn, u, edge) - 0.35; },
+    function (u) { return golfTideEdgeAt(hole, dyn, u, edge) + 0.35; });
+  golfDynVis.push({ dyn: dyn, hole: hole, seaMesh: seaMesh,
+                    foamMesh: foamMesh, tideTop: top });
+}
 function buildGolfSeaBase(hole) {
   var seaMat = new THREE.MeshStandardMaterial({
     color: 0x1d5fae, roughness: 0.3, transparent: true, opacity: 0.96 });
@@ -18179,28 +18293,10 @@ function buildGolfSeaBase(hole) {
     // 「乗れそうで海判定」の罠になる
     golfShapeMesh(hole, sh, mats[sh.type], y, 0);
   }
-  // 潮位: 濡れた砂の帯（満潮の範囲の痕跡）と、現在の海面
+  // 潮位: 濡れた砂の帯（満潮の範囲の痕跡）と、現在の海面・泡
   (hole.dyn || []).forEach(function (dyn) {
     if (dyn.type !== 'tide') return;
-    var lo = Math.min.apply(null, dyn.levels), hi = Math.max.apply(null, dyn.levels);
-    // 濡れた帯はゴールライン（u=L）で止める。ゴール裏まで伸ばすと
-    // ゴールエリアの色が帯で分割されて見える
-    golfPlane(hole, (hole.L - 8) / 2, (lo + hi) / 2, hi - lo, hole.L + 8,
-      new THREE.MeshStandardMaterial({ color: 0xbfa06a, roughness: 1, transparent: true, opacity: 0.55 }),
-      0.065);
-    var seaMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
-      golfGroundMat(seaMat, 0.075));
-    seaMesh.rotation.x = -Math.PI / 2;
-    seaMesh.receiveShadow = true;
-    golfGroup.add(seaMesh);
-    // 海岸線の泡: 直線の境界が「切断」ではなく汀線として読めるように
-    var foamMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
-      golfGroundMat(new THREE.MeshBasicMaterial({ color: 0xffffff,
-        transparent: true, opacity: 0.55, depthWrite: false }), 0.085));
-    foamMesh.rotation.x = -Math.PI / 2;
-    golfGroup.add(foamMesh);
-    golfDynVis.push({ dyn: dyn, hole: hole, seaMesh: seaMesh,
-                      foamMesh: foamMesh });
+    golfBuildTideVis(hole, dyn, seaMat, 0xbfa06a);
   });
   // ゴールエリア（対岸）: 横はバンカー、平らな幅はコースの厳しさで変わる
   // 砂の範囲は判定どおり |v|<=24・奥14mまで（はみ出すと海判定の砂になる）
@@ -18974,26 +19070,10 @@ function buildGolfPortBase(hole) {
     golfShapeMesh(hole, sh, mats[sh.type] || mats.asphalt,
       0.014 + (hole.land.length - i) * 0.004, 0);
   }
-  // 潮位: 濡れた帯（満潮の範囲の痕跡）と現在の海面
+  // 潮位: 濡れた帯（満潮の範囲の痕跡）と現在の海面・泡
   (hole.dyn || []).forEach(function (dyn) {
     if (dyn.type !== 'tide') return;
-    var lo = Math.min.apply(null, dyn.levels), hi = Math.max.apply(null, dyn.levels);
-    // 濡れた帯はゴールライン（u=L）で止める（ゴール裏へはみ出させない）
-    golfPlane(hole, (hole.L - 8) / 2, (lo + hi) / 2, hi - lo, hole.L + 8,
-      new THREE.MeshStandardMaterial({ color: 0x2e343c, roughness: 1,
-        transparent: true, opacity: 0.55 }), 0.065);
-    var seaMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
-      golfGroundMat(seaMat, 0.075));
-    seaMesh.rotation.x = -Math.PI / 2;
-    seaMesh.receiveShadow = true;
-    golfGroup.add(seaMesh);
-    var foamMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
-      golfGroundMat(new THREE.MeshBasicMaterial({ color: 0xffffff,
-        transparent: true, opacity: 0.55, depthWrite: false }), 0.085));
-    foamMesh.rotation.x = -Math.PI / 2;
-    golfGroup.add(foamMesh);
-    golfDynVis.push({ dyn: dyn, hole: hole, seaMesh: seaMesh,
-                      foamMesh: foamMesh });
+    golfBuildTideVis(hole, dyn, seaMat, 0x2e343c);
   });
   // コンテナ（2段積みは境目に帯）と倉庫。描画寸法＝壁の判定寸法
   var contTex = golfContainerTexture(); contTex.repeat.set(3, 1);
@@ -20053,16 +20133,26 @@ function golfUpdateDynVis() {
         chair.position.set(chairP.x, vis.baseH || 0, chairP.z);
       });
     } else if (dyn.type === 'tide' && vis.seaMesh) {
+      // 汀線は1打ごとに一段階だけ、なめらかに移る（急に半面が
+      // 水になる見え方をしない）。判定は新しい段階で確定済み
       var edge = dyn.levels[Math.max(0, Math.min(dyn.levels.length - 1, S.golfTide))];
-      // 海面はゴール裏と、港のアスファルト帯（v26〜28）を覆わない
-      var width = (hole.portCourse ? 26 : 36) - edge;
-      var sp = golfWorld(hole, (hole.L - 12) / 2, edge + width / 2, 0.075);
-      vis.seaMesh.scale.set(width, hole.L + 12, 1);
-      vis.seaMesh.position.set(sp.x, sp.y, sp.z);
+      var anim = S.golfTideAnim;
+      if (anim) {
+        var ak = (performance.now() - anim.startAt) / 900;
+        if (ak >= 1) { S.golfTideAnim = null; }
+        else {
+          var ae = ak * ak * (3 - 2 * ak);
+          edge = anim.from + (anim.to - anim.from) * ae;
+        }
+      }
+      var top = vis.tideTop || (hole.portCourse ? 26 : 36);
+      golfTideRibbonUpdate(vis.seaMesh, hole, 0.075,
+        function (u) { return golfTideEdgeAt(hole, dyn, u, edge); },
+        function () { return top; });
       if (vis.foamMesh) {
-        var fp2 = golfWorld(hole, (hole.L - 12) / 2, edge, 0.085);
-        vis.foamMesh.scale.set(0.7, hole.L + 12, 1);
-        vis.foamMesh.position.set(fp2.x, fp2.y, fp2.z);
+        golfTideRibbonUpdate(vis.foamMesh, hole, 0.085,
+          function (u) { return golfTideEdgeAt(hole, dyn, u, edge) - 0.35; },
+          function (u) { return golfTideEdgeAt(hole, dyn, u, edge) + 0.35; });
       }
     }
   });
@@ -20225,10 +20315,12 @@ function buildGolfHole(hole) {
     // 海の帯でも近道・迂回の周りに砂の縁は付けない（判定は海）
     var scBack = br.shortcutExtendBack == null ? 6 : br.shortcutExtendBack;
     var dtBack = br.detourExtendBack == null ? 10 : br.detourExtendBack;
-    branchPlane(br.u1 - scBack, br.u2 + 12, br.shortcutV, scHalfVis,
+    var scFwd = br.shortcutExtendFwd == null ? 12 : br.shortcutExtendFwd;
+    var dtFwd = br.detourExtendFwd == null ? 10 : br.detourExtendFwd;
+    branchPlane(br.u1 - scBack, br.u2 + scFwd, br.shortcutV, scHalfVis,
       br.shortcutColor != null ? br.shortcutColor
         : stripColors[br.shortcutType], br.shortcutH, null, 5);
-    branchPlane(br.u1 - dtBack, br.u2 + 10, br.detourV, br.detourHalf,
+    branchPlane(br.u1 - dtBack, br.u2 + dtFwd, br.detourV, br.detourHalf,
       br.detourColor != null ? br.detourColor
         : stripColors[br.detourType], br.detourH, null, 4);
     // 近道の縁と進行方向の山形（帯の面より手前に描く）
@@ -20236,8 +20328,9 @@ function buildGolfHole(hole) {
       polygonOffset: true, polygonOffsetFactor: -8,
       polygonOffsetUnits: -420 });
     [-1, 1].forEach(function (side) {
-      golfPlane(hole, (br.u1 + br.u2) / 2 + 3, br.shortcutV + side * scHalfVis,
-        0.35, br.u2 - br.u1 + 18, edgeMat, br.shortcutH + 0.10);
+      golfPlane(hole, (br.u1 - scBack + br.u2 + scFwd) / 2,
+        br.shortcutV + side * scHalfVis,
+        0.35, br.u2 - br.u1 + scBack + scFwd, edgeMat, br.shortcutH + 0.10);
     });
     for (var ci2 = 0; ci2 < 4; ci2++) {
       var chevGeo = new THREE.ConeGeometry(1.1, 3, 4);
@@ -20913,7 +21006,7 @@ function golfSnapshot(turnOverride) {
     turn: turnOverride == null ? S.golfTurn : turnOverride,
     teeOrder: golfTeeOrderFor(S.golfExtra ? golfHoleCount() : S.golfHole),
     extraPlayers: S.golfExtra ? S.golfExtraPlayers : null,
-    tide: S.golfTide, shotIndex: S.golfShotIndex,
+    tide: S.golfTide, tideDir: S.golfTideDir, shotIndex: S.golfShotIndex,
     contactY: S.golfPlayerContactY,
     convPending: S.golfConv ? S.golfConv.owner : null,
     players: S.golfPlayers.map(function (pl) {
@@ -21194,6 +21287,8 @@ function startGolfHole(idx, resume) {
   if (!resume && !S.golfExtra) S.golfExtra = false;
   S.golfStage = 'play';
   S.golfTide = resume ? resume.tide : 0;
+  S.golfTideDir = resume && resume.tideDir < 0 ? -1 : 1;
+  S.golfTideAnim = null;
   S.golfDynClock = 0;   // 動的オブジェクトはホール開始から連続運転
   S.golfBridgeRolls = [];
   S.golfBridgeRollClock = 0;
@@ -21314,6 +21409,8 @@ function startGolfExtra() {
     }
   });
   S.golfTide = 0;
+  S.golfTideDir = 1;
+  S.golfTideAnim = null;
   S.golfDynClock = 0;
   S.golfBridgeRolls = [];
   S.golfBridgeRollClock = 0;
@@ -21708,18 +21805,44 @@ function golfSlotParticipants(mode, count, cpuCharKey) {
             color: GOLF_JERSEY_COLORS[0], numColor: '#1a1200' }];
 }
 var golfSlotCtx = null;
-/* キックオフの風切り音。候補の中身では音を変えない */
-function golfSlotWindSound() {
+/* トライの接地音と歓声。候補の中身では音を変えない。
+   低い着地音2回と歓声だけ（銃声・電子音・叫び声は入れない） */
+function golfTrySound(second) {
   if (!S.sound || !audio()) return;
   var t = AC.currentTime;
-  sfxNoise(t, 1.7)
-    .connect(sfxFilter('bandpass', 700, 1.1, 2400, t, 0.9))
-    .connect(sfxEnv(t, 0.05, 0.35, 1.25))
+  sfxTone('sine', 96, 48, t, 0.22, sfxOut(), 0.30, 0.004);
+  sfxNoise(t, 0.16)
+    .connect(sfxFilter('lowpass', 420, 0.8, 180, t, 0.14))
+    .connect(sfxEnv(t, 0.16, 0.004, 0.14))
     .connect(sfxOut());
+  if (second) {
+    sfxNoise(t, 0.85)
+      .connect(sfxFilter('bandpass', 760, 0.7, 1150, t, 0.5))
+      .connect(sfxEnv(t, 0.10, 0.16, 0.62))
+      .connect(sfxOut());
+    sfxNoise(t + 0.05, 0.8)
+      .connect(sfxFilter('bandpass', 1350, 0.7, 1700, t, 0.5))
+      .connect(sfxEnv(t + 0.05, 0.055, 0.18, 0.55))
+      .connect(sfxOut());
+  }
 }
-/* キックオフ: 助走→キック→空中で装備が入れ替わり→全員同時着地・開示。
-   装備は演出前に決まっており、演出は見せ方だけ。止める操作は入れない。
-   選択は全員が決まるまで他人には伏せ、全員決定後に一斉に開く */
+function golfSlotShowCand(ctx, pi, candIdx, full) {
+  var p = ctx.participants[pi];
+  var eq = golfEquipDef(ctx.cands[pi][candIdx]);
+  var b = ctx.candBtns[pi][candIdx];
+  b.innerHTML = golfEquipIconHtml(eq.key) +
+    '<span class="scName"></span>' + (full ? '<small></small>' : '');
+  b.querySelector('.scName').textContent = full ? eq.label : '？';
+  if (full) {
+    b.querySelector('small').textContent = eq.spec;
+    b.setAttribute('aria-label',
+      p.name + 'の装備: ' + eq.label + '（' + eq.spec + '）');
+  }
+}
+/* トライ演出: 選手が走って接地した瞬間に全員の1つ目、ボールを
+   置いた瞬間に2つ目と名前・効果を同時に出す。候補は演出前に
+   決まっており、演出は見せ方だけ。タップで開示完了へ飛べる
+   （結果は変わらない）。選択は全員が決まるまで他人には伏せる */
 function openGolfSlot(participants, weather, onDone, onCancel) {
   hidePanels();
   resultPanel.style.display = 'none';
@@ -21774,15 +21897,19 @@ function openGolfSlot(participants, weather, onDone, onCancel) {
     rowsEl.appendChild(row);
   });
   document.getElementById('golfSlotSub').textContent =
-    '全員分を同時に決めます。';
+    '全員に2つずつ出ます。1つ選んでください。';
   var startBtn = document.getElementById('btnGolfSlotStart');
   startBtn.disabled = true;
   startBtn.textContent = 'これで始める';
   var panel = document.getElementById('golfSlotPanel');
   panel.classList.toggle('many', participants.length > 2);
-  panel.classList.remove('ko-anim', 'settling', 'landed');
+  panel.classList.remove('try-anim', 'try-ground', 'try-placed', 'landed', 'try-done');
   panel.style.display = 'block';
   panel.scrollTop = 0;
+  panel.onclick = function (e) {
+    if (ctx.stopped || e.target.id === 'btnGolfSlotBack') return;
+    stopGolfSlot(ctx, false);
+  };
   var reduced = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) {
@@ -21790,54 +21917,30 @@ function openGolfSlot(participants, weather, onDone, onCancel) {
     return;
   }
   void panel.offsetWidth;
-  panel.classList.add('ko-anim');
-  var spinKeys = GOLF_EQUIPS.slice(1).map(function (eq) { return eq.key; });
+  panel.classList.add('try-anim');
   var later = function (ms, fn) {
     ctx.timers.push(setTimeout(function () {
       if (golfSlotCtx === ctx && !ctx.stopped) fn();
     }, ms));
   };
-  var swapIcons = function (final) {
-    ctx.candBtns.forEach(function (btns, pi) {
-      var keys;
-      if (final) {
-        keys = ctx.cands[pi];
-      } else {
-        var pool = spinKeys.slice();
-        var a = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
-        var b = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
-        keys = [a, b];
-      }
-      btns.forEach(function (btn, candIdx) {
-        btn.classList.add('spinning');
-        btn.innerHTML = golfEquipIconHtml(keys[candIdx]) +
-          '<span class="scName">？</span>';
-      });
-    });
-  };
-  // 助走の足音（加速）→キック→空中
-  later(0, function () { stepSound(false, 0); });
-  later(130, function () { stepSound(false, 1); });
-  later(240, function () { stepSound(true, 2); });
+  // 接地: 全員の1つ目を同時に出す（名前と効果はまだ伏せる）
   later(350, function () {
-    kickSound(0.75, 1, { mode: 'golf' });
-    golfSlotWindSound();
-    swapIcons(false);
+    golfTrySound(false);
+    panel.classList.add('try-ground');
+    participants.forEach(function (p, pi) {
+      golfSlotShowCand(ctx, pi, 0, false);
+    });
   });
-  var t = 350;
-  var swapLoop = function () {
-    var interval = t < 1550 ? 60
-      : t < 1700 ? 95 : t < 1830 ? 135 : 185;
-    t += interval;
-    if (t >= 1950) return;
-    later(t, function () { swapIcons(false); });
-    swapLoop();
-  };
-  swapLoop();
-  later(1550, function () { panel.classList.add('settling'); });
-  // 最後の絵は本物の装備へ収束させ、開示の少し前に止める
-  later(1950, function () { swapIcons(true); });
-  later(2150, function () { stopGolfSlot(ctx, false); });
+  // ボールを置く: 2つ目と、両方の名前・効果を同時に出す
+  later(750, function () {
+    golfTrySound(true);
+    panel.classList.add('try-placed');
+    participants.forEach(function (p, pi) {
+      golfSlotShowCand(ctx, pi, 0, true);
+      golfSlotShowCand(ctx, pi, 1, true);
+    });
+  });
+  later(1350, function () { stopGolfSlot(ctx, false); });
 }
 function stopGolfSlot(ctx, silent) {
   if (golfSlotCtx !== ctx || ctx.stopped) return;
@@ -21845,27 +21948,20 @@ function stopGolfSlot(ctx, silent) {
   ctx.timers.forEach(function (id) { clearTimeout(id); });
   ctx.timers = [];
   var panel = document.getElementById('golfSlotPanel');
-  panel.classList.remove('settling');
+  panel.onclick = null;
+  panel.classList.add('try-done');
   if (!silent) {
     panel.classList.add('landed');
-    bounceSound(0.6, 10, 'grass');
     ctx.timers.push(setTimeout(function () {
-      panel.classList.remove('landed', 'ko-anim');
+      panel.classList.remove('landed', 'try-anim', 'try-ground', 'try-placed');
     }, 450));
   } else {
-    panel.classList.remove('ko-anim');
+    panel.classList.remove('try-anim', 'try-ground', 'try-placed');
   }
   ctx.participants.forEach(function (p, pi) {
     ctx.candBtns[pi].forEach(function (b, candIdx) {
-      var eq = golfEquipDef(ctx.cands[pi][candIdx]);
-      b.classList.remove('spinning');
       b.disabled = !!p.cpu;
-      b.setAttribute('aria-label',
-        p.name + 'の装備: ' + eq.label + '（' + eq.spec + '）');
-      b.innerHTML = golfEquipIconHtml(eq.key) +
-        '<span class="scName"></span><small></small>';
-      b.querySelector('.scName').textContent = eq.label;
-      b.querySelector('small').textContent = eq.spec;
+      golfSlotShowCand(ctx, pi, candIdx, true);
     });
     if (p.cpu) {
       ctx.picked[pi] = golfCpuSlotPick(p.charKey, ctx.cands[pi], ctx.weather);
@@ -21906,7 +22002,8 @@ function closeGolfSlot() {
   }
   golfSlotCtx = null;
   var panel = document.getElementById('golfSlotPanel');
-  panel.classList.remove('ko-anim', 'settling', 'landed', 'many');
+  panel.onclick = null;
+  panel.classList.remove('try-anim', 'try-ground', 'try-placed', 'landed', 'many', 'try-done');
   panel.style.display = 'none';
   return ctx;
 }
@@ -22317,7 +22414,7 @@ function renderGolfSetup() {
   // 主ボタンは常に選択モードでの新規開始。続きは別枠のボタンから
   setup.progress = !!setupProgress;
   document.getElementById('btnGolfSetupStart').textContent =
-    S.golfItemMethodSel === 'slot' ? 'キックオフして始める'
+    S.golfItemMethodSel === 'slot' ? 'トライから始める'
     : S.golfModeSel === 'cpu' ? 'CPUと対戦を始める'
     : S.golfModeSel === 'pvp' ? '友だちと対戦を始める'
     : 'ひとりで始める';
@@ -23285,15 +23382,32 @@ function golfTideDyn(hole) {
   return (hole.dyn || []).filter(function (d) { return d.type === 'tide'; })[0] || null;
 }
 // 潮位は1打ごとに一段階進める。満ちてボールが海に入る場合は岸へ寄せる
+function golfTideNextDir(hole) {
+  var dyn = golfTideDyn(hole);
+  if (!dyn) return 1;
+  if (S.golfTide >= dyn.levels.length - 1) return -1;
+  if (S.golfTide <= 0) return 1;
+  return S.golfTideDir < 0 ? -1 : 1;
+}
 function golfAdvanceTide() {
   var hole = golfHole();
   var dyn = golfTideDyn(hole);
   if (!dyn) return;
-  S.golfTide = (S.golfTide + 1) % dyn.levels.length;
+  // 満ちて引く往復にする。端から端へ飛ぶと汀線が一気に跳ぶ
+  var from = dyn.levels[S.golfTide];
+  S.golfTideDir = golfTideNextDir(hole);
+  S.golfTide += S.golfTideDir;
+  var reduced = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  S.golfTideAnim = reduced ? null
+    : { from: from, to: dyn.levels[S.golfTide], startAt: performance.now() };
   golfUpdateDynVis();
+  var shoreV = function (ball) {
+    return golfTideEdgeAt(hole, dyn, ball.u, dyn.levels[S.golfTide]) - 0.6;
+  };
   if (!S.golfBall.h && !S.golfBall.conv &&
       golfTerrainAt(hole, S.golfBall.u, S.golfBall.v, S.golfTide, S.golfDiff).type === 'sea') {
-    S.golfBall.v = dyn.levels[S.golfTide] - 0.6;
+    S.golfBall.v = shoreV(S.golfBall);
   }
   if (golfIsVersus() && S.golfPlayers) {
     // 待つ側全員も岸へ寄せる（置いていかれる選手を作らない）
@@ -23302,7 +23416,7 @@ function golfAdvanceTide() {
       if (!other.ball.h && !other.ball.conv &&
           golfTerrainAt(hole, other.ball.u, other.ball.v,
             S.golfTide, S.golfDiff).type === 'sea') {
-        other.ball.v = dyn.levels[S.golfTide] - 0.6;
+        other.ball.v = shoreV(other.ball);
       }
     });
   }
@@ -24506,7 +24620,7 @@ function golfCourseEnd() {
       golfResult(kDraw ? '引き分け'
           : versusPlayerLabel(kWinners[0]) + 'の勝ち',
         kDraw ? 'mid' : 'ok', kDetail,
-        roundMethod === 'slot' ? 'キックオフしてもう一度' : 'もう一度', function () {
+        roundMethod === 'slot' ? 'トライからもう一度' : 'もう一度', function () {
           golfStartRound(ci, diffKey,
             { mode: 'pvp', format: 'knockout', weatherMode: kWMode,
               equip: kEquip, equipMethod: roundMethod, slotDraw: true,
@@ -24614,7 +24728,7 @@ function golfCourseEnd() {
             return versusPlayerLabel(i);
           }).join('・') + 'の勝ち',
       pDraw ? 'mid' : 'ok', pDetail,
-      roundMethod === 'slot' ? 'キックオフしてもう一度' : 'もう一度', function () {
+      roundMethod === 'slot' ? 'トライからもう一度' : 'もう一度', function () {
         golfStartRound(ci, diffKey,
           { mode: 'pvp', weatherMode: pWMode, equip: pEquip,
             equipMethod: roundMethod, slotDraw: true,
@@ -24733,7 +24847,7 @@ function golfCourseEnd() {
     var cpuEquipNow = S.golfCpuEquip, cpuRandom8 = S.golfRandom8;
     golfResult(win > 0 ? '勝ち' : win < 0 ? '負け' : '引き分け',
       win > 0 ? 'ok' : win < 0 ? 'ng' : 'mid', detail,
-      roundMethod === 'slot' ? 'キックオフしてもう一度' : 'もう一度', function () {
+      roundMethod === 'slot' ? 'トライからもう一度' : 'もう一度', function () {
         golfStartRound(ci, diffKey,
           { mode: mode, cpuChar: charKey, weatherMode: wMode, equip: equip,
             equipMethod: roundMethod, slotDraw: true,
@@ -24826,7 +24940,7 @@ function golfCourseEnd() {
       }, extras, body2);
   } else {
     golfResult('完走', diff <= 0 ? 'ok' : 'mid', detail2,
-      roundMethod === 'slot' ? 'キックオフしてもう一度' : 'もう一度', function () {
+      roundMethod === 'slot' ? 'トライからもう一度' : 'もう一度', function () {
         golfStartRound(ci, diffKey,
           { mode: 'solo', weatherMode: wMode2, equip: equip2,
             equipMethod: roundMethod, slotDraw: true,
@@ -26541,6 +26655,9 @@ function refreshHUD() {
       (golfHeightCourse(hole)
         ? '高低差 ' + (heightDiff > 0 ? '+' : '') + heightDiff + 'm・' : '') +
       golfTerrainLabel(hole, terr.type) + (terr.slope ? '・傾斜' : '') +
+      (golfTideDyn(hole)
+        ? '・潮 ' + (golfTideNextDir(hole) < 0 ? '引いていく' : '満ちてくる')
+        : '') +
       '・' + golfWeatherLabel(golfCurrentWeather()) +
       (hole.windBands
         ? '・' + (hole.desertCourse ? '砂嵐' : '谷風') + ' ' +
@@ -26639,13 +26756,14 @@ function refreshHUD() {
   // バーは1本だけ: 真ん中狙いは目盛り（蹴り方）のみで旧助走バーは
   // 出さない。安定のチャージ・練習だけ守備が迫る／助走バーを出す
   $('hudTimer').style.display =
-    ((S.charge || S.practice) && S.barMode !== 'on') &&
+    ((S.charge || S.practice) && S.barMode === 'off') &&
     S.phase === 'aim' ? 'block' : 'none';
   document.body.classList.toggle('runupMode',
-    !!((S.charge || S.practice) && S.barMode !== 'on'));
+    !!((S.charge || S.practice) && S.barMode === 'off'));
   document.body.classList.toggle('barOn', S.barMode === 'on');
   var pt = $('btnPracticeBarToggle');
-  if (pt) pt.textContent = S.barSel.practice === 'on' ? '真ん中狙い' : '安定';
+  if (pt) pt.textContent = !S.barMode ? 'そのまま'
+    : S.barMode === 'on' ? '真ん中狙い' : '安定';
   barRender(performance.now());
   updateTargetGuide();
 }
@@ -26912,7 +27030,7 @@ function barReleaseReset() {
    縮み、右端が踏み込みマーカーに届いたら踏み込み */
 function updateRunupGauge(nowMs) {
   // 真ん中狙いは目盛りに統一。旧助走／守備が迫るバーは出さない
-  if (S.barMode === 'on' || (!S.charge && !S.practice)) { $('hudTimer').style.display = 'none'; return; }
+  if (S.barMode !== 'off' || (!S.charge && !S.practice)) { $('hudTimer').style.display = 'none'; return; }
   // チャージは離指期限（2.10秒）までを1本で見せ、踏み込み位置に印を置く。
   // 練習は期限がないので踏み込み前後だけ
   var total = S.charge
@@ -27013,7 +27131,8 @@ function resetPracticeRunup() {
 function updateRunupVis(nowMs, dt) {
   updateDust(dt || 0.016);
   var mode = runupMode();
-  if (!mode || S.phase === 'start' || S.phase === 'over' || !S.place) {
+  if (!mode || (mode === 'practice' && !S.barMode) ||
+      S.phase === 'start' || S.phase === 'over' || !S.place) {
     kickerGroup.visible = false;
     S.camBobY = 0;
     return;
@@ -27365,9 +27484,11 @@ function resumeMain() {
   hidePanels();
   setupKick(false);
 }
-// 練習: 配置・ティー・風はそのまま。連続キックの記録には影響しない
+// 練習: 配置・ティー・風はそのまま。連続キックの記録には影響しない。
+// 蹴り方もそのまま引き継ぐ（連続キックの失敗から入ったら連続と同じ
+// そのままの蹴り方。練習の再試行でも今の蹴り方を変えない）。
+// 安定／真ん中狙いへの切り替えは練習画面のボタンで明示した時だけ
 function setupPractice() {
-  S.barMode = barSanitizeMode(S.barSel.practice);
   S.practice = true;
   S.target = false;
   clearTargetMatch();
@@ -27941,7 +28062,7 @@ function beginAim() {
         ? versusPlayerFullLabel(S.targetTurn) : '')
     : S.target && S.targetMode === 'pvp'
     ? versusPlayerFullLabel(S.targetTurn) + '・上へはらって蹴る'
-    : (S.charge || S.practice) ? '指を置いて助走・上へはらって蹴る'
+    : (S.charge || (S.practice && S.barMode)) ? '指を置いて助走・上へはらって蹴る'
     : guideActive() ? '弧の回転方向へ曲がる' : '上へはらって蹴る';
   drawPadDot();
   // チャージ: 構えから始める。守備はゴールライン後方で静止し、
@@ -28636,14 +28757,14 @@ $('btnPracticeBarToggle').addEventListener('click', function () {
   this.blur(); audio();
   if (!S.practice || S.phase !== 'aim') return;
   if (S.barState && S.barState.phase !== 'ready') return;
-  S.barSel.practice = S.barSel.practice === 'on' ? 'off' : 'on';
-  S.barMode = S.barSel.practice;
-  saveSelections();
+  S.barMode = !S.barMode ? 'off' : S.barMode === 'off' ? 'on' : null;
+  if (S.barMode) { S.barSel.practice = S.barMode; saveSelections(); }
   if (S.practiceRunupPhase === 'runup') resetPracticeRunup();
   barResetForAim();
   elHint.style.display = S.barMode === 'on' ? 'none' : '';
-  elHint.textContent = S.barMode === 'on'
-    ? '' : '指を置いて助走・上へはらって蹴る';
+  elHint.textContent = S.barMode === 'on' ? ''
+    : S.barMode === 'off' ? '指を置いて助走・上へはらって蹴る'
+    : '上へはらって蹴る';
   refreshHUD();
 });
 $('btnPracticeMenu').addEventListener('click', function () { this.blur(); audio(); openPracticePanel('start'); });
@@ -28980,7 +29101,7 @@ function doKick(input, trace, releaseStamp) {
     runupElapsed = swipeElapsed;
   } else if (S.practice) {
     var pstamp = saneStamp(releaseStamp);
-    if (S.practiceRunupPhase === 'ready' && S.barMode !== 'on') {
+    if (S.practiceRunupPhase === 'ready' && S.barMode === 'off') {
       startPracticeRunup(pstamp);
     }
     if (!onsetStamp) onsetStamp = pstamp;
@@ -30541,11 +30662,15 @@ function decideResult() {
     resultTitle.textContent = f.goal ? '入った！' : '外れた';
     resultTitle.className = f.goal ? 'ok' : 'ng';
     resultDetail.textContent = f.goal ? '入った。' : missDetail(f);
-    setResultBody(resultWrap(runupResultNode(f), [
-      { k: '踏み込み', v: runupPlantLabel(f.runupElapsed || 0), wide: true },
-      { k: '蹴り方', v: barResultLabel(f), wide: true },
-      { k: '蹴る位置', v: contactLabel(f.contactY) + '・' +
-          contactFlightLabel(f.contactY), wide: true }]));
+    setResultBody(f.barMode
+      ? resultWrap(runupResultNode(f), [
+          { k: '踏み込み', v: runupPlantLabel(f.runupElapsed || 0), wide: true },
+          { k: '蹴り方', v: barResultLabel(f), wide: true },
+          { k: '蹴る位置', v: contactLabel(f.contactY) + '・' +
+              contactFlightLabel(f.contactY), wide: true }])
+      : resultWrap(null, [
+          { k: '蹴る位置', v: contactLabel(f.contactY) + '・' +
+              contactFlightLabel(f.contactY), wide: true }]));
     btnNext.textContent = '同じ位置でもう一度';
     btnNext.onclick = function () { btnNext.blur(); setupPractice(); };
     btnPractice.textContent = '配置を変える';
@@ -30687,7 +30812,7 @@ stage.addEventListener('pointerdown', function (e) {
   if (S.barMode !== 'on' && S.charge && S.chargePhase === 'ready') {
     startRunup(e.timeStamp);
   }
-  if (S.barMode !== 'on' && S.practice &&
+  if (S.barMode === 'off' && S.practice &&
       S.practiceRunupPhase === 'ready') {
     startPracticeRunup(e.timeStamp);
   }
@@ -30967,7 +31092,7 @@ document.addEventListener('keydown', function (e) {
     if (S.barMode !== 'on' && S.charge && S.chargePhase === 'ready') {
       startRunup(e.timeStamp); return;
     }
-    if (S.barMode !== 'on' && S.practice &&
+    if (S.barMode === 'off' && S.practice &&
         S.practiceRunupPhase === 'ready') {
       startPracticeRunup(e.timeStamp); return;
     }
