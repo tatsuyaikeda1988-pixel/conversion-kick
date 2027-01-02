@@ -1921,6 +1921,39 @@ function needleShortLabel(x) {
   if (Math.abs(x) <= BAR_SEMI_X) return '中央寄り';
   return x > 0 ? '右寄り' : '左寄り';
 }
+// キック接触の演出階層（2027-01-02検証の推奨仕様）。固定した瞬間や
+// 目盛りが中央を通過した瞬間ではなく、実際に蹴った接触でだけ出す。
+// 芯（|x|<=10 かつ q_eff>=0.92）だけ白金の閃光＋芝・土片18〜24個を
+// 280〜380ms、中央寄り（|x|<=22）は閃光なしで8〜12個を180〜240ms、
+// それ以外・安定・以前の蹴り方は土煙4〜6個のみ。踏み込みぴったり
+// （±0.08秒、+1点と同じ窓）は階層と独立に踏み込み足の輪で示す。
+// 文字・緑の粒子・軌跡・星・紙吹雪・画面揺れ・止めは入れない。
+// CPU・対戦も実際の x / q_eff で同じ判定、ゴルフは個数0.7倍。
+var KICK_FX_FULL_Q = 0.92;
+function kickFxTier(barMode, quality, power01, golf) {
+  var x = quality && quality.x != null ? Math.abs(quality.x) : null;
+  var q = quality ? quality.q : null;
+  var p = Math.max(0, Math.min(1, power01 == null ? 0.7 : power01));
+  var plantRing = !!(quality && isFinite(quality.plantOffset) &&
+    Math.abs(quality.plantOffset) <= 0.08);
+  var spec;
+  if (barMode === 'on' && x != null && x <= BAR_CLEAN_X &&
+      q != null && q >= KICK_FX_FULL_Q) {
+    var kf = Math.max(0, Math.min(1, (q - KICK_FX_FULL_Q) / 0.08));
+    spec = { tier: 'full', count: Math.round(18 + 6 * kf),
+             dur: 0.28 + 0.10 * kf, flash: true };
+  } else if (barMode === 'on' && x != null && x <= BAR_SEMI_X) {
+    var ks = 1 - x / BAR_SEMI_X;
+    spec = { tier: 'semi', count: Math.round(8 + 4 * ks),
+             dur: 0.18 + 0.06 * ks, flash: false };
+  } else {
+    spec = { tier: 'dust', count: 4 + Math.round(2 * p),
+             dur: 0.16 + 0.06 * p, flash: false };
+  }
+  if (golf) spec.count = Math.max(3, Math.round(spec.count * 0.7));
+  spec.plantRing = plantRing;
+  return spec;
+}
 // ゴルフCPUの目盛りのばらつき（的あてのSD表を流用、中心は0。
 // カーブ好みは計画側のcurveBiasで付いているので中心は寄せない）
 function golfCpuBarSD(key) {
@@ -23034,14 +23067,17 @@ function golfKick(input, trace, releaseStamp) {
   document.getElementById('padWrap').style.visibility = 'hidden';
   trailReset();
   trailPush(st.b.p);
-  burstMat.color.set(0x9fd97a);
-  fireBurst(st.b.p, golfDirWorld(st.dir));
+  // 接触の演出は蹴った瞬間に、実際の目盛り位置と品質で決める
+  // （CPUも同じ。ゴルフは0.7倍）
+  var golfFx = fireKickFx(st.b.p, golfDirWorld(st.dir), S.barMode,
+    kickQuality, { golf: true, power: st.power });
   var kickTerr = golfTerrainAt(hole, S.golfBall.u, S.golfBall.v,
     S.golfTide, S.golfDiff, S.golfDynClock);
   kickSound(st.power, 1 - 0.05 * Math.abs(S.contact.y + 0.15), {
     surface: (S.golfBall.h || 0) > (kickTerr.h || 0) + 0.05
       ? 'roof' : kickTerr.type,
-    mode: 'golf', curve01: (input && input.curve) || 0
+    mode: 'golf', curve01: (input && input.curve) || 0,
+    center: golfFx.center
   });
   refreshHUD();
 }
@@ -25411,6 +25447,188 @@ function updateBurst(dt) {
   burstGeo.attributes.position.needsUpdate = true;
 }
 
+/* キック接触の閃光＋芝・土片（kickFxTier の階層どおり）。
+   粒子はボールの後方・下方へ低く散らし、ボールや矢印や守備を
+   覆わない。結果が出る前に終わる長さだけ出す。プールは48個で
+   使い回し、新規確保はしない。色は土・藁・白金で、緑では
+   良し悪しを色分けしない（個数と閃光の有無で読める形にする）。
+   動きを減らす設定では閃光を出さず、粒子も1/3に減らす。 */
+var KICK_FX_N = 48;
+var kickFxPos = new Float32Array(KICK_FX_N * 3);
+var kickFxCol = new Float32Array(KICK_FX_N * 3);
+var kickFxVel = [];
+var kickFxLife = new Float32Array(KICK_FX_N);
+var kickFxGeo = new THREE.BufferGeometry();
+kickFxGeo.setAttribute('position',
+  new THREE.BufferAttribute(kickFxPos, 3));
+kickFxGeo.setAttribute('color', new THREE.BufferAttribute(kickFxCol, 3));
+for (var kfi = 0; kfi < KICK_FX_N; kfi++) kickFxPos[kfi * 3 + 1] = -10;
+var kickFxMat = new THREE.PointsMaterial({
+  alphaMap: dotTex, vertexColors: true, size: 0.09,
+  transparent: true, opacity: 0, depthWrite: false
+});
+var kickFxPoints = new THREE.Points(kickFxGeo, kickFxMat);
+kickFxPoints.frustumCulled = false;
+kickFxPoints.renderOrder = 6;
+scene.add(kickFxPoints);
+var kickFxFlash = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: dotTex, color: 0xfff0c4, transparent: true, opacity: 0,
+  depthWrite: false, blending: THREE.AdditiveBlending
+}));
+kickFxFlash.renderOrder = 7;
+kickFxFlash.visible = false;
+scene.add(kickFxFlash);
+var kickFxRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.30, 0.40, 40),
+  new THREE.MeshBasicMaterial({ color: 0xffe9b0, side: THREE.DoubleSide,
+    transparent: true, opacity: 0, depthWrite: false }));
+kickFxRing.rotation.x = -Math.PI / 2;
+kickFxRing.renderOrder = 6;
+kickFxRing.visible = false;
+scene.add(kickFxRing);
+var kickFxT = 0, kickFxDur = 0, kickFxGroundY = 0;
+var kickFxFlashT = 0, kickFxFlashScale = 1;
+var kickFxRingT = 0, kickFxRingReduced = false;
+var kickFxLast = null;
+var KICK_FX_COLORS = {
+  full: [0xfff0c0, 0xe8d9a8, 0xc8a878, 0x8a6b42, 0x5d4630],
+  semi: [0xe3d3a8, 0xc8a878, 0x8a6b42, 0x5d4630],
+  dust: [0xcbb490, 0xa8895e, 0x7d6547]
+};
+function fireKickFx(origin, dir, barMode, quality, opts) {
+  opts = opts || {};
+  var spec = kickFxTier(barMode, quality, opts.power, !!opts.golf);
+  var reduced = !!(window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var count = reduced ? Math.max(2, Math.ceil(spec.count / 3))
+    : spec.count;
+  count = Math.min(KICK_FX_N, count);
+  var scale = opts.golf ? 0.7 : 1;
+  var right = { x: -dir.z, z: dir.x };
+  var groundY = (origin.y == null ? 0.30 : origin.y) - 0.30;
+  kickFxGroundY = groundY;
+  kickFxT = 0;
+  kickFxDur = spec.dur;
+  kickFxMat.size = 0.09 * (opts.golf ? 0.7 : 1);
+  kickFxMat.opacity = spec.tier === 'dust' ? 0.55 : 0.95;
+  var speedMul = (spec.tier === 'full' ? 1
+    : spec.tier === 'semi' ? 0.75 : 0.5) * (opts.golf ? 0.85 : 1);
+  var palette = KICK_FX_COLORS[spec.tier];
+  var col = new THREE.Color();
+  for (var i = 0; i < KICK_FX_N; i++) {
+    if (i >= count) {
+      kickFxPos[i * 3 + 1] = -10;
+      kickFxLife[i] = 0;
+      continue;
+    }
+    var lat0 = (Math.random() - 0.5) * 0.16;
+    kickFxPos[i * 3] = origin.x - dir.x * 0.10 + right.x * lat0;
+    kickFxPos[i * 3 + 1] = groundY + 0.05 + Math.random() * 0.05;
+    kickFxPos[i * 3 + 2] = origin.z - dir.z * 0.10 + right.z * lat0;
+    var back = (0.9 + Math.random() * 1.7) * speedMul;
+    var lat = (Math.random() - 0.5) * 1.4 * speedMul;
+    kickFxVel[i] = {
+      x: -dir.x * back + right.x * lat,
+      y: (0.6 + Math.random() * 1.5) * speedMul,
+      z: -dir.z * back + right.z * lat
+    };
+    kickFxLife[i] = spec.dur * (0.7 + Math.random() * 0.3);
+    col.setHex(palette[Math.floor(Math.random() * palette.length)]);
+    kickFxCol[i * 3] = col.r;
+    kickFxCol[i * 3 + 1] = col.g;
+    kickFxCol[i * 3 + 2] = col.b;
+  }
+  kickFxGeo.attributes.position.needsUpdate = true;
+  kickFxGeo.attributes.color.needsUpdate = true;
+  // 白金の閃光は芯のときだけ、ボールの後ろで短く
+  if (spec.flash && !reduced) {
+    kickFxFlashT = 0.17;
+    kickFxFlashScale = scale;
+    kickFxFlash.position.set(origin.x - dir.x * 0.14,
+      groundY + 0.24, origin.z - dir.z * 0.14);
+    kickFxFlash.scale.set(0.62 * scale, 0.62 * scale, 1);
+    kickFxFlash.material.opacity = 0.8;
+    kickFxFlash.visible = true;
+  } else {
+    kickFxFlashT = 0;
+    kickFxFlash.visible = false;
+  }
+  // 踏み込みぴったりは踏み込み足（ボール左横）の輪で別に示す
+  if (spec.plantRing) {
+    kickFxRingT = 0.34;
+    kickFxRingReduced = reduced;
+    kickFxRing.position.set(origin.x + right.x * -0.34,
+      groundY + 0.03, origin.z + right.z * -0.34);
+    kickFxRing.scale.set(reduced ? 1 : 0.75, reduced ? 1 : 0.75, 1);
+    kickFxRing.material.opacity = 0.85;
+    kickFxRing.visible = true;
+  } else {
+    kickFxRingT = 0;
+    kickFxRing.visible = false;
+  }
+  // center は芯を捉えた事実そのもの（音の区別用）。flash は実際に
+  // 閃光を出したかで、動きを減らす設定では false になる
+  kickFxLast = { tier: spec.tier, count: count, dur: spec.dur,
+    center: !!spec.flash,
+    flash: !!(spec.flash && !reduced), plantRing: spec.plantRing,
+    golf: !!opts.golf, reduced: reduced };
+  return kickFxLast;
+}
+function updateKickFx(dt) {
+  if (kickFxDur > 0) {
+    kickFxT += dt;
+    var remain = kickFxDur - kickFxT;
+    if (remain <= 0) {
+      kickFxDur = 0;
+      kickFxMat.opacity = 0;
+      for (var j = 0; j < KICK_FX_N; j++) kickFxPos[j * 3 + 1] = -10;
+    } else {
+      kickFxMat.opacity = Math.min(0.95, remain / kickFxDur * 2.2);
+      for (var i = 0; i < KICK_FX_N; i++) {
+        if (kickFxLife[i] <= 0) continue;
+        kickFxLife[i] -= dt;
+        if (kickFxLife[i] <= 0) { kickFxPos[i * 3 + 1] = -10; continue; }
+        var v = kickFxVel[i];
+        v.y -= 9.8 * dt;
+        kickFxPos[i * 3] += v.x * dt;
+        kickFxPos[i * 3 + 1] += v.y * dt;
+        kickFxPos[i * 3 + 2] += v.z * dt;
+        if (kickFxPos[i * 3 + 1] < kickFxGroundY + 0.02) {
+          kickFxPos[i * 3 + 1] = kickFxGroundY + 0.02;
+          v.y = 0;
+        }
+      }
+    }
+    kickFxGeo.attributes.position.needsUpdate = true;
+  }
+  if (kickFxFlashT > 0) {
+    kickFxFlashT -= dt;
+    if (kickFxFlashT <= 0) {
+      kickFxFlash.visible = false;
+      kickFxFlash.material.opacity = 0;
+    } else {
+      var fk = 1 - kickFxFlashT / 0.17;
+      var fs = (0.62 + 0.38 * fk) * kickFxFlashScale;
+      kickFxFlash.scale.set(fs, fs, 1);
+      kickFxFlash.material.opacity = 0.8 * Math.pow(1 - fk, 1.5);
+    }
+  }
+  if (kickFxRingT > 0) {
+    kickFxRingT -= dt;
+    if (kickFxRingT <= 0) {
+      kickFxRing.visible = false;
+      kickFxRing.material.opacity = 0;
+    } else {
+      var rk = 1 - kickFxRingT / 0.34;
+      if (!kickFxRingReduced) {
+        var rs = 0.75 + 0.55 * rk;
+        kickFxRing.scale.set(rs, rs, 1);
+      }
+      kickFxRing.material.opacity = 0.85 * (1 - rk);
+    }
+  }
+}
+
 /* ================= 音（Web Audio合成） =================
    方目盛り: 外部サンプルなし。すべての音を「ノイズ（接触・擦れ）＋
    非調和な共鳴部分音＋包絡」で素材ごとに合成する。単音の電子ビープは
@@ -25578,7 +25796,9 @@ function clangReverb() {
    A 靴・革の接触アタック / B 球殻共鳴4本 / C 空気圧の胴鳴り /
    D 芝・ティー・地面の擦れ / E 初期反射＋短残響。
    強さで音量・明るさ・長さが連動し、芯外し（eff低）は鈍く擦れる。
-   opts: { surface, mode:'main'|'target'|'charge'|'golf', curve01 } */
+   opts: { surface, mode:'main'|'target'|'charge'|'golf', curve01,
+           center:芯を捉えた接触（接触アタックだけ明るく+2dB程度。
+           チャイム・歓声・ループは足さない。音は発生時だけ） } */
 function kickSound(power01, eff, opts) {
   if (!S.sound || !audio()) return;
   opts = opts || {};
@@ -25604,15 +25824,18 @@ function kickSound(power01, eff, opts) {
     : opts.mode === 'charge' ? 0.08 : 0.12;
   var send = AC.createGain(); send.gain.value = revAmt;
   dry.connect(send).connect(kickReverb());
-  // A 接触アタック: 革と靴底の「パッ」。芯外しは低く長く擦れる
-  var atkF = (2100 + 1800 * bright + 500 * e) * prof.bright * (1 - 0.2 * off);
+  // A 接触アタック: 革と靴底の「パッ」。芯外しは低く長く擦れる。
+  // 芯を捉えた接触はこの層だけ明るく、音量も+2dB程度（×1.26）まで
+  var centerMul = opts.center ? 1.26 : 1;
+  var atkF = (2100 + 1800 * bright + 500 * e) * prof.bright *
+    (1 - 0.2 * off) * (opts.center ? 1.12 : 1);
   var atkDur = (0.02 + 0.015 * p) * (1 + 0.5 * off);
   sfxNoise(t, atkDur + 0.02)
     .connect(sfxFilter('bandpass', atkF, 1.0))
     .connect(sfxFilter('highpass', 900, 0.7))
     .connect(sfxEnv(t,
       master * (0.26 + 0.36 * p) * prof.attack * (1 - 0.35 * off) *
-        (0.9 + Math.random() * 0.2),
+        centerMul * (0.9 + Math.random() * 0.2),
       0.0015, atkDur))
     .connect(dry);
   // B 球殻共鳴: 強いほど高次部分音が増え、芯外しは鈍る
@@ -29238,11 +29461,14 @@ function doKick(input, trace, releaseStamp) {
   $('teeWrap').style.visibility = 'hidden';
   trailReset();
   trailPush(lp.p);
-  fireBurst(lp.p, lp.dir);
+  // 接触の演出は蹴った瞬間に、実際の目盛り位置と q_eff で決める
+  // （固定した瞬間には出さない。CPU・対戦も同じ）
+  var kickFx = fireKickFx(lp.p, lp.dir, S.barMode, barQ || quality,
+    { power: power01 });
   kickSound(power01, eff, {
     surface: 'tee',
     mode: S.charge ? 'charge' : S.target ? 'target' : 'main',
-    curve01: curve01
+    curve01: curve01, center: kickFx.center
   });
   refreshHUD();
 }
@@ -31160,6 +31386,7 @@ function animate() {
     cpuWindowSync(nowMs);
     versusSyncVis(nowMs);
     updateBurst(dt);
+    updateKickFx(dt);
     postMeshes.forEach(function (post) {
       if (post.userData.shake > 0.001) {
         post.rotation.z = Math.sin(elapsed * 42) * 0.012 * post.userData.shake;
@@ -31502,6 +31729,8 @@ window.__conversionKick = {
   barNeedleAt: barNeedleAt, swipeOnsetStamp: swipeOnsetStamp,
   barQuality: barQuality, barQualityAt: barQualityAt,
   barCurveAdd: barCurveAdd, barStart: barStart, barLock: barLock,
+  kickFxTier: kickFxTier,
+  kickFxLast: function () { return kickFxLast; },
   golfEquipForTurn: golfEquipForTurn,
   barSelfCheck: function () {
     var checks = [];
@@ -31563,6 +31792,35 @@ window.__conversionKick = {
     ck('equips sanitize duplicates',
        versusSanitizeEquips(['power', 'power', 'x', null]).join() ===
        'power,power,none,none');
+    // キック接触の演出階層: 芯だけ閃光、中央寄りは粒子のみ、
+    // 安定・外側・品質なしは土煙のみ。ゴルフは個数0.7倍
+    var fxFull = kickFxTier('on', effectiveQuality('on', 0, null, false), 0.9, false);
+    ck('kick fx full flash 18-24',
+       fxFull.tier === 'full' && fxFull.flash &&
+       fxFull.count >= 18 && fxFull.count <= 24 &&
+       fxFull.dur >= 0.28 && fxFull.dur <= 0.38);
+    var fxLowQ = kickFxTier('on', effectiveQuality('on', 0, 0.5, true), 0.9, false);
+    ck('kick fx center low q no flash', fxLowQ.tier === 'semi' && !fxLowQ.flash);
+    var fxSemi = kickFxTier('on', effectiveQuality('on', 22, null, false), 0.9, false);
+    ck('kick fx semi 8-12 no flash',
+       fxSemi.tier === 'semi' && !fxSemi.flash &&
+       fxSemi.count >= 8 && fxSemi.count <= 12 &&
+       fxSemi.dur >= 0.18 && fxSemi.dur <= 0.24);
+    var fxOut = kickFxTier('on', effectiveQuality('on', 60, null, false), 0.9, false);
+    var fxStable = kickFxTier('off', effectiveQuality('off', null, 1.2, true), 0.9, false);
+    var fxNone = kickFxTier(null, null, 0.9, false);
+    ck('kick fx dust outside/stable/none',
+       [fxOut, fxStable, fxNone].every(function (f) {
+         return f.tier === 'dust' && !f.flash &&
+           f.count >= 4 && f.count <= 6;
+       }));
+    var fxGolf = kickFxTier('on', effectiveQuality('on', 0, null, false), 0.9, true);
+    ck('kick fx golf 0.7 count',
+       fxGolf.count === Math.round(fxFull.count * 0.7) && fxGolf.flash);
+    ck('kick fx plant ring window',
+       kickFxTier('off', effectiveQuality('off', null, 1.2, true), 0.9, false).plantRing &&
+       !kickFxTier('off', effectiveQuality('off', null, 1.45, true), 0.9, false).plantRing &&
+       !fxFull.plantRing);
     return { ok: checks.every(function (c) { return c.ok; }), checks: checks };
   },
   chargeRunupDur: CHARGE_RUNUP_DUR,
