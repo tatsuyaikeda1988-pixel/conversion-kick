@@ -1035,7 +1035,7 @@
 <button id="btnKickBarCancel" type="button" aria-label="狙い直す">✕</button>
 <div id="practiceBar">
   <button id="btnPracticeCfg" type="button">配置を変える</button>
-  <button id="btnPracticeBarToggle" type="button">真ん中狙い</button>
+  <button id="btnPracticeBarToggle" type="button">ショットバー使う</button>
   <button id="btnPracticeExit" type="button">ホームへ</button>
 </div>
 <div id="cpuWindow" aria-hidden="true"><canvas id="cpuWindowCanvas" width="96" height="96"></canvas></div>
@@ -1137,9 +1137,8 @@
   <div class="segRow" id="golfWeatherRow"></div>
   <div class="segLabel" id="golfForecastLabel">天候予報</div>
   <div id="golfForecast"></div>
-  <div class="segLabel">蹴り方</div>
+  <div class="segLabel">ショットバー</div>
   <div class="segRow" id="golfBarRow"></div>
-  <p class="barChoiceNote"><b>安定</b>：安定して強いが、最大の強さには届かない。<b>真ん中狙い</b>：指を置くと目盛りが左右に動く。真ん中ではらい始めると一番強く、左右ではその向きへ曲がりやすいが弱い。はらい始めた位置で決まり、指を離すと蹴る。蹴り方は全員同じ。試合が始まったら変えられない。</p>
   <div class="segLabel">装備の決め方</div>
   <div class="methodRow" id="golfMethodRow"></div>
   <p class="barChoiceNote" id="golfMethodNote"></p>
@@ -1171,9 +1170,8 @@
   <h1>的あて</h1>
   <div class="segLabel" style="text-align:center;margin-top:2px">今日の的は毎回変わる。全員が同じ的を蹴る。</div>
   <div class="segRow" id="targetModeRow"></div>
-  <div class="segLabel">蹴り方</div>
+  <div class="segLabel">ショットバー</div>
   <div class="segRow" id="targetBarRow"></div>
-  <p class="barChoiceNote"><b>安定</b>：安定して強いが、最大の強さには届かない。<b>真ん中狙い</b>：指を置くと目盛りが左右に動く。真ん中ではらい始めると一番強く、左右ではその向きへ曲がりやすいが弱い。はらい始めた位置で決まり、指を離すと蹴る。蹴り方は全員同じ。試合が始まったら変えられない。</p>
   <div id="targetCpuWrap">
     <div class="segLabel">CPU</div>
     <div id="targetCpuCharGrid"></div>
@@ -1220,18 +1218,16 @@
 <div class="panel" id="chargePanel" style="display:none">
   <h1>チャージ</h1>
   <p class="barChoiceNote">守備が迫る10本。かすめれば3点、最大40点。</p>
-  <div class="segLabel">蹴り方</div>
+  <div class="segLabel">ショットバー</div>
   <div class="segRow" id="chargeBarRow"></div>
-  <p class="barChoiceNote"><b>安定</b>：安定して強いが、最大の強さには届かない。踏み込みを過ぎて待つほど弱くなる。<b>真ん中狙い</b>：指を置くと目盛りが左右に動く。助走と一緒に動き、踏み込んだ直後に真ん中へ戻る。真ん中ではらい始めると一番強く、左右ではその向きへ曲がりやすいが弱い。はらい始めた位置で決まり、指を離すと蹴る。どちらも踏み込みぴったりで+1点。蹴り方は全員同じ。試合が始まったら変えられない。</p>
   <button class="bigBtn" id="btnChargeStart" type="button" style="margin-top:14px">始める</button>
   <button class="menuBtn" id="btnChargeBack" type="button">戻る</button>
 </div>
 
 <div class="panel" id="practicePanel">
   <h1>練習</h1>
-  <div class="segLabel">蹴り方（いつでも切り替えて試せる）</div>
+  <div class="segLabel">ショットバー</div>
   <div class="segRow" id="practiceBarRow"></div>
-  <p class="barChoiceNote"><b>安定</b>：安定して強いが、最大の強さには届かない。踏み込みを過ぎて待つほど弱くなる。<b>真ん中狙い</b>：指を置くと目盛りが左右に動く。助走と一緒に動き、踏み込んだ直後に真ん中へ戻る。真ん中ではらい始めると一番強く、左右ではその向きへ曲がりやすいが弱い。はらい始めた位置で決まり、指を離すと蹴る。</p>
   <div class="segLabel">横位置</div>
   <div class="segRow" id="selX"></div>
   <div class="segLabel">ゴールラインからの距離</div>
@@ -1350,7 +1346,7 @@
           <div class="lab"><span>蹴る位置</span><span class="val"><span class="diagContactBall"><span class="diagContactDot" id="diagContactDot"></span></span><span id="diagContactVal"></span></span></div>
         </div>
         <div class="diagBar" id="diagNeedleWrap">
-          <div class="lab"><span>真ん中狙い</span><span class="val" id="diagNeedleVal"></span></div>
+          <div class="lab"><span>ショットバー</span><span class="val" id="diagNeedleVal"></span></div>
           <div class="diagTrack">
             <div class="diagCenter"></div>
             <div class="diagMarker" id="diagNeedleMarker"></div>
@@ -1888,11 +1884,11 @@ function chargeQuality(elapsed) {
   return effectiveQuality('off', null, elapsed, true);
 }
 function barSanitizeMode(v) { return v === 'off' ? 'off' : 'on'; }
-function barLabel(mode) { return mode === 'on' ? '真ん中狙い' : '安定'; }
+function barLabel(mode) { return mode === 'on' ? 'ショットバー使う' : 'ショットバー使わない'; }
 function barResultLabel(f) {
   if (!f || !f.barMode) return runupPlantLabel(f ? f.runupElapsed || 0 : 0);
   if (f.failReason === 'overrun') return '時間切れ';
-  if (f.barMode === 'off') return '安定';
+  if (f.barMode === 'off') return '使わない';
   if (!f.barQuality) return '—';
   var x = f.barQuality ? f.barQuality.x : 0;
   if (Math.abs(x) <= BAR_CLEAN_X) return '真ん中を捉えた（一番伸びた）';
@@ -24708,7 +24704,7 @@ function golfCourseEnd() {
           }), kCount) },
         { k: '天候', v: S.golfWeatherMode === 'random'
             ? '天候まかせ ' + golfIconsText() : '予報どおり' },
-        { k: '蹴り方', v: roundBarLabel }
+        { k: 'ショットバー', v: roundBar ? (roundBar === 'on' ? '使う' : '使わない') : '以前の蹴り方' }
       ];
       var kOpts = { ko: true,
         maxRow: kExtraPlayed ? -1 : kPlayed - 1,
@@ -24823,7 +24819,7 @@ function golfCourseEnd() {
         }), pCount) },
       { k: '天候', v: S.golfWeatherMode === 'random'
           ? '天候まかせ ' + golfIconsText() : '予報どおり' },
-      { k: '蹴り方', v: roundBarLabel }
+      { k: 'ショットバー', v: roundBar ? (roundBar === 'on' ? '使う' : '使わない') : '以前の蹴り方' }
     ];
     var pBody = pCount > 2
       ? golfScoreBodyMulti(holes, holes.length, pPlayers,
@@ -24920,7 +24916,7 @@ function golfCourseEnd() {
       var meta = [
         { k: '装備 あなた（' + roundMethodLabel + '）', icon: S.golfEquip, v: golfEquipDef(S.golfEquip).label },
         { k: '装備 ' + golfCpuCharDef(S.golfCpuChar).name, icon: S.golfCpuEquip, v: golfEquipDef(S.golfCpuEquip).label },
-        { k: '蹴り方', v: roundBarLabel }
+        { k: 'ショットバー', v: roundBar ? (roundBar === 'on' ? '使う' : '使わない') : '以前の蹴り方' }
       ];
       if (S.golfWeatherMode === 'random') {
         meta.push({ k: '天候', v: '天候まかせ ' + golfIconsText(), wide: true });
@@ -25053,7 +25049,7 @@ function golfCourseEnd() {
       v: (S.golfRandom8 ? r8solo.best : bucket.best) + '打' +
         (newRecord ? '（更新）' : ''), wide: true },
     { k: '装備（' + roundMethodLabel + '）', icon: S.golfEquip, v: golfEquipDef(S.golfEquip).label },
-    { k: '蹴り方', v: roundBarLabel }
+    { k: 'ショットバー', v: roundBar ? (roundBar === 'on' ? '使う' : '使わない') : '以前の蹴り方' }
   ];
   if (!S.golfRandom8) {
     meta2.splice(1, 0, { k: 'ホールインワン', v: bucket.holeInOne + '回' });
@@ -27313,7 +27309,7 @@ function refreshHUD() {
   document.body.classList.toggle('barOn', S.barMode === 'on');
   var pt = $('btnPracticeBarToggle');
   if (pt) pt.textContent = !S.barMode ? 'そのまま'
-    : S.barMode === 'on' ? '真ん中狙い' : '安定';
+    : S.barMode === 'on' ? 'ショットバー使う' : 'ショットバー使わない';
   barRender(performance.now());
   updateTargetGuide();
 }
@@ -28059,7 +28055,7 @@ function targetPlayerName(turn) {
 var targetCharsPicked = false; // 的あて入口で対人キャラを選び済みか
 function renderBarChoiceRow(rowId, modeKey, onPick) {
   golfSegRow(rowId,
-    [{ key: 'off', label: '安定' }, { key: 'on', label: '真ん中狙い' }],
+    [{ key: 'on', label: '使う' }, { key: 'off', label: '使わない' }],
     S.barSel[modeKey], function (key) {
       S.barSel[modeKey] = key;
       saveSelections();
@@ -28782,7 +28778,7 @@ function updatePracticeSummary() {
   var main = document.createElement('div');
   main.textContent = practiceLabel(place, place.z);
   var sub = document.createElement('small');
-  sub.textContent = (S.barSel.practice === 'on' ? '真ん中狙い' : '安定') +
+  sub.textContent = (S.barSel.practice === 'on' ? 'ショットバー使う' : 'ショットバー使わない') +
     ' 入った割合 ' + rateText(bucket);
   $('practiceSummary').appendChild(main);
   $('practiceSummary').appendChild(sub);
@@ -28872,8 +28868,8 @@ function updateRecords() {
                    : '―';
     };
     var tgRows = [
-      ['真ん中狙い最高', S.stats.bar.target.on.best + ' / 30点'],
-      ['安定最高', S.stats.bar.target.off.best + ' / 30点'],
+      ['ショットバー使う最高', S.stats.bar.target.on.best + ' / 30点'],
+      ['ショットバー使わない最高', S.stats.bar.target.off.best + ' / 30点'],
       ['以前の蹴り方の最高', tgRec.best + ' / 30点'],
       ['以前の蹴り方 地面の的 成功率', rate(tgRec.groundA, tgRec.groundS)],
       ['以前の蹴り方 リング 成功率', rate(tgRec.ringA, tgRec.ringS)]
@@ -28901,8 +28897,8 @@ function updateRecords() {
     chTitle.textContent = 'チャージ（後半お祭り）';
     chargeEl.appendChild(chTitle);
     [
-      ['真ん中狙い最高', S.stats.bar.charge.on.best + ' / 40点'],
-      ['安定最高', S.stats.bar.charge.off.best + ' / 40点'],
+      ['ショットバー使う最高', S.stats.bar.charge.on.best + ' / 40点'],
+      ['ショットバー使わない最高', S.stats.bar.charge.off.best + ' / 40点'],
       ['以前の蹴り方の最高', cgRec.bestScore + ' / 40点'],
       ['以前の数え方の最高', (cgRec.oldBestScore || 0) + ' / 30点'],
       ['最大連続', cgRec.bestStreak + '本'],
@@ -28990,9 +28986,9 @@ function updateRecords() {
     };
     GOLF_DIFFS.forEach(function (d, di) {
       var buckets = [cs.byDiff[d.key], cs.randomByDiff[d.key]];
-      detail.appendChild(recDetailRow(d.label + ' 真ん中狙い',
+      detail.appendChild(recDetailRow(d.label + ' ショットバー使う',
         fmtBest(barBestOf(buckets, 'on'))));
-      detail.appendChild(recDetailRow(d.label + ' 安定',
+      detail.appendChild(recDetailRow(d.label + ' ショットバー使わない',
         fmtBest(barBestOf(buckets, 'off'))));
       detail.appendChild(recDetailRow(d.label + ' 以前の蹴り方',
         fmtBest(barBestOf(buckets, null))));
@@ -29000,10 +28996,10 @@ function updateRecords() {
     GOLF_EQUIPS.slice(1).forEach(function (eq) {
       var rec = cs.equipRecords[eq.key];
       detail.appendChild(recDetailRow(
-        'えらぶ ' + eq.label + ' 真ん中狙い',
+        'えらぶ ' + eq.label + ' ショットバー使う',
         fmtBest(golfBucketBest(rec, 'on'))));
       detail.appendChild(recDetailRow(
-        'えらぶ ' + eq.label + ' 安定',
+        'えらぶ ' + eq.label + ' ショットバー使わない',
         fmtBest(golfBucketBest(rec, 'off'))));
       detail.appendChild(recDetailRow(
         'えらぶ ' + eq.label + ' 以前の蹴り方',
@@ -29013,9 +29009,9 @@ function updateRecords() {
       [['none', '装備なし'], ['slot', 'スロットで決める']]
         .forEach(function (pair) {
           var rec = cs.methodRecords[pair[0]];
-          detail.appendChild(recDetailRow(pair[1] + ' 真ん中狙い',
+          detail.appendChild(recDetailRow(pair[1] + ' ショットバー使う',
             fmtBest(golfBucketBest(rec, 'on'))));
-          detail.appendChild(recDetailRow(pair[1] + ' 安定',
+          detail.appendChild(recDetailRow(pair[1] + ' ショットバー使わない',
             fmtBest(golfBucketBest(rec, 'off'))));
         });
     }
@@ -29062,17 +29058,17 @@ function updateRecords() {
   r8row.appendChild(document.createElement('br'));
   var r8fmt = function (b) { return b === null || b == null ? '―' : b + '打'; };
   r8row.appendChild(document.createTextNode(
-    r8.w + '勝' + r8.l + '敗' + r8.d + '分・えらぶ 最少 真ん中狙い' +
-    r8fmt(r8.bar ? r8.bar.on.best : null) + '／安定' +
+    r8.w + '勝' + r8.l + '敗' + r8.d + '分・えらぶ 最少 ショットバー使う' +
+    r8fmt(r8.bar ? r8.bar.on.best : null) + '／使わない' +
     r8fmt(r8.bar ? r8.bar.off.best : null) +
     '／以前の蹴り方' + r8fmt(r8.best)));
   if (r8.methodBest) {
     r8row.appendChild(document.createElement('br'));
     r8row.appendChild(document.createTextNode(
-      '装備なし 真ん中狙い' + r8fmt(r8.methodBest.none.on.best) +
-      '／安定' + r8fmt(r8.methodBest.none.off.best) +
-      '・スロット 真ん中狙い' + r8fmt(r8.methodBest.slot.on.best) +
-      '／安定' + r8fmt(r8.methodBest.slot.off.best)));
+      '装備なし ショットバー使う' + r8fmt(r8.methodBest.none.on.best) +
+      '／使わない' + r8fmt(r8.methodBest.none.off.best) +
+      '・スロット ショットバー使う' + r8fmt(r8.methodBest.slot.on.best) +
+      '／使わない' + r8fmt(r8.methodBest.slot.off.best)));
   }
   golfEl.appendChild(r8row);
   var koStats = S.stats.versusKnockout;
@@ -30443,7 +30439,7 @@ function fillDiag(f) {
     var needleMarker = $('diagNeedleMarker');
     if (f.barMode === 'off' || !f.barQuality) {
       needleMarker.style.display = 'none';
-      $('diagNeedleVal').textContent = '安定で蹴った';
+      $('diagNeedleVal').textContent = '使わなかった';
     } else {
       needleMarker.style.display = '';
       needleMarker.style.left =
@@ -31205,7 +31201,7 @@ function decideResult() {
     resultDetail.textContent = diagTxt;
     setResultBody(lastC
       ? resultWrap(runupResultNode(f, kickGrid(S.chargeResults, 3, 2)), [
-          { k: S.barMode ? '蹴り方' : '踏み込み', v: barResultLabel(f), wide: true },
+          { k: S.barMode ? 'ショットバー' : '踏み込み', v: barResultLabel(f), wide: true },
           { k: '合計', v: S.chargeScore + ' / ' + CHARGE_SCORE_CAP + '点' },
           { k: S.barMode ? barLabel(S.barMode) + '最高' : '最高スコア',
             v: (S.barMode ? S.stats.bar.charge[S.barMode].best
@@ -31215,7 +31211,7 @@ function decideResult() {
           { k: 'お祭り', v: festSeenCount(S.stats.charge.seen) +
               ' / 50種', wide: true }])
       : resultWrap(runupResultNode(f), [
-          { k: S.barMode ? '蹴り方' : '踏み込み', v: barResultLabel(f), wide: true },
+          { k: S.barMode ? 'ショットバー' : '踏み込み', v: barResultLabel(f), wide: true },
           { k: '合計', v: S.chargeScore + ' / ' + CHARGE_SCORE_CAP + '点' },
           { k: '進行', v: (S.chargeIdx + 1) + '/10本' },
           { k: '連続', v: S.chargeStreak + '本' +
@@ -31247,7 +31243,7 @@ function decideResult() {
     setResultBody(f.barMode
       ? resultWrap(runupResultNode(f), [
           { k: '踏み込み', v: runupPlantLabel(f.runupElapsed || 0), wide: true },
-          { k: '蹴り方', v: barResultLabel(f), wide: true },
+          { k: 'ショットバー', v: barResultLabel(f), wide: true },
           { k: '蹴る位置', v: contactLabel(f.contactY) + '・' +
               contactFlightLabel(f.contactY), wide: true }])
       : resultWrap(null, [
