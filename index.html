@@ -23943,28 +23943,37 @@ function golfDynPushBridge(ball, ballY, dyn, t) {
   return true;
 }
 function golfDynBoxOverlap(ball, ballY, bx, groundBall) {
-  if (ballY - BALL_R >= bx.h) return false;
+  // 上面・裏面にちょうど接している分は接触にしない。床の高さが
+  // 連続で変わる昇降機では (h+BALL_R)-BALL_R が浮動小数点誤差で
+  // h 未満になる高さがあり、乗っているボールが接触扱いで
+  // 移動範囲の外へ移されてしまう（鉱山の昇降機で発生）。
+  // 支持物の高さ同期が1フレーム分古い場合も同じ余裕で吸収する
+  if (ballY - BALL_R >= bx.h - 0.02) return false;
   // 地上の静止ボールには牧場の柵の横木の下の隙間も塞ぐ
   var y0 = bx.fenceRail && groundBall ? 0 : bx.y0;
-  if (y0 && ballY + BALL_R <= y0) return false;
+  if (y0 && ballY + BALL_R <= y0 + 0.02) return false;
   if (bx.cyl) {
     var ck = bx.h > (bx.y0 || 0)
       ? Math.max(0, Math.min(1, (ballY - (bx.y0 || 0)) /
           (bx.h - (bx.y0 || 0)))) : 0;
     var cr = bx.cyl.r0 + (bx.cyl.r1 - bx.cyl.r0) * ck + BALL_R;
-    return Math.hypot(ball.u - bx.cyl.u, ball.v - bx.cyl.v) < cr;
+    // 横も接しているだけの分は接触にしない（枠柱に接して止まった
+    // ボールを誤差で移さない。動くものは次の刻みで深く入る）
+    return Math.hypot(ball.u - bx.cyl.u, ball.v - bx.cyl.v) < cr - 0.005;
   }
   if (bx.obb) {
     var ob = bx.obb;
     var dv = ball.v - ob.cv, dy = ballY - ob.cy;
     var lx = dv * Math.cos(ob.phi) + dy * Math.sin(ob.phi);
     var ly = -dv * Math.sin(ob.phi) + dy * Math.cos(ob.phi);
-    return Math.abs(ball.u - ob.cu) < ob.hu + BALL_R &&
-           Math.abs(lx) < ob.hx + BALL_R &&
-           Math.abs(ly) < ob.hy + BALL_R;
+    return Math.abs(ball.u - ob.cu) < ob.hu + BALL_R - 0.005 &&
+           Math.abs(lx) < ob.hx + BALL_R - 0.005 &&
+           Math.abs(ly) < ob.hy + BALL_R - 0.005;
   }
-  return ball.u > bx.u1 - BALL_R && ball.u < bx.u2 + BALL_R &&
-         ball.v > bx.v1 - BALL_R && ball.v < bx.v2 + BALL_R;
+  return ball.u > bx.u1 - BALL_R + 0.005 &&
+         ball.u < bx.u2 + BALL_R - 0.005 &&
+         ball.v > bx.v1 - BALL_R + 0.005 &&
+         ball.v < bx.v2 + BALL_R - 0.005;
 }
 // 箱の外へ浅い方の軸で押し出す（飛行中の箱判定と同じ決め方）
 function golfDynPushResolveBoxes(ball, ballY, boxes, groundBall) {
@@ -24190,18 +24199,36 @@ function golfDynPushStep(owner, hole, dyns, t, h) {
     src.liftUnder ? { skipLift: true } : null);
   var ballY = (src.h > 0 ? src.h : (terr.h || 0)) + BALL_R;
   var deckDelta = 0;
-  if (!src.h && terr.shipDeck != null && dyns[terr.shipDeck]) {
+  if (!src.h && terr.shipDeck != null && hole.dyn &&
+      hole.dyn[terr.shipDeck]) {
     // 船の甲板で止まっているボールは船と一緒に運ばれる
-    var shipNow2 = golfDynState(dyns[terr.shipDeck], t, S.golfDiff);
-    var shipPrev2 = golfDynState(dyns[terr.shipDeck], t - h, S.golfDiff);
+    // （terr.shipDeck は hole.dyn の添字。絞り込み済みの dyns とは別）
+    var shipNow2 = golfDynState(hole.dyn[terr.shipDeck], t, S.golfDiff);
+    var shipPrev2 = golfDynState(hole.dyn[terr.shipDeck], t - h, S.golfDiff);
     if (shipNow2 && shipPrev2) {
       deckDelta = shipNow2.v - shipPrev2.v;
       ball.v += deckDelta;
     }
   }
+  // 乗っている支持物そのものからは押し出されない（昇降機の床・
+  // 船の甲板・吊り荷や椅子などの動く上面。跳ね橋の床は転がり
+  // 処理と golfDynPushBridge の上面免除が担う）。
+  // 枠柱・船室・背もたれに接して止まったボールも、乗っている
+  // 間はその場に残る。他の動くものに当たった分は従来どおり移す
+  var supportDyn = null;
+  if (!src.h && hole.dyn && terr.lift != null) {
+    supportDyn = hole.dyn[terr.lift];
+  } else if (!src.h && hole.dyn && terr.shipDeck != null) {
+    supportDyn = hole.dyn[terr.shipDeck];
+  } else if (src.top && dyns[src.top.dyn] &&
+             { vehicle: 1, chairlift: 1, crane: 1, sprite: 1,
+               cross: 1, lift: 1 }[dyns[src.top.dyn].type]) {
+    supportDyn = dyns[src.top.dyn];
+  }
   var ep = golfDynPushState(owner);
   var contactDyn = -1;
   for (var i = 0; i < dyns.length; i++) {
+    if (supportDyn && dyns[i] === supportDyn) continue;
     if (ep.immuneDyn === i) {
       // 移し先が見つからなかった直後は、同じものが離れるまで触らない
       if (!golfDynPushContact(hole, dyns[i], t, ball, ballY)) {
