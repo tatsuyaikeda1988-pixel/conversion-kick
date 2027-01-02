@@ -1956,6 +1956,55 @@ function kickFxTier(barMode, quality, power01, golf) {
   spec.plantRing = plantRing;
   return spec;
 }
+// ボールの後ろへこぼれる尾の階層。接触の閃光は画面下端へ消えるので、
+// 芯を捉えた接触の証拠を短い尾としてボールから出す。長さは着地まで
+// ではなく階層ごとの上限まで（短い蹴りは上限前に着地して止まる）。
+// 真ん中（緑）は助走の進み具合にかかわらず必ず出し、近さと品質で
+// 濃さだけ変える。中央寄りは品質が落ちると出さない。安定は淡い
+// 青白の粒を短く均等に。外側・以前の蹴り方は尾なし（土煙のみ）。
+// opts: {golf, charge, reduced}。ゴルフは発生率0.8倍、
+// チャージは0.7倍（上限は同じ）。動きを減らす設定では発生率半分・
+// 上限0.60秒・小さく淡くするが、階層の区別は消さない。
+function kickWakeTier(barMode, quality, opts) {
+  opts = opts || {};
+  var x = quality && quality.x != null ? Math.abs(quality.x) : null;
+  var q = quality ? quality.q : null;
+  var spec = null;
+  if (barMode === 'on' && x != null && x <= BAR_CLEAN_X) {
+    var centerK = 1 - x / BAR_CLEAN_X;
+    var qK = q == null ? 0.7 : Math.max(0, Math.min(1, q));
+    var kf = 0.35 + 0.65 * (0.5 * centerK + 0.5 * qK);
+    var rateK = 0.55 + 0.45 * kf;
+    spec = { tier: 'center', cap: 1.20,
+             rate0: 90 * rateK, rate1: 35 * rateK, spacing: 0.40,
+             life0: 0.42, life1: 0.48, size: 0.27,
+             alpha: 0.75 + 0.25 * kf, intensity: kf };
+  } else if (barMode === 'on' && x != null && x <= BAR_SEMI_X &&
+             (q == null || q >= 0.80)) {
+    var ks = 1 - (x - BAR_CLEAN_X) / (BAR_SEMI_X - BAR_CLEAN_X);
+    var rateS = 0.70 + 0.30 * ks;
+    spec = { tier: 'near', cap: 0.85,
+             rate0: 55 * rateS, rate1: 30 * rateS, spacing: 0.55,
+             life0: 0.36, life1: 0.42, size: 0.24,
+             alpha: 0.62 + 0.20 * ks, intensity: ks };
+  } else if (barMode === 'off') {
+    spec = { tier: 'stable', cap: 0.55,
+             rate0: 28, rate1: 28, spacing: 0.80,
+             life0: 0.30, life1: 0.35, size: 0.22,
+             alpha: 0.55, intensity: 0 };
+  }
+  if (!spec) return null;
+  if (opts.golf) { spec.rate0 *= 0.8; spec.rate1 *= 0.8; }
+  if (opts.charge) { spec.rate0 *= 0.7; spec.rate1 *= 0.7; }
+  spec.reduced = !!opts.reduced;
+  if (spec.reduced) {
+    spec.rate0 *= 0.5; spec.rate1 *= 0.5;
+    spec.cap = Math.min(spec.cap, 0.60);
+    spec.size *= 0.85;
+    spec.alpha *= 0.65;
+  }
+  return spec;
+}
 // ゴルフCPUの目盛りのばらつき（的あてのSD表を流用、中心は0。
 // カーブ好みは計画側のcurveBiasで付いているので中心は寄せない）
 function golfCpuBarSD(key) {
@@ -23091,7 +23140,20 @@ function golfStepFlight(dt) {
   }
   var wasLanded = st.landed;
   var wasSplashes = st.splashes;
+  var wakePrevP = { x: st.b.p.x, y: st.b.p.y, z: st.b.p.z };
   golfStepShot(st, dt);
+  // ボールの尾: 初回着地・ポスト面の通過・障害物への接触で止め、
+  // 水／海／溶岩／OBでは速く消す。dt は再生速度込みの飛行時間
+  var wakeStop = null;
+  if (st.splashes > wasSplashes || st.outcome === 'water' ||
+      st.outcome === 'sea' || st.outcome === 'lava' ||
+      st.outcome === 'onsen' || st.outcome === 'ob') {
+    wakeStop = 'fast';
+  } else if (st.landed || st.crossed || st.hitObstacle ||
+             st.mode === 'roll' || st.done) {
+    wakeStop = 'stop';
+  }
+  wakeFlightStep(dt, wakePrevP, st.b.p, st.b.v, wakeStop);
   if (st.splashes > wasSplashes) {
     landMark.position.set(st.b.p.x, 0.05, st.b.p.z);
     landMark.material.color.set(0xffffff);
@@ -25583,11 +25645,17 @@ function fireKickFx(origin, dir, barMode, quality, opts) {
     kickFxRingT = 0;
     kickFxRing.visible = false;
   }
+  // 接触の閃光に続くボールの尾も、同じ接触で決めて始める
+  var wake = startKickWake(barMode, quality, {
+    golf: !!opts.golf, charge: !!opts.charge, reduced: reduced
+  });
   // center は緑を捉えた事実そのもの（音の区別用）
   kickFxLast = { tier: spec.tier, count: count, dur: spec.dur,
     center: !!spec.flash, flash: !!spec.flash,
     intensity: spec.intensity, plantRing: spec.plantRing,
-    golf: !!opts.golf, reduced: reduced };
+    golf: !!opts.golf, reduced: reduced,
+    wakeTier: wake ? wake.tier : null,
+    wakeCap: wake ? wake.cap : 0 };
   return kickFxLast;
 }
 function updateKickFx(dt) {
@@ -25645,6 +25713,253 @@ function updateKickFx(dt) {
       kickFxRing.material.opacity = 0.95 * (1 - rk);
     }
   }
+}
+
+/* ボールの尾: 接触の閃光＋火花に続けて、ボール後方下半分から
+   粒をこぼす。カメラがボールを追っても尾は画面に残る。発生は
+   飛行の刻み（シミュレーション時間）で進めるので、CPUの速い
+   再生でも長さは同じ。止まる条件は上限・初回着地・ポスト面／
+   リング面の通過・ブロック／キャッチ・ポスト／バー／障害物への
+   接触・水／海／溶岩／OBへの進入のうち最も早いもの。転がり中は
+   出さない。残った粒は0.45秒以内に消え、ブロック等では
+   0.18秒で消えてその瞬間を譲る。粒は通常合成＋暗い縁で、
+   雪や淡い空でも読める。画面上の大きさは6〜13pxに収める
+   （動きを減らす設定では5〜11px）。プール96・生存上限64・
+   描画は1回。尾が出ている間は軌跡の線を薄くして、全体の
+   インク量を増やさない。音は足さない（キック音は発生時だけ）。 */
+var WAKE_N = 96, WAKE_ALIVE_MAX = 64;
+var wakePos = new Float32Array(WAKE_N * 3);
+var wakeCol = new Float32Array(WAKE_N * 3);
+var wakeAlpha = new Float32Array(WAKE_N);
+var wakeSize = new Float32Array(WAKE_N);
+var wakeVel = [];
+var wakeAge = new Float32Array(WAKE_N);
+var wakeLife = new Float32Array(WAKE_N);
+var wakeBaseAlpha = new Float32Array(WAKE_N);
+for (var wki = 0; wki < WAKE_N; wki++) {
+  wakePos[wki * 3 + 1] = -50;
+  wakeLife[wki] = 0;
+  wakeVel[wki] = { x: 0, y: 0, z: 0 };
+}
+var wakeGeo = new THREE.BufferGeometry();
+wakeGeo.setAttribute('position', new THREE.BufferAttribute(wakePos, 3));
+wakeGeo.setAttribute('aColor', new THREE.BufferAttribute(wakeCol, 3));
+wakeGeo.setAttribute('aAlpha', new THREE.BufferAttribute(wakeAlpha, 1));
+wakeGeo.setAttribute('aSize', new THREE.BufferAttribute(wakeSize, 1));
+var wakeUniforms = {
+  uScale: { value: 600 }, uMinPx: { value: 6 }, uMaxPx: { value: 13 }
+};
+var wakeMat = new THREE.ShaderMaterial({
+  uniforms: wakeUniforms,
+  transparent: true, depthTest: true, depthWrite: false,
+  blending: THREE.NormalBlending,
+  vertexShader: [
+    'attribute vec3 aColor;',
+    'attribute float aAlpha;',
+    'attribute float aSize;',
+    'uniform float uScale;',
+    'uniform float uMinPx;',
+    'uniform float uMaxPx;',
+    'varying vec3 vColor;',
+    'varying float vAlpha;',
+    'void main() {',
+    '  vColor = aColor;',
+    '  vAlpha = aAlpha;',
+    '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+    '  float px = aSize * uScale / max(0.1, -mv.z);',
+    '  gl_PointSize = aAlpha <= 0.001 ? 0.0',
+    '    : clamp(px, uMinPx, uMaxPx);',
+    '  gl_Position = projectionMatrix * mv;',
+    '}'
+  ].join('\n'),
+  fragmentShader: [
+    'varying vec3 vColor;',
+    'varying float vAlpha;',
+    'void main() {',
+    '  float d = length(gl_PointCoord - 0.5) * 2.0;',
+    '  if (d > 1.0) discard;',
+    '  vec3 rim = vec3(0.16, 0.10, 0.04);',
+    '  vec3 col = mix(vColor, rim, smoothstep(0.66, 0.92, d));',
+    '  float a = vAlpha * (1.0 - smoothstep(0.92, 1.0, d));',
+    '  gl_FragColor = vec4(col, a);',
+    '}'
+  ].join('\n')
+});
+var wakePoints = new THREE.Points(wakeGeo, wakeMat);
+wakePoints.frustumCulled = false;
+wakePoints.renderOrder = 2;
+scene.add(wakePoints);
+var WAKE_COLORS = {
+  center: [0xfff3c4, 0xffd34d, 0xffb03a, 0xffc966],
+  near: [0xffe9b8, 0xf2d492, 0xe6c078],
+  stable: [0xdceeff, 0xc4dcf5, 0xeaf4ff]
+};
+var wakeSpec = null;      // 発生中の仕様（nullなら発生なし）
+var wakeT = 0;            // 発生開始からのシミュレーション時間
+var wakeAcc = 0;          // 発生数の端数
+var wakeIdx = 0;          // 次に使うプール位置（古い順に再利用）
+var wakeEmitted = 0;      // このキックで出した総数（検証用）
+var wakeStopKind = null;  // 止まった理由（検証用）
+function wakeTrailDim(on) {
+  trailLine.material.opacity = on ? 0.45 : 0.95;
+  trailPts.material.opacity = on ? 0.45 : 0.95;
+  trailHalo.material.opacity = on ? 0.28 : 0.50;
+}
+function wakeClear() {
+  for (var i = 0; i < WAKE_N; i++) {
+    wakeLife[i] = 0; wakeAlpha[i] = 0; wakePos[i * 3 + 1] = -50;
+  }
+  wakeGeo.attributes.position.needsUpdate = true;
+  wakeGeo.attributes.aAlpha.needsUpdate = true;
+}
+function startKickWake(barMode, quality, opts) {
+  opts = opts || {};
+  wakeClear();
+  wakeSpec = kickWakeTier(barMode, quality, opts);
+  wakeT = 0; wakeAcc = 0; wakeEmitted = 0; wakeStopKind = null;
+  var pr = renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
+  wakeUniforms.uMinPx.value = (wakeSpec && wakeSpec.reduced ? 5 : 6) * pr;
+  wakeUniforms.uMaxPx.value = (wakeSpec && wakeSpec.reduced ? 11 : 13) * pr;
+  wakeTrailDim(!!wakeSpec);
+  return wakeSpec;
+}
+// 発生を止める。fast=true はブロック／キャッチ／危険地形で、
+// 残りの粒を0.18秒で消す。通常は0.45秒以内に消える
+function stopKickWake(kind, fast) {
+  if (!wakeSpec) return;
+  wakeSpec = null;
+  wakeStopKind = kind || 'stop';
+  var capRemain = fast ? 0.18 : 0.45;
+  for (var i = 0; i < WAKE_N; i++) {
+    if (wakeLife[i] <= 0) continue;
+    var remain = wakeLife[i] - wakeAge[i];
+    if (remain > capRemain) wakeLife[i] = wakeAge[i] + capRemain;
+  }
+  wakeTrailDim(false);
+}
+function wakeSpawn(spec, p, v, envK) {
+  var sp = Math.hypot(v.x, v.y, v.z);
+  if (sp < 0.5) return;
+  var dx = v.x / sp, dy = v.y / sp, dz = v.z / sp;
+  // 横方向（速度に直交する水平寄りの軸）
+  var rx = -dz, rz = dx;
+  var rl = Math.hypot(rx, rz);
+  if (rl < 0.05) { rx = 1; rz = 0; rl = 1; }
+  rx /= rl; rz /= rl;
+  var stable = spec.tier === 'stable';
+  var lat = stable ? (Math.random() - 0.5) * 0.08
+    : (Math.random() - 0.5) * 0.20;
+  var i = wakeIdx;
+  wakeIdx = (wakeIdx + 1) % WAKE_N;
+  // ボール後方0.20m・下寄り。中心には重ねない
+  wakePos[i * 3] = p.x - dx * 0.20 + rx * lat;
+  wakePos[i * 3 + 1] = p.y - dy * 0.20 - 0.05 +
+    (stable ? 0 : (Math.random() - 0.5) * 0.06);
+  wakePos[i * 3 + 2] = p.z - dz * 0.20 + rz * lat;
+  var back = 1 + Math.random() * 2;
+  var latV = (Math.random() - 0.5) * (stable ? 1.2 : 3.0);
+  wakeVel[i].x = v.x * 0.5 - dx * back + rx * latV;
+  wakeVel[i].y = v.y * 0.5 - dy * back +
+    (Math.random() - 0.5) * (stable ? 0.8 : 2.0);
+  wakeVel[i].z = v.z * 0.5 - dz * back + rz * latV;
+  wakeAge[i] = 0;
+  wakeLife[i] = spec.life0 + Math.random() * (spec.life1 - spec.life0);
+  wakeBaseAlpha[i] = spec.alpha * envK;
+  wakeSize[i] = spec.size * (stable ? 1
+    : 0.85 + Math.random() * 0.30);
+  var palette = WAKE_COLORS[spec.tier];
+  var col = new THREE.Color(
+    palette[Math.floor(Math.random() * palette.length)]);
+  wakeCol[i * 3] = col.r;
+  wakeCol[i * 3 + 1] = col.g;
+  wakeCol[i * 3 + 2] = col.b;
+  wakeEmitted++;
+}
+function wakeAliveCount() {
+  var n = 0;
+  for (var i = 0; i < WAKE_N; i++) if (wakeLife[i] > 0) n++;
+  return n;
+}
+// 粒の老化だけ（発生なし）。飛行以外・転がり中・結果表示中に使う
+function wakeAgeStep(dt) {
+  if (!(dt > 0)) return;
+  var any = false;
+  for (var i = 0; i < WAKE_N; i++) {
+    if (wakeLife[i] <= 0) continue;
+    any = true;
+    wakeAge[i] += dt;
+    if (wakeAge[i] >= wakeLife[i]) {
+      wakeLife[i] = 0; wakeAlpha[i] = 0; wakePos[i * 3 + 1] = -50;
+      continue;
+    }
+    var v = wakeVel[i];
+    v.y -= 9.8 * dt;
+    wakePos[i * 3] += v.x * dt;
+    wakePos[i * 3 + 1] += v.y * dt;
+    wakePos[i * 3 + 2] += v.z * dt;
+    var k = wakeAge[i] / wakeLife[i];
+    var fadeIn = Math.min(1, wakeAge[i] / 0.05);
+    wakeAlpha[i] = wakeBaseAlpha[i] * fadeIn *
+      Math.pow(1 - k, 1.3);
+  }
+  if (!any) return;
+  wakeUniforms.uScale.value = renderer.domElement.height /
+    (2 * Math.tan(camera.fov * Math.PI / 360));
+  wakeGeo.attributes.position.needsUpdate = true;
+  wakeGeo.attributes.aColor.needsUpdate = true;
+  wakeGeo.attributes.aAlpha.needsUpdate = true;
+  wakeGeo.attributes.aSize.needsUpdate = true;
+}
+// 飛行中の1刻み。dt はシミュレーション時間。prevP→p の区間に
+// 発生位置を散らす。stopKind があればこの刻みでは出さずに止める
+// （'fast' はブロック／キャッチ／危険地形）
+function wakeFlightStep(dt, prevP, p, v, stopKind) {
+  if (!(dt > 0)) return;
+  if (wakeSpec && stopKind) {
+    stopKickWake(stopKind, stopKind === 'fast');
+  }
+  if (wakeSpec) {
+    // 上限を跨ぐ刻みは上限までだけ出す
+    var emitDt = Math.min(dt, Math.max(0, wakeSpec.cap - wakeT));
+    if (emitDt > 0) {
+      var midT = wakeT + emitDt / 2;
+      var taperK = Math.min(1, midT / wakeSpec.cap);
+      var rate = wakeSpec.rate0 +
+        (wakeSpec.rate1 - wakeSpec.rate0) * taperK;
+      var sp = Math.hypot(v.x, v.y, v.z);
+      if (wakeSpec.spacing > 0) {
+        rate = Math.min(rate, sp / wakeSpec.spacing);
+      }
+      // 最初の0.25秒が一番濃く、上限では0.38まで細る
+      var envK = midT < 0.25 ? 1
+        : 1 - 0.62 * Math.min(1,
+            (midT - 0.25) / Math.max(0.01, wakeSpec.cap - 0.25));
+      wakeAcc += rate * emitDt;
+      var n = Math.floor(wakeAcc);
+      wakeAcc -= n;
+      for (var j = 0; j < n; j++) {
+        // プールは古い順に再利用するので、生存数は上限を超えない
+        // （通常は30〜40個程度で上限64には届かない）
+        var f = n === 1 ? 1 : (j + 1) / n;
+        wakeSpawn(wakeSpec, {
+          x: prevP.x + (p.x - prevP.x) * f,
+          y: prevP.y + (p.y - prevP.y) * f,
+          z: prevP.z + (p.z - prevP.z) * f
+        }, v, envK);
+      }
+      wakeT += emitDt;
+    }
+    if (wakeT >= wakeSpec.cap) stopKickWake('cap', false);
+  }
+  wakeAgeStep(dt);
+}
+function wakeState() {
+  return {
+    emitting: !!wakeSpec,
+    tier: wakeSpec ? wakeSpec.tier : null,
+    t: wakeT, emitted: wakeEmitted,
+    alive: wakeAliveCount(), stopKind: wakeStopKind
+  };
 }
 
 /* ================= 音（Web Audio合成） =================
@@ -29482,7 +29797,7 @@ function doKick(input, trace, releaseStamp) {
   // 接触の演出は蹴った瞬間に、実際の目盛り位置と q_eff で決める
   // （固定した瞬間には出さない。CPU・対戦も同じ）
   var kickFx = fireKickFx(lp.p, lp.dir, S.barMode, barQ || quality,
-    { power: power01 });
+    { power: power01, charge: !!S.charge });
   kickSound(power01, eff, {
     surface: 'tee',
     mode: S.charge ? 'charge' : S.target ? 'target' : 'main',
@@ -29616,7 +29931,10 @@ function stepTarget(f, prev) {
         var nd = Math.hypot(nx, ny, nz);
         if (nd < 0.18 && nd > 0.0001) {
           nx /= nd; ny /= nd; nz /= nd;
-          if (reflectVel(v, nx, ny, nz, 0.45, 0.88)) clangSound();
+          if (reflectVel(v, nx, ny, nz, 0.45, 0.88)) {
+            clangSound();
+            f.targetHit = true;
+          }
           p.x = qx + nx * 0.18; p.y = cyy + ny * 0.18; p.z = qz + nz * 0.18;
           break;
         }
@@ -29626,7 +29944,10 @@ function stepTarget(f, prev) {
   }
   if (def.h > 0 && !f.landed) {
     // 台の側面への衝突（simTarget と同じ線分判定・反射）
-    if (targetPedestalCollide(f.b, prev, def)) clangSound('wood');
+    if (targetPedestalCollide(f.b, prev, def)) {
+      clangSound('wood');
+      f.targetHit = true;
+    }
   }
   // 地面の的は衝突なし。着地と転がりは stepFlight で判定する
 }
@@ -29635,6 +29956,9 @@ function stepTarget(f, prev) {
 function stepRoll(f, dt) {
   var def = f.targetDef, frame = f.targetFrame, land = f.targetLand, roll = f.roll;
   f.t += dt;
+  // 転がり中は尾を出さない（着地で止まっている）。残りだけ消す
+  if (wakeSpec) stopKickWake('stop', false);
+  wakeAgeStep(dt);
   var u = Math.min(1, (f.t - f.rollT0) / roll.duration);
   var ease = 1 - Math.pow(1 - u, 2.2);
   var lat = land.lat + (roll.endLat - land.lat) * ease;
@@ -29724,6 +30048,8 @@ function stepFlight(dtReal) {
   }
   slowmo += (wantSlow - slowmo) * Math.min(1, dtReal * 9);
   var dt = dtReal * slowmo;
+  var wakePrevP = { x: f.b.p.x, y: f.b.p.y, z: f.b.p.z };
+  var wakeWasDecided = f.decided;
   var steps = Math.max(1, Math.round(dt / (1 / 240)));
   var h = dt / steps;
   for (var s = 0; s < steps; s++) {
@@ -29932,6 +30258,20 @@ function stepFlight(dtReal) {
   updateBallContactShadow(groundYVis);
   f.trailTimer += dt;
   if (f.trailTimer > 0.009) { f.trailTimer = 0; trailPush(f.b.p); }
+  // ボールの尾: 初回着地・ポスト面／リング面の通過・ポスト／
+  // バー／的／お祭りの障害物への接触で止め、ブロック／
+  // キャッチでは速く消す。dt はスローを含めた飛行時間。
+  // 結果表示中の継続飛行では出さず、描画側の老化に任せる
+  if (!wakeWasDecided) {
+    var wakeStop = null;
+    if (f.blocked) wakeStop = 'fast';
+    else if (f.landed || f.crossed || f.targetCross || f.postHit ||
+             f.barHit || f.targetHit || f.rolling ||
+             f.festEventIdx > 0 || f.festRewardIdx > 0) {
+      wakeStop = 'stop';
+    }
+    wakeFlightStep(dt, wakePrevP, f.b.p, f.b.v, wakeStop);
+  }
   // 結果表示のタイミング
   if (!f.decided) {
     var done = false;
@@ -31405,6 +31745,9 @@ function animate() {
     versusSyncVis(nowMs);
     updateBurst(dt);
     updateKickFx(dt);
+    // 尾の発生は飛行の刻みで進める。飛行以外では残りの粒だけ
+    // 実時間で消す（結果表示・構え直しで残らないように）
+    if (S.phase !== 'flight') wakeAgeStep(dt);
     postMeshes.forEach(function (post) {
       if (post.userData.shake > 0.001) {
         post.rotation.z = Math.sin(elapsed * 42) * 0.012 * post.userData.shake;
@@ -31749,6 +32092,8 @@ window.__conversionKick = {
   barCurveAdd: barCurveAdd, barStart: barStart, barLock: barLock,
   kickFxTier: kickFxTier, fireKickFx: fireKickFx,
   kickFxLast: function () { return kickFxLast; },
+  kickWakeTier: kickWakeTier, wakeState: wakeState,
+  wakeFlightStep: wakeFlightStep, stopKickWake: stopKickWake,
   golfEquipForTurn: golfEquipForTurn,
   barSelfCheck: function () {
     var checks = [];
@@ -31846,6 +32191,50 @@ window.__conversionKick = {
        kickFxTier('off', effectiveQuality('off', null, 1.2, true), 0.9, false).plantRing &&
        !kickFxTier('off', effectiveQuality('off', null, 1.45, true), 0.9, false).plantRing &&
        !fxFull.plantRing);
+    // ボールの尾: 真ん中1.20秒・中央寄り0.85秒・安定0.55秒が上限。
+    // 緑は品質が低くても出し、中央寄りは品質0.80未満で出さない。
+    // 外側・以前の蹴り方は尾なし。ゴルフ0.8倍・チャージ0.7倍は
+    // 発生率だけ。動きを減らす設定は上限0.60秒・発生率半分
+    var wkCenter = kickWakeTier('on',
+      effectiveQuality('on', 0, null, false), {});
+    var wkCenterLowQ = kickWakeTier('on',
+      effectiveQuality('on', 0, 0.5, true), {});
+    var wkNear = kickWakeTier('on',
+      effectiveQuality('on', 22, null, false), {});
+    var wkNearLowQ = kickWakeTier('on',
+      effectiveQuality('on', 22, 0.5, true), {});
+    var wkStable = kickWakeTier('off',
+      effectiveQuality('off', null, 1.2, true), {});
+    ck('wake tiers caps',
+       wkCenter.tier === 'center' && wkCenter.cap === 1.20 &&
+       wkNear.tier === 'near' && wkNear.cap === 0.85 &&
+       wkStable.tier === 'stable' && wkStable.cap === 0.55 &&
+       wkCenter.rate0 > wkNear.rate0 &&
+       wkNear.rate0 > wkStable.rate0);
+    ck('wake green low q still emits weaker',
+       wkCenterLowQ && wkCenterLowQ.tier === 'center' &&
+       wkCenterLowQ.rate0 < wkCenter.rate0 &&
+       wkCenterLowQ.alpha < wkCenter.alpha);
+    ck('wake near low q none, outside/none none',
+       wkNearLowQ === null &&
+       kickWakeTier('on', effectiveQuality('on', 60, null, false),
+         {}) === null &&
+       kickWakeTier(null, null, {}) === null);
+    var wkGolf = kickWakeTier('on',
+      effectiveQuality('on', 0, null, false), { golf: true });
+    var wkCharge = kickWakeTier('on',
+      effectiveQuality('on', 0, null, false), { charge: true });
+    var wkReduced = kickWakeTier('on',
+      effectiveQuality('on', 0, null, false), { reduced: true });
+    ck('wake golf/charge rate only',
+       Math.abs(wkGolf.rate0 - wkCenter.rate0 * 0.8) < 1e-9 &&
+       Math.abs(wkCharge.rate0 - wkCenter.rate0 * 0.7) < 1e-9 &&
+       wkGolf.cap === wkCenter.cap && wkCharge.cap === wkCenter.cap);
+    ck('wake reduced cap/rate/size/alpha',
+       wkReduced.cap === 0.60 &&
+       Math.abs(wkReduced.rate0 - wkCenter.rate0 * 0.5) < 1e-9 &&
+       wkReduced.size < wkCenter.size &&
+       wkReduced.alpha < wkCenter.alpha);
     return { ok: checks.every(function (c) { return c.ok; }), checks: checks };
   },
   chargeRunupDur: CHARGE_RUNUP_DUR,
