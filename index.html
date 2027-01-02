@@ -254,25 +254,10 @@
     font-weight: 900; letter-spacing: .04em; color: #fff;
     text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.5);
     opacity: 0; transform-origin: 50% 50%; white-space: nowrap; }
-  #golfSlotPanel.try-anim .tryRunner {
-    animation: tryRun 1.35s cubic-bezier(.3,.7,.4,1) forwards; }
-  @keyframes tryRun {
-    0% { left: 2%; opacity: 0; transform: translateY(0) rotate(0); }
-    8% { opacity: 1; }
-    20% { left: 34%; transform: translateY(-4px) rotate(4deg); }
-    26% { left: 52%; transform: translateY(6px) rotate(38deg); }
-    40% { left: 60%; transform: translateY(12px) rotate(58deg); }
-    55% { left: 63%; transform: translateY(15px) rotate(66deg); }
-    85% { left: 63%; opacity: 1; transform: translateY(15px) rotate(66deg); }
-    100% { left: 63%; opacity: 0; transform: translateY(10px) rotate(60deg); } }
-  #golfSlotPanel.try-anim .tryShout {
-    animation: tryShout 1.35s ease forwards; }
-  @keyframes tryShout {
-    0%, 24% { opacity: 0; transform: scaleX(.35) scaleY(.8); }
-    30% { opacity: 1; transform: scaleX(.5) scaleY(1); }
-    55% { opacity: 1; transform: scaleX(1) scaleY(1.08); }
-    85% { opacity: 1; transform: scaleX(1) scaleY(1); }
-    100% { opacity: 0; transform: scaleX(.62) scaleY(.7) translateY(-10px); } }
+  /* 選手と歓声はJS（Web Animations）で動かす。CSSアニメーション＋
+     prefers-reduced-motion判定に頼ると、アニメーション抑制が有効な
+     端末で演出が一切出ずに開示だけ終わってしまうため。
+     タップすればいつでも開示完了へ飛べる */
   #golfSlotPanel.try-ground .slotCands .slotCand:first-child,
   #golfSlotPanel.try-placed .slotCands .slotCand:last-child {
     animation: slotPop .34s ease; }
@@ -302,13 +287,6 @@
   .slotCand.picked .scName::after { content: " ✓"; color: #ffd34d; }
   .slotCand.notPicked { opacity: .45; }
   #btnGolfSlotStart:disabled { opacity: .4; cursor: default; }
-  @media (prefers-reduced-motion: reduce) {
-    #golfSlotPanel.try-anim .tryRunner,
-    #golfSlotPanel.try-anim .tryShout,
-    #golfSlotPanel.try-ground .slotCand,
-    #golfSlotPanel.try-placed .slotCand,
-    #golfSlotPanel.landed .slotCand { animation: none; }
-  }
   /* contact-point pad */
   #padWrap { left: 12px; bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); text-align: center; pointer-events: none; }
   #pad {
@@ -21904,27 +21882,68 @@ function openGolfSlot(participants, weather, onDone, onCancel) {
   var panel = document.getElementById('golfSlotPanel');
   panel.classList.toggle('many', participants.length > 2);
   panel.classList.remove('try-anim', 'try-ground', 'try-placed', 'landed', 'try-done');
+  panel.querySelectorAll('.tryRunner, .tryShout').forEach(function (el) {
+    el.getAnimations && el.getAnimations().forEach(function (a) { a.cancel(); });
+    el.style.left = ''; el.style.opacity = ''; el.style.transform = '';
+  });
   panel.style.display = 'block';
   panel.scrollTop = 0;
+  ctx.openedAt = performance.now();
   panel.onclick = function (e) {
     if (ctx.stopped || e.target.id === 'btnGolfSlotBack') return;
+    // 開いたタップの残りのクリックで演出を飛ばさない
+    if (performance.now() - ctx.openedAt < 300) return;
     stopGolfSlot(ctx, false);
   };
-  var reduced = window.matchMedia &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced) {
-    stopGolfSlot(ctx, true);
-    return;
-  }
-  void panel.offsetWidth;
-  panel.classList.add('try-anim');
   var later = function (ms, fn) {
     ctx.timers.push(setTimeout(function () {
       if (golfSlotCtx === ctx && !ctx.stopped) fn();
     }, ms));
   };
+  // 選手の助走→飛び込み→接地→ボールを置く、までをJSで動かす。
+  // パネル表示直後の1フレームを描いてから始める（表示と同時だと
+  // 端末によっては最初の動きが描かれずに飛ぶ）
+  ctx.anims = [];
+  var startTryAnim = function () {
+    if (golfSlotCtx !== ctx || ctx.stopped) return;
+    panel.classList.add('try-anim');
+    var runner = panel.querySelector('.tryRunner');
+    var shout = panel.querySelector('.tryShout');
+    if (runner && runner.animate) {
+      ctx.anims.push(runner.animate([
+        { left: '2%', opacity: 0, transform: 'translateY(0) rotate(0deg)' },
+        { left: '10%', opacity: 1, transform: 'translateY(-6px) rotate(3deg)', offset: 0.07 },
+        { left: '20%', opacity: 1, transform: 'translateY(0) rotate(-2deg)', offset: 0.14 },
+        { left: '31%', opacity: 1, transform: 'translateY(-6px) rotate(4deg)', offset: 0.21 },
+        { left: '42%', opacity: 1, transform: 'translateY(0) rotate(10deg)', offset: 0.28 },
+        { left: '52%', opacity: 1, transform: 'translateY(4px) rotate(34deg)', offset: 0.34 },
+        { left: '60%', opacity: 1, transform: 'translateY(12px) rotate(58deg)', offset: 0.40 },
+        { left: '63%', opacity: 1, transform: 'translateY(15px) rotate(66deg)', offset: 0.50 },
+        { left: '63%', opacity: 1, transform: 'translateY(15px) rotate(66deg)', offset: 0.88 },
+        { left: '63%', opacity: 0, transform: 'translateY(10px) rotate(60deg)' }
+      ], { duration: 1800, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' }));
+    } else if (runner) {
+      runner.style.left = '63%'; runner.style.opacity = '1';
+      runner.style.transform = 'translateY(15px) rotate(66deg)';
+    }
+    if (shout && shout.animate) {
+      ctx.anims.push(shout.animate([
+        { opacity: 0, transform: 'scaleX(.35) scaleY(.8)' },
+        { opacity: 0, transform: 'scaleX(.35) scaleY(.8)', offset: 0.32 },
+        { opacity: 1, transform: 'scaleX(.55) scaleY(1)', offset: 0.42 },
+        { opacity: 1, transform: 'scaleX(1) scaleY(1.08)', offset: 0.62 },
+        { opacity: 1, transform: 'scaleX(1) scaleY(1)', offset: 0.88 },
+        { opacity: 0, transform: 'scaleX(.62) scaleY(.7) translateY(-10px)' }
+      ], { duration: 1800, easing: 'ease', fill: 'forwards' }));
+    } else if (shout) {
+      shout.style.opacity = '1';
+    }
+  };
+  requestAnimationFrame(function () {
+    requestAnimationFrame(startTryAnim);
+  });
   // 接地: 全員の1つ目を同時に出す（名前と効果はまだ伏せる）
-  later(350, function () {
+  later(720, function () {
     golfTrySound(false);
     panel.classList.add('try-ground');
     participants.forEach(function (p, pi) {
@@ -21932,7 +21951,7 @@ function openGolfSlot(participants, weather, onDone, onCancel) {
     });
   });
   // ボールを置く: 2つ目と、両方の名前・効果を同時に出す
-  later(750, function () {
+  later(1180, function () {
     golfTrySound(true);
     panel.classList.add('try-placed');
     participants.forEach(function (p, pi) {
@@ -21940,13 +21959,15 @@ function openGolfSlot(participants, weather, onDone, onCancel) {
       golfSlotShowCand(ctx, pi, 1, true);
     });
   });
-  later(1350, function () { stopGolfSlot(ctx, false); });
+  later(1800, function () { stopGolfSlot(ctx, false); });
 }
 function stopGolfSlot(ctx, silent) {
   if (golfSlotCtx !== ctx || ctx.stopped) return;
   ctx.stopped = true;
   ctx.timers.forEach(function (id) { clearTimeout(id); });
   ctx.timers = [];
+  (ctx.anims || []).forEach(function (a) { try { a.cancel(); } catch (e) {} });
+  ctx.anims = [];
   var panel = document.getElementById('golfSlotPanel');
   panel.onclick = null;
   panel.classList.add('try-done');
@@ -21999,6 +22020,8 @@ function closeGolfSlot() {
   if (ctx) {
     ctx.timers.forEach(function (id) { clearTimeout(id); });
     ctx.timers = [];
+    (ctx.anims || []).forEach(function (a) { try { a.cancel(); } catch (e) {} });
+    ctx.anims = [];
   }
   golfSlotCtx = null;
   var panel = document.getElementById('golfSlotPanel');
@@ -25348,20 +25371,6 @@ function applyEnvVisual(dt) {
   floodGlows.forEach(function (m) { m.opacity = 0.5 * v.night; });
   crowdUniforms.uDim.value = (1 - 0.3 * v.cloud) * (1 - 0.45 * v.night);
   renderer.toneMappingExposure = 1.08 - 0.1 * v.night;
-  if (rainGain) {
-    var target = (S.sound ? 0.045 : 0) * v.rain;
-    rainGain.gain.value += (target - rainGain.gain.value) * Math.min(1, dt * 3);
-  }
-  if (rainGain2) {
-    var target2 = (S.sound ? 0.016 : 0) * v.rain;
-    rainGain2.gain.value += (target2 - rainGain2.gain.value) * Math.min(1, dt * 3);
-  }
-  if (crowdAmbGain) {
-    // 夜は観客のざわめきが少し大きく、高くなる
-    var ambTarget = S.sound ? (0.007 + 0.013 * v.night) * (1 - 0.4 * v.rain) : 0;
-    crowdAmbGain.gain.value += (ambTarget - crowdAmbGain.gain.value) * Math.min(1, dt * 2);
-    crowdAmbFilter.frequency.value = 500 + 200 * v.night;
-  }
 }
 
 /* キック時の芝の飛沫 */
@@ -25411,11 +25420,11 @@ function updateBurst(dt) {
    1.5〜4kHzのアタック）を主役にする。 */
 var AC = null;
 function audio() {
+  if (typeof S !== 'undefined' && !S.sound) return AC;
   if (!AC) {
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
   }
   if (AC && AC.state === 'suspended') AC.resume();
-  if (AC) { startRainSound(); startCrowdAmbient(); }
   return AC;
 }
 function noiseBuffer(ctx) {
@@ -25543,54 +25552,12 @@ function kickReverb() {
   var wet = AC.createGain(); wet.gain.value = 0.9;
   kickVerbIn = AC.createGain(); kickVerbIn.gain.value = 1;
   kickVerbIn.connect(conv).connect(lp).connect(wet)
-    .connect(sfxBus().compIn);
+    .connect(sfxBus().input);
   return kickVerbIn;
 }
-var rainGain = null, rainGain2 = null;
-var crowdAmbGain = null, crowdAmbFilter = null;
-function startRainSound() {
-  if (!AC || rainGain) return;
-  if (!sharedNoise) sharedNoise = noiseBuffer(AC);
-  // 低い雨音（ローパス2段で白ノイズの刺さりを落とす）
-  var src = AC.createBufferSource(); src.buffer = sharedNoise; src.loop = true;
-  var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
-  var lp2 = AC.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 700;
-  rainGain = AC.createGain(); rainGain.gain.value = 0;
-  src.connect(lp).connect(lp2).connect(rainGain).connect(sfxOut());
-  src.start();
-  // 高い雨粒の音
-  var src2 = AC.createBufferSource(); src2.buffer = sharedNoise; src2.loop = true;
-  src2.playbackRate.value = 1.73;
-  var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600;
-  var bp = AC.createBiquadFilter();
-  bp.type = 'bandpass'; bp.frequency.value = 4200; bp.Q.value = 0.5;
-  rainGain2 = AC.createGain(); rainGain2.gain.value = 0;
-  src2.connect(hp).connect(bp).connect(rainGain2).connect(sfxOut());
-  src2.start();
-}
-function startCrowdAmbient() {
-  if (!AC || crowdAmbGain) return;
-  if (!sharedNoise) sharedNoise = noiseBuffer(AC);
-  crowdAmbGain = AC.createGain(); crowdAmbGain.gain.value = 0;
-  crowdAmbGain.connect(sfxOut());
-  // 声の帯域を2つ重ね、別々の緩やかな増減で「人の群れ」らしくする
-  [[500, 0.4, 0.71, 1, 0.07, 0.35], [950, 0.6, 0.53, 0.55, 0.11, 0.5]]
-    .forEach(function (cfg, i) {
-      var src = AC.createBufferSource();
-      src.buffer = sharedNoise; src.loop = true;
-      src.playbackRate.value = cfg[2];
-      var bp = AC.createBiquadFilter();
-      bp.type = 'bandpass'; bp.frequency.value = cfg[0]; bp.Q.value = cfg[1];
-      var g = AC.createGain(); g.gain.value = cfg[3];
-      src.connect(bp).connect(g).connect(crowdAmbGain);
-      src.start(0, i * 0.7);
-      if (i === 0) crowdAmbFilter = bp;
-      var lfo = AC.createOscillator(); lfo.frequency.value = cfg[4];
-      var lfoGain = AC.createGain(); lfoGain.gain.value = cfg[3] * cfg[5];
-      lfo.connect(lfoGain).connect(g.gain);
-      lfo.start();
-    });
-}
+/* 常時鳴る環境音（雨・観客のざわめき）は持たない。以前はループ再生の
+   ノイズを常時流しており、雨でなくても「サー」という音が止まらなかった。
+   音はキック・接地・衝突・歓声など、発生した瞬間だけ鳴らす。 */
 var reverbIn = null;
 function clangReverb() {
   if (!AC) return null;
@@ -25604,7 +25571,7 @@ function clangReverb() {
   var conv = AC.createConvolver(); conv.buffer = ir;
   var wet = AC.createGain(); wet.gain.value = 0.5;
   reverbIn = AC.createGain(); reverbIn.gain.value = 1;
-  reverbIn.connect(conv).connect(wet).connect(sfxBus().compIn);
+  reverbIn.connect(conv).connect(wet).connect(sfxBus().input);
   return reverbIn;
 }
 /* キック音（5層合成）:
@@ -29070,6 +29037,10 @@ $('btnSound').addEventListener('click', function () {
   S.sound = !S.sound;
   this.textContent = S.sound ? '音あり' : '音なし';
   if (S.sound) audio();
+  if (AC && sfxNodes) {
+    sfxNodes.input.gain.setTargetAtTime(
+      S.sound ? 0.9 : 0, AC.currentTime, 0.015);
+  }
 });
 
 /* ================= キックと飛行 ================= */
